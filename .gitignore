@@ -1,0 +1,26 @@
+# 数据文件 (大文件不跟踪)
+dataset/train/images/
+dataset/train/masks/
+dataset/test-1/images/
+dataset/mmseg_format/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# 训练产物
+work_dirs/
+results/
+*.pth
+*.log
+log/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
