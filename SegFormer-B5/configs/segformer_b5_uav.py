@@ -1,4 +1,4 @@
-﻿# =============================================================================
+# =============================================================================
 # SegFormer-B5 配置文件 (MMSegmentation v1.x)
 # 无人机低空航拍图像语义分割 - 9 类
 # 预训练权重: MIT ADE20K (公开学术权重)
@@ -6,7 +6,7 @@
 
 # ---------- 数据集配置 ----------
 dataset_type = 'UAVDataset'
-data_root = '../../dataset/mmseg_format/'
+data_root = '/root/autodl-tmp/UavSemanticSegmentation/dataset/format/'
 
 crop_size = (1024, 1024)
 
@@ -51,7 +51,7 @@ tta_pipeline = [
 ]
 
 train_dataloader = dict(
-    batch_size=2,
+    batch_size=1,
     num_workers=4,
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=True),
@@ -78,7 +78,7 @@ val_dataloader = dict(
 
 test_dataloader = val_dataloader
 
-val_evaluator = dict(type='IoUMetric', iou_metrics=['mIoU'], ignore_index=0)
+val_evaluator = dict(type='IoUMetric', iou_metrics=['mIoU'])
 test_evaluator = val_evaluator
 
 # ---------- 模型 ----------
@@ -86,7 +86,7 @@ norm_cfg = dict(type='SyncBN', requires_grad=True)
 
 # 类别权重 (将在数据分析后更新)
 # 基于 Median Frequency Balancing 的初始估计
-class_weight = [0.0, 0.44, 0.77, 1.37, 1.82, 6.12, 0.43, 1.73, 15.11]
+import json; class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/class_weights.json"))["weights"]
 
 model = dict(
     type='EncoderDecoder',
@@ -97,9 +97,10 @@ model = dict(
         size=crop_size,
         bgr_to_rgb=True,
         pad_val=0,
-        seg_pad_val=255,
+        seg_pad_val=0,
     ),
     backbone=dict(
+    init_cfg=dict(type='Pretrained', checkpoint='/root/autodl-tmp/UavSemanticSegmentation/pretrain/mit_b5_backbone.pth'),
         type='MixVisionTransformer',
         in_channels=3,
         embed_dims=64,
@@ -114,10 +115,6 @@ model = dict(
         drop_rate=0.0,
         attn_drop_rate=0.0,
         drop_path_rate=0.1,
-        init_cfg=dict(
-            type='Pretrained',
-            checkpoint='https://download.openmmlab.com/mmsegmentation/v0.5/pretrain/segformer/mit_b5_20220624-658796d9.pth',
-        ),
     ),
     decode_head=dict(
         type='SegformerHead',
@@ -178,15 +175,15 @@ param_scheduler = [
     ),
 ]
 
-train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=160, val_interval=5)
+train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=16, val_interval=4)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=50),
+    logger=dict(type='LoggerHook', interval=1486),
     param_scheduler=dict(type='ParamSchedulerHook'),
-    checkpoint=dict(type='CheckpointHook', interval=5, max_keep_ckpts=3, save_best='mIoU'),
+    checkpoint=dict(type='CheckpointHook', interval=4, max_keep_ckpts=4, save_best='mIoU', save_last=True),
     sampler_seed=dict(type='DistSamplerSeedHook'),
     visualization=dict(type='SegVisualizationHook'),
 )

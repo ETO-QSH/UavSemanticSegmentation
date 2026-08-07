@@ -1,16 +1,14 @@
-﻿"""
-数据集拆分脚本 - 将训练集按 85/15 拆分为 MMSeg 标准格式
-用法: python scripts/split_data.py [--ratio 0.15] [--seed 42]
-"""
 import os
 import sys
+import json
 import random
 import shutil
-import json
 import argparse
+
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+
+ROOT = Path("../")
 DATASET_DIR = ROOT / "dataset"
 TRAIN_IMG_DIR = DATASET_DIR / "train" / "images"
 TRAIN_MASK_DIR = DATASET_DIR / "train" / "masks"
@@ -83,7 +81,7 @@ def split_dataset(val_ratio=0.15, random_seed=42):
         if (i + 1) % 1000 == 0:
             print(f"    已处理 {i+1}/{total}...")
 
-    split_file = ROOT / "scripts" / "split_info.json"
+    split_file = ROOT / "metrics" / "split_info.json"
     with open(split_file, "w", encoding="utf-8") as f:
         json.dump({
             "total": total, "train_count": train_count, "val_count": val_count,
