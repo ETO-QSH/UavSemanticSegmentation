@@ -1,8 +1,16 @@
-# 数据文件 (大文件不跟踪)
+# Data (large files, not tracked)
 dataset/train/images/
 dataset/train/masks/
 dataset/test-1/images/
 dataset/mmseg_format/
+dataset/examples/
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
 
 # Python
 __pycache__/
@@ -11,16 +19,32 @@ __pycache__/
 .venv/
 venv/
 *.egg-info/
+*.egg
+dist/
+build/
 
-# 训练产物
+# Training artifacts
 work_dirs/
 results/
 *.pth
+*.pt
 *.log
 log/
+outputs/
 
-# IDE
+# IDE / Editor
 .idea/
 .vscode/
 *.swp
 *.swo
+*~
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Misc
+.gitattributes
+tmp/
+
