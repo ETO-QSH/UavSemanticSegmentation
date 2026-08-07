@@ -10,7 +10,7 @@ from pathlib import Path
 from datetime import datetime
 
 
-ROOT = Path("../")
+ROOT = Path.cwd()
 LOGS_DIR = ROOT / "logs"
 STATE_FILE = ROOT / "metrics" / "state.json"
 LOGS_DIR.mkdir(parents=True, exist_ok=True)
@@ -93,8 +93,6 @@ def update_checkpoints(state, short, wd):
         {"epoch": ep, "mIoU": miou, "path": path} for ep, path, miou in ranked[:3]
     ]
 
-env = os.environ.copy()
-env["PATH"] = "/root/miniconda3/bin:" + env.get("PATH", "")
 
 while True:
     state = load_state()
@@ -117,7 +115,7 @@ while True:
         cfg_path = str(ROOT / m["cfg"])
         work_dir = str(wd)
         log_path = wd / "train.log"
-        cwd = str((ROOT / m["cfg"]).parent)
+        cwd = str(ROOT / m["name"])
 
         cmd = ["python", "scripts/train.py", "--config", cfg_path, "--work-dir", work_dir, "--amp"]
         if current > 0 and state[short]["checkpoints"]["last"]:
@@ -127,8 +125,7 @@ while True:
             log("Fresh start")
 
         with open(log_path, "w") as lf:
-            proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, text=True, bufsize=1)
+            proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
             for line in proc.stdout:
                 lf.write(line)
                 if any(kw in line for kw in ["Epoch(train)", "Epoch(val)", "best check"]):
