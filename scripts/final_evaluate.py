@@ -9,7 +9,7 @@ from tqdm import tqdm
 from pathlib import Path
 
 
-ROOT = Path("../")
+ROOT = Path.cwd()
 LABELS = json.load(open(ROOT / "metrics" / "labels.json"))
 LABEL_NAMES = {int(k): v for k, v in LABELS["LABEL_NAMES"].items()}
 NUM_CLASSES = LABELS["NUM_CLASSES"]
@@ -22,6 +22,7 @@ def compute_iou(pred, gt, class_id):
     inter = np.logical_and(pc, gc).sum()
     union = np.logical_or(pc, gc).sum()
     return inter / union if union > 0 else 0.0
+
 
 def evaluate(pred_dir, gt_dir):
     pred_files = sorted(Path(pred_dir).glob("*.png"))
@@ -66,6 +67,7 @@ def evaluate(pred_dir, gt_dir):
             print("    %s" % e)
 
     return overall_miou
+
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()

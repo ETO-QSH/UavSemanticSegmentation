@@ -8,7 +8,7 @@ import argparse
 from pathlib import Path
 
 
-ROOT = Path("../")
+ROOT = Path.cwd()
 DATASET_DIR = ROOT / "dataset"
 TRAIN_IMG_DIR = DATASET_DIR / "train" / "images"
 TRAIN_MASK_DIR = DATASET_DIR / "train" / "masks"

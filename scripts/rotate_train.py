@@ -3,7 +3,6 @@ import re
 import sys
 import json
 import time
-import shutil
 import subprocess
 
 from pathlib import Path
@@ -22,16 +21,19 @@ MODELS = [
      "wd": "Mask2Former/work_dirs/mask2former", "short": "M2F"},
 ]
 
+
 def load_state():
     if STATE_FILE.exists():
         with open(STATE_FILE) as f:
             return json.load(f)
     return {m["short"]: {"epochs": {}, "checkpoints": {"last": None, "top3": []}} for m in MODELS}
 
+
 def save_state(state):
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(STATE_FILE, "w") as f:
         json.dump(state, f, indent=2, ensure_ascii=False)
+
 
 def log(msg):
     line = f"[{datetime.now().strftime('%m/%d %H:%M:%S')}] {msg}"
@@ -39,8 +41,10 @@ def log(msg):
     with open(LOGS_DIR / "rotate.log", "a") as f:
         f.write(line + "\n")
 
+
 def get_done_epochs(state, short):
     return max((int(k) for k, v in state[short]["epochs"].items() if v.get("status") == "done"), default=0)
+
 
 def parse_log(log_path):
     train_rx = re.compile(r"Epoch\(train\).*?\[(\d+)\]\s*\[\s*(\d+)/(\d+)\].*?loss:\s*(\S+)")
@@ -59,6 +63,7 @@ def parse_log(log_path):
             best = (float(m.group(1)), int(m.group(2)))
     return epoch_loss, val_ious, best
 
+
 def update_state_from_log(state, short, log_path):
     epoch_loss, val_ious, best = parse_log(log_path)
     for ep, loss in sorted(epoch_loss.items()):
@@ -72,6 +77,7 @@ def update_state_from_log(state, short, log_path):
             state[short]["epochs"][key]["miou"] = round(miou * 100, 2)
     if best:
         state[short]["best"] = {"mIoU": round(best[0] * 100, 2), "epoch": best[1]}
+
 
 def update_checkpoints(state, short, wd):
     ckpts = []
@@ -124,7 +130,7 @@ while True:
         else:
             log("Fresh start")
 
-        with open(log_path, "w") as lf:
+        with open(log_path, "a") as lf:
             proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
             for line in proc.stdout:
                 lf.write(line)
