@@ -86,7 +86,7 @@ norm_cfg = dict(type='SyncBN', requires_grad=True)
 
 # 类别权重 (将在数据分析后更新)
 # 基于 Median Frequency Balancing 的初始估计
-import json; class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/class_weights.json"))["weights"]
+import json; class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
 
 model = dict(
     type='EncoderDecoder',

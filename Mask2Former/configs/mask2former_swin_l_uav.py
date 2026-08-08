@@ -23,7 +23,7 @@ test_dataloader = val_dataloader
 val_evaluator = dict(type='IoUMetric', iou_metrics=['mIoU'], ignore_index=0)
 test_evaluator = val_evaluator
 
-import json; class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/class_weights.json"))["weights"]
+import json; class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
 
 model = dict(
     type='EncoderDecoder',

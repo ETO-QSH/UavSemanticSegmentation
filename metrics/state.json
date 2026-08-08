@@ -1,0 +1,93 @@
+{
+  "SF5": {
+    "epochs": {
+      "1": {
+        "loss": 0.4745,
+        "status": "done"
+      },
+      "2": {
+        "loss": 0.5049,
+        "status": "done"
+      },
+      "3": {
+        "loss": 0.9632,
+        "status": "done"
+      },
+      "4": {
+        "loss": 0.4816,
+        "status": "done",
+        "miou": 57.18
+      },
+      "5": {
+        "loss": 0.7555,
+        "status": "done"
+      },
+      "6": {
+        "loss": 0.7018,
+        "status": "done"
+      },
+      "7": {
+        "loss": 0.2952,
+        "status": "done"
+      },
+      "8": {
+        "loss": 0.5362,
+        "status": "done",
+        "miou": 61.47
+      },
+      "9": {
+        "loss": 0.4045,
+        "status": "done"
+      },
+      "10": {
+        "loss": 0.3891,
+        "status": "done"
+      },
+      "11": {
+        "loss": 0.1954,
+        "status": "done"
+      },
+      "12": {
+        "loss": 0.1291,
+        "status": "done",
+        "miou": 65.34
+      },
+      "13": {
+        "loss": 0.1881,
+        "status": "done"
+      },
+      "14": {
+        "loss": 0.5384,
+        "status": "done"
+      },
+      "15": {
+        "loss": 0.1989,
+        "status": "done"
+      },
+      "16": {
+        "loss": 0.1756,
+        "status": "done",
+        "miou": 65.98
+      }
+    },
+    "checkpoints": {
+      "last": {
+        "epoch": 16,
+        "path": "work_dirs/segformer_b5/epoch_16.pth",
+        "mIoU": 65.98
+      },
+      "best": {
+        "epoch": 16,
+        "path": "work_dirs/segformer_b5/best_mIoU_epoch_16.pth",
+        "mIoU": 65.98
+      }
+    }
+  },
+  "M2F": {
+    "epochs": {},
+    "checkpoints": {
+      "last": null,
+      "best": null
+    }
+  }
+}

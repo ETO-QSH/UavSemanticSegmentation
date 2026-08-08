@@ -26,7 +26,7 @@ def load_state():
     if STATE_FILE.exists():
         with open(STATE_FILE) as f:
             return json.load(f)
-    return {m["short"]: {"epochs": {}, "checkpoints": {"last": None, "top3": []}} for m in MODELS}
+    return {m["short"]: {"epochs": {}, "checkpoints": {"last": None, "best": None}} for m in MODELS}
 
 
 def save_state(state):
@@ -46,15 +46,17 @@ def get_done_epochs(state, short):
     return max((int(k) for k, v in state[short]["epochs"].items() if v.get("status") == "done"), default=0)
 
 
-def parse_log(log_path):
+def parse_log(wd):
     train_rx = re.compile(r"Epoch\(train\).*?\[(\d+)\]\s*\[\s*(\d+)/(\d+)\].*?loss:\s*(\S+)")
     val_rx   = re.compile(r"Epoch\(val\).*?mIoU:\s*(\S+)")
     best_rx  = re.compile(r"best checkpoint.*?(\S+)\s+mIoU.*?epoch\s+(\d+)")
     epoch_loss = {}
     val_ious = []
     best = None
-    if log_path.exists():
-        text = log_path.read_text(encoding="utf-8", errors="ignore")
+    text = ""
+    ts_logs = sorted(wd.glob("2*/*.log"))
+    if ts_logs:
+        text = ts_logs[-1].read_text(encoding="utf-8", errors="ignore")
         for m in train_rx.finditer(text):
             epoch_loss[int(m.group(1))] = float(m.group(4))
         for m in val_rx.finditer(text):
@@ -64,8 +66,8 @@ def parse_log(log_path):
     return epoch_loss, val_ious, best
 
 
-def update_state_from_log(state, short, log_path):
-    epoch_loss, val_ious, best = parse_log(log_path)
+def update_state_from_log(state, short, wd):
+    epoch_loss, val_ious, best = parse_log(wd)
     for ep, loss in sorted(epoch_loss.items()):
         e = state[short]["epochs"].setdefault(str(ep), {})
         e["loss"] = round(loss, 4)
@@ -74,9 +76,9 @@ def update_state_from_log(state, short, log_path):
         ep = 4 * (i + 1)
         key = str(ep)
         if key in state[short]["epochs"]:
-            state[short]["epochs"][key]["miou"] = round(miou * 100, 2)
+            state[short]["epochs"][key]["miou"] = round(miou, 2)
     if best:
-        state[short]["best"] = {"mIoU": round(best[0] * 100, 2), "epoch": best[1]}
+        state[short]["best"] = {"mIoU": round(best[0], 2), "epoch": best[1]}
 
 
 def update_checkpoints(state, short, wd):
@@ -95,9 +97,9 @@ def update_checkpoints(state, short, wd):
     if ckpts:
         state[short]["checkpoints"]["last"] = {"epoch": ckpts[-1][0], "path": ckpts[-1][1]}
     ranked = sorted([c for c in ckpts if c[2] is not None], key=lambda x: x[2], reverse=True)
-    state[short]["checkpoints"]["top3"] = [
-        {"epoch": ep, "mIoU": miou, "path": path} for ep, path, miou in ranked[:3]
-    ]
+    if ranked:
+        ep, path, miou = ranked[0]
+        state[short]["checkpoints"]["best"] = {"epoch": ep, "mIoU": miou, "path": path}
 
 
 while True:
@@ -107,7 +109,7 @@ while True:
         wd = ROOT / m["wd"]
         wd.mkdir(parents=True, exist_ok=True)
         if short not in state:
-            state[short] = {"epochs": {}, "checkpoints": {"last": None, "top3": []}}
+            state[short] = {"epochs": {}, "checkpoints": {"last": None, "best": None}}
         current = get_done_epochs(state, short)
 
         if current >= 16:
@@ -120,7 +122,6 @@ while True:
 
         cfg_path = str(ROOT / m["cfg"])
         work_dir = str(wd)
-        log_path = wd / "train.log"
         cwd = str(ROOT / m["name"])
 
         cmd = ["python", "scripts/train.py", "--config", cfg_path, "--work-dir", work_dir, "--amp"]
@@ -141,7 +142,7 @@ while True:
             proc.wait()
         rc = proc.returncode
 
-        update_state_from_log(state, short, log_path)
+        update_state_from_log(state, short, wd)
         update_checkpoints(state, short, wd)
         
         os.system(f"cp {wd}/best_mIoU_epoch_*.pth {ROOT}/checkpoints/{short}/ 2>/dev/null")
