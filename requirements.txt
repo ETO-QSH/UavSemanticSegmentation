@@ -9,4 +9,4 @@ pillow==12.2.0
 matplotlib==3.10.9
 ftfy==6.3.1
 regex==2026.7.19
-mmdet==3.0.0
+mmdet==3.3.0
