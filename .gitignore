@@ -9,5 +9,5 @@ wheels/
 .idea/
 .venv/
 
-*.zip
 *.pth
+*.zip
