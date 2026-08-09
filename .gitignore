@@ -4,13 +4,7 @@ checkpoints/
 work_dirs/
 pretrain/
 dataset/
-outputs/
-results/
-log/
-tmp/
 
 *.bin
-*.log
 *.zip
 *.pth
-*.pt

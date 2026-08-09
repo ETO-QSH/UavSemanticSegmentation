@@ -73,21 +73,47 @@
     "checkpoints": {
       "last": {
         "epoch": 16,
-        "path": "work_dirs/segformer_b5/epoch_16.pth",
+        "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/epoch_16.pth",
         "mIoU": 65.98
       },
       "best": {
         "epoch": 16,
-        "path": "work_dirs/segformer_b5/best_mIoU_epoch_16.pth",
+        "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/best_mIoU_epoch_16.pth",
         "mIoU": 65.98
       }
     }
   },
   "M2F": {
-    "epochs": {},
+    "epochs": {
+      "1": {
+        "loss": 36.46, 
+        "status": "done"
+      },
+      "2": {
+        "loss": 40.98, 
+        "status": "done"
+      },
+      "3": {
+        "loss": 35.87, 
+        "status": "done"
+      },
+      "4": {
+        "loss": 45.34, 
+        "status": "done", 
+        "miou": 50.40
+      }
+    },
     "checkpoints": {
-      "last": null,
-      "best": null
+      "last": {
+        "epoch": 4, 
+        "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/M2F/epoch_4.pth", 
+        "mIoU": 50.40
+      },
+      "best": {
+        "epoch": 4, 
+        "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/M2F/best_mIoU_epoch_16.pth",
+        "mIoU": 50.40
+      }
     }
   }
 }
