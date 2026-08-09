@@ -126,3 +126,11 @@
 [08/09 11:12:49]   M2F | epoch 5 -> 16
 [08/09 11:12:49] ==================================================
 [08/09 11:12:49] Resume from epoch 4
+[11:25:19] M2F | 08/09 11:25:19 - mmengine - INFO - Epoch(train)  [5][1486/5947]  base_lr: 8.5664e-05 lr: 8.5664e-05  eta: 9:40:29  time: 0.4901  data_time: 0.0057  memory: 12022  grad_norm: 232.8864  loss: 27.9829  decode.loss_cls: 0.3659  decode.loss_mask: 1.3034  decode.loss_dice: 1.0884  decode.d0.loss_cls: 0.5024  decode.d0.loss_mask: 1.2699  decode.d0.loss_dice: 1.1067  decode.d1.loss_cls: 0.3830  decode.d1.loss_mask: 1.1993  decode.d1.loss_dice: 1.1032  decode.d2.loss_cls: 0.3096  decode.d2.loss_mask: 1.2968  decode.d2.loss_dice: 1.1116  decode.d3.loss_cls: 0.4334  decode.d3.loss_mask: 1.2555  decode.d3.loss_dice: 1.1110  decode.d4.loss_cls: 0.3540  decode.d4.loss_mask: 1.3243  decode.d4.loss_dice: 1.1343  decode.d5.loss_cls: 0.2965  decode.d5.loss_mask: 1.3648  decode.d5.loss_dice: 1.1568  decode.d6.loss_cls: 0.3089  decode.d6.loss_mask: 1.3391  decode.d6.loss_dice: 1.1732  decode.d7.loss_cls: 0.3104  decode.d7.loss_mask: 1.3741  decode.d7.loss_dice: 1.1466  decode.d8.loss_cls: 0.4342  decode.d8.loss_mask: 1.2666  decode.d8.loss_dice: 1.1589
+[08/09 11:25:27] >>> M2F done (exit=1), at epoch 5
+[08/09 11:25:27] SKIP SF5 (epoch 16/16 done)
+[08/09 11:25:27] 
+==================================================
+[08/09 11:25:27]   M2F | epoch 6 -> 16
+[08/09 11:25:27] ==================================================
+[08/09 11:25:27] Resume from epoch 5

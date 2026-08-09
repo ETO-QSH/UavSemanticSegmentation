@@ -86,33 +86,36 @@
   "M2F": {
     "epochs": {
       "1": {
-        "loss": 36.46, 
+        "loss": 36.46,
         "status": "done"
       },
       "2": {
-        "loss": 40.98, 
+        "loss": 40.98,
         "status": "done"
       },
       "3": {
-        "loss": 35.87, 
+        "loss": 35.87,
         "status": "done"
       },
       "4": {
-        "loss": 45.34, 
-        "status": "done", 
-        "miou": 50.40
+        "loss": 45.34,
+        "status": "done",
+        "miou": 50.4
+      },
+      "5": {
+        "loss": 27.9829,
+        "status": "done"
       }
     },
     "checkpoints": {
       "last": {
-        "epoch": 4, 
-        "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/M2F/epoch_4.pth", 
-        "mIoU": 50.40
+        "epoch": 4,
+        "path": "/root/autodl-tmp/UavSemanticSegmentation/Mask2Former/work_dirs/mask2former/epoch_4.pth"
       },
       "best": {
-        "epoch": 4, 
+        "epoch": 4,
         "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/M2F/best_mIoU_epoch_16.pth",
-        "mIoU": 50.40
+        "mIoU": 50.4
       }
     }
   }
