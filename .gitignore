@@ -6,6 +6,8 @@ pretrain/
 dataset/
 wheels/
 
-*.bin
+.idea/
+.venv/
+
 *.zip
 *.pth
