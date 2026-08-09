@@ -120,3 +120,9 @@
 [03:59:17] M2F | 08/09 03:59:17 - mmengine - INFO - Epoch(train)  [4][5944/5947]  base_lr: 8.6516e-05 lr: 8.6516e-05  eta: 18:25:14  time: 0.9204  data_time: 0.0083  memory: 14057  grad_norm: 721.6410  loss: 45.3376  decode.loss_cls: 1.0673  decode.loss_mask: 1.6488  decode.loss_dice: 1.7901  decode.d0.loss_cls: 1.0326  decode.d0.loss_mask: 1.6707  decode.d0.loss_dice: 1.8201  decode.d1.loss_cls: 0.5847  decode.d1.loss_mask: 1.7570  decode.d1.loss_dice: 1.8625  decode.d2.loss_cls: 1.1407  decode.d2.loss_mask: 1.6396  decode.d2.loss_dice: 1.7505  decode.d3.loss_cls: 1.3789  decode.d3.loss_mask: 1.6281  decode.d3.loss_dice: 1.7652  decode.d4.loss_cls: 1.3609  decode.d4.loss_mask: 1.6399  decode.d4.loss_dice: 1.8038  decode.d5.loss_cls: 0.8374  decode.d5.loss_mask: 1.7840  decode.d5.loss_dice: 1.8449  decode.d6.loss_cls: 1.2872  decode.d6.loss_mask: 1.6399  decode.d6.loss_dice: 1.7614  decode.d7.loss_cls: 0.7499  decode.d7.loss_mask: 1.6512  decode.d7.loss_dice: 1.8925  decode.d8.loss_cls: 1.0478  decode.d8.loss_mask: 1.6414  decode.d8.loss_dice: 1.8588
 [09:21:50] M2F | 08/09 09:21:50 - mmengine - INFO - Epoch(val) [4][1049/1049]    aAcc: 62.9200  mIoU: 50.4000  mAcc: 66.0100  data_time: 0.0036  time: 0.2116
 [09:21:50] M2F | 08/09 09:21:50 - mmengine - INFO - The best checkpoint with 50.4000 mIoU at 4 epoch is saved to best_mIoU_epoch_4.pth.
+[08/09 11:12:49] SKIP SF5 (epoch 16/16 done)
+[08/09 11:12:49] 
+==================================================
+[08/09 11:12:49]   M2F | epoch 5 -> 16
+[08/09 11:12:49] ==================================================
+[08/09 11:12:49] Resume from epoch 4

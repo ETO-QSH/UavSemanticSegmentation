@@ -131,15 +131,13 @@ while True:
         else:
             log("Fresh start")
 
-        with open(log_path, "a") as lf:
-            proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-            for line in proc.stdout:
-                lf.write(line)
-                if any(kw in line for kw in ["Epoch(train)", "Epoch(val)", "best check"]):
-                    ts = datetime.now().strftime("%H:%M:%S")
-                    with open(LOGS_DIR / "rotate.log", "a") as rf:
-                        rf.write(f"[{ts}] {short} | {line.strip()}\n")
-            proc.wait()
+        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        for line in proc.stdout:
+            if any(kw in line for kw in ["Epoch(train)", "Epoch(val)", "best check"]):
+                ts = datetime.now().strftime("%H:%M:%S")
+                with open(LOGS_DIR / "rotate.log", "a") as rf:
+                    rf.write(f"[{ts}] {short} | {line.strip()}\n")
+        proc.wait()
         rc = proc.returncode
 
         update_state_from_log(state, short, wd)
@@ -149,13 +147,8 @@ while True:
         os.system(f"cp {wd}/epoch_*.pth {ROOT}/checkpoints/{short}/ 2>/dev/null")
         save_state(state)
 
-        arch_dir = LOGS_DIR / short
-        arch_dir.mkdir(parents=True, exist_ok=True)
         new_ep = get_done_epochs(state, short)
-        arch_name = f"train-epoch-{current+1}-to-{new_ep}.log"
-        shutil.copy(log_path, arch_dir / arch_name)
         log(f">>> {short} done (exit={rc}), at epoch {new_ep}")
-        log(f"    Log archived: logs/{short}/{arch_name}")
         if "best" in state[short]:
             b = state[short]["best"]
             log(f"    Best: epoch {b['epoch']}, mIoU={b['mIoU']}%")
