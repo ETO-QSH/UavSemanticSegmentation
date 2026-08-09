@@ -10,13 +10,34 @@ data_root = '/root/autodl-tmp/UavSemanticSegmentation/dataset/format/'
 
 crop_size = (1024, 1024)
 
+import numpy as np
+from torch.utils.data import Sampler
+
+class BalancedSampler(Sampler):
+    def __init__(self, dataset, target_classes=(5,7,8), repeat=2, seed=42):
+        self.dataset = dataset; self.repeat = repeat; self.seed = seed; self.epoch = 0
+        img_dir = os.path.join(dataset.data_root, dataset.data_prefix['img_path'])
+        mask_dir = os.path.join(dataset.data_root, dataset.data_prefix['seg_map_path'])
+        fnames = sorted(os.listdir(img_dir))
+        self.indices = []
+        for i, fn in enumerate(fnames):
+            m = np.array(Image.open(os.path.join(mask_dir, fn)))
+            self.indices.append(i)
+            if any(c in m for c in target_classes):
+                for _ in range(repeat - 1): self.indices.append(i)
+    def __iter__(self):
+        rng = np.random.RandomState(self.seed + self.epoch)
+        return iter(rng.permutation(self.indices).tolist())
+    def __len__(self): return len(self.indices)
+    def set_epoch(self, epoch): self.epoch = epoch
+
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(
         type='RandomResize',
         scale=(1024, 1024),
-        ratio_range=(0.5, 2.0),
+        ratio_range=(0.75, 1.5),
         keep_ratio=True),
     dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
     dict(type='RandomFlip', prob=0.5),
@@ -26,6 +47,8 @@ train_pipeline = [
         contrast_range=(0.5, 1.5),
         saturation_range=(0.5, 1.5),
         hue_delta=18),
+    dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
+    dict(type='RandomNoise', noise_type='gaussian', p=noise_p),
     dict(type='PackSegInputs'),
 ]
 
@@ -54,7 +77,7 @@ train_dataloader = dict(
     batch_size=1,
     num_workers=4,
     persistent_workers=True,
-    sampler=dict(type='DefaultSampler', shuffle=True),
+    sampler=dict(type='BalancedSampler', target_classes=[5,7,8], repeat=2),
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
@@ -88,6 +111,13 @@ norm_cfg = dict(type='SyncBN', requires_grad=True)
 # 基于 Median Frequency Balancing 的初始估计
 import json; class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
 
+try:
+    _st = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
+    _l = (_st.get("SF5",{}).get("checkpoints",{}) or {}).get("last",{}) or {}
+    _m = _l.get("mIoU",0) if isinstance(_l,dict) else 0
+except: _m = 0
+noise_p = 0.3 if _m > 67 else (0.2 if _m > 50 else 0.15)
+
 model = dict(
     type='EncoderDecoder',
     data_preprocessor=dict(
@@ -114,7 +144,7 @@ model = dict(
         qkv_bias=True,
         drop_rate=0.0,
         attn_drop_rate=0.0,
-        drop_path_rate=0.1,
+        drop_path_rate=0.15,
     ),
     decode_head=dict(
         type='SegformerHead',
@@ -126,18 +156,12 @@ model = dict(
         norm_cfg=norm_cfg,
         align_corners=False,
         loss_decode=[
-            dict(
-                type='CrossEntropyLoss',
-                use_sigmoid=False,
-                loss_weight=1.0,
-                class_weight=class_weight,
-                avg_non_ignore=True,
-            ),
-            dict(
-                type='DiceLoss',
-                loss_weight=0.5,
-                ignore_index=0,
-            ),
+            dict(type='CrossEntropyLoss', use_sigmoid=False, loss_weight=0.5,
+                class_weight=class_weight, avg_non_ignore=True, label_smoothing=0.1),
+            dict(type='DiceLoss', loss_weight=0.3, ignore_index=0),
+            dict(type='FocalLoss', use_sigmoid=False, loss_weight=0.2, gamma=2.0,
+                class_weight=class_weight, avg_non_ignore=True),
+            dict(type='LovaszLoss', loss_weight=0.1, reduction='none'),
         ],
     ),
     train_cfg=dict(),
@@ -149,7 +173,7 @@ optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(
         type='AdamW',
-        lr=0.00006,
+        lr=0.0001,
         betas=(0.9, 0.999),
         weight_decay=0.01,
     ),
@@ -165,20 +189,14 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1e-6, by_epoch=False, begin=0, end=1500),
-    dict(
-        type='PolyLR',
-        eta_min=0.0,
-        power=1.0,
-        begin=1500,
-        end=160000,
-        by_epoch=False,
-    ),
+    dict(type='CosineAnnealingLR', eta_min=0, begin=1500, end=450000, by_epoch=False),
 ]
 
-train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=16, val_interval=4)
+train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=64, val_interval=8)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
+custom_hooks = [dict(type='EMAHook', ema_type='ExponentialMovingAverage', momentum=0.0001, priority='ABOVE_NORMAL')]
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
     logger=dict(type='LoggerHook', interval=1486),

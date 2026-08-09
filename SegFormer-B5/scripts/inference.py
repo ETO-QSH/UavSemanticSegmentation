@@ -61,6 +61,57 @@ def tta_predict(model, img_path):
     return avg.argmax(dim=1).squeeze(0).numpy().astype(np.uint8)
 
 
+def sliding_window_predict(model, img_path, window=512, stride=384):
+    """Sliding window inference with overlap averaging"""
+    img = Image.open(img_path).convert('RGB')
+    arr = np.array(img).astype(np.float32)
+    H, W = 1024, 1024
+    
+    # Generate all windows
+    windows = []
+    positions = []
+    for y in range(0, H - window + 1, stride):
+        for x in range(0, W - window + 1, stride):
+            win = arr[y:y+window, x:x+window].copy()
+            windows.append(win)
+            positions.append((y, x))
+    # Edge windows
+    if (H - window) % stride != 0:
+        for x in range(0, W - window + 1, stride):
+            win = arr[H-window:H, x:x+window].copy()
+            windows.append(win)
+            positions.append((H-window, x))
+    if (W - window) % stride != 0:
+        for y in range(0, H - window + 1, stride):
+            win = arr[y:y+window, W-window:W].copy()
+            windows.append(win)
+            positions.append((y, W-window))
+    if (H - window) % stride != 0 and (W - window) % stride != 0:
+        win = arr[H-window:H, W-window:W].copy()
+        windows.append(win)
+        positions.append((H-window, W-window))
+    
+    # Batch forward
+    batch = torch.from_numpy(np.stack(windows)).permute(0, 3, 1, 2).float()
+    mean = torch.tensor([123.675, 116.28, 103.53]).view(1,3,1,1)
+    std  = torch.tensor([58.395, 57.12, 57.375]).view(1,3,1,1)
+    batch = (batch - mean) / std
+    batch = batch.cuda()
+    with torch.no_grad():
+        logits = model.encode_decode(batch, None)
+    logits = logits.cpu()
+    
+    # Stitch with overlap averaging
+    acc = np.zeros((H, W), dtype=np.float32)
+    cnt = np.zeros((H, W), dtype=np.float32)
+    for i, (y, x) in enumerate(positions):
+        prob = F.softmax(logits[i:i+1], dim=1)
+        pred = prob.argmax(dim=1).squeeze(0).numpy().astype(np.float32)
+        acc[y:y+window, x:x+window] += pred
+        cnt[y:y+window, x:x+window] += 1
+    return np.round(acc / cnt).astype(np.uint8)
+
+
 def validate_submission(result_dir, test_dir):
     print(f"\n{'='*60}")
     print(f"  提交格式校验")

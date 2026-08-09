@@ -95,7 +95,9 @@ def update_checkpoints(state, short, wd):
             ckpts.append((ep, str(p), miou))
     ckpts.sort(key=lambda x: x[0])
     if ckpts:
-        state[short]["checkpoints"]["last"] = {"epoch": ckpts[-1][0], "path": ckpts[-1][1]}
+        last_ep, last_path, _ = ckpts[-1]
+        last_miou = state[short]["epochs"].get(str(last_ep), {}).get("miou")
+        state[short]["checkpoints"]["last"] = {"epoch": last_ep, "path": last_path, "mIoU": last_miou}
     ranked = sorted([c for c in ckpts if c[2] is not None], key=lambda x: x[2], reverse=True)
     if ranked:
         ep, path, miou = ranked[0]

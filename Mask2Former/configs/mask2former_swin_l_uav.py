@@ -5,10 +5,12 @@ crop_size = (1024, 1024)
 
 train_pipeline = [
     dict(type='LoadImageFromFile'), dict(type='LoadAnnotations'),
-    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.5, 2.0), keep_ratio=True),
+    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.75, 1.5), keep_ratio=True),
     dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
     dict(type='RandomFlip', prob=0.5),
     dict(type='PhotoMetricDistortion'),
+    dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
+    dict(type='RandomNoise', noise_type='gaussian', p=noise_p),
     dict(type='PackSegInputs'),
 ]
 test_pipeline = [
@@ -25,7 +27,14 @@ test_evaluator = val_evaluator
 
 import json
 class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
-class_weight = class_weight + [0.1]
+
+# Adaptive noise strength based on last checkpoint mIoU
+try:
+    _state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
+    _last = (_state.get("M2F", {}).get("checkpoints", {}) or {}).get("last", {}) or {}
+    _miou = _last.get("mIoU", 0) if isinstance(_last, dict) else 0
+except: _miou = 0
+noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
 
 model = dict(
     type='EncoderDecoder',
@@ -36,7 +45,7 @@ model = dict(
         init_cfg=dict(type='Pretrained', checkpoint='/root/autodl-tmp/UavSemanticSegmentation/pretrain/swin_large_mmseg.pth'),
         embed_dims=192, depths=[2, 2, 18, 2], num_heads=[6, 12, 24, 48], window_size=12,
         mlp_ratio=4, qkv_bias=True, qk_scale=None, drop_rate=0.0, attn_drop_rate=0.0,
-        drop_path_rate=0.3, patch_norm=True, out_indices=(0, 1, 2, 3)),
+        drop_path_rate=0.33, patch_norm=True, out_indices=(0, 1, 2, 3)),
     decode_head=dict(
         type='Mask2FormerHead',
         in_channels=[192, 384, 768, 1536],
@@ -56,10 +65,10 @@ model = dict(
             self_attn_cfg=dict(embed_dims=256, num_heads=8, attn_drop=0.0, proj_drop=0.0, batch_first=True),
             cross_attn_cfg=dict(embed_dims=256, num_heads=8, attn_drop=0.0, proj_drop=0.0, batch_first=True),
             ffn_cfg=dict(embed_dims=256, feedforward_channels=2048, num_fcs=2, ffn_drop=0.0, act_cfg=dict(type='ReLU', inplace=True), add_identity=True))),
-        loss_cls=dict(type='mmdet.CrossEntropyLoss', use_sigmoid=False, loss_weight=2.0, reduction='mean', class_weight=class_weight),
-        loss_mask=dict(type='mmdet.CrossEntropyLoss', use_sigmoid=True, reduction='mean', loss_weight=5.0),
-        loss_dice=dict(type='mmdet.DiceLoss', use_sigmoid=True, activate=True, reduction='mean', naive_dice=True, eps=1.0, loss_weight=5.0),
-        train_cfg=dict(num_points=12544, oversample_ratio=3.0, importance_sample_ratio=0.75,
+        loss_cls=dict(type='mmdet.FocalLoss', use_sigmoid=False, loss_weight=0.5, gamma=2.0, reduction='mean', class_weight=class_weight),
+        loss_mask=dict(type='mmdet.CrossEntropyLoss', use_sigmoid=True, reduction='mean', loss_weight=3.0),
+        loss_dice=dict(type='mmdet.DiceLoss', use_sigmoid=True, activate=True, reduction='mean', naive_dice=True, eps=1.0, loss_weight=3.0),
+        train_cfg=dict(num_points=12544, oversample_ratio=10.0, importance_sample_ratio=0.85,
             assigner=dict(type='mmdet.HungarianAssigner', match_costs=[
                 dict(type='mmdet.ClassificationCost', weight=2.0),
                 dict(type='mmdet.CrossEntropyLossCost', weight=5.0, use_sigmoid=True),
@@ -67,11 +76,15 @@ model = dict(
             sampler=dict(type='mmdet.MaskPseudoSampler'))),
     train_cfg=dict(), test_cfg=dict(mode='whole'))
 
-optim_wrapper = dict(type='OptimWrapper', optimizer=dict(type='AdamW', lr=0.00006, weight_decay=0.05, eps=1e-8, betas=(0.9, 0.999)),
+optim_wrapper = dict(type='OptimWrapper', optimizer=dict(type='AdamW', lr=0.0001, weight_decay=0.05, eps=1e-8, betas=(0.9, 0.999)),
     clip_grad=dict(max_norm=35, norm_type=2), paramwise_cfg=dict(custom_keys=dict(norm=dict(decay_mult=0.0))))
-param_scheduler = [dict(type='PolyLR', eta_min=0, power=0.9, begin=0, end=160000, by_epoch=False)]
-train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=16, val_interval=4)
+param_scheduler = [
+    dict(type='LinearLR', start_factor=1e-6, by_epoch=False, begin=0, end=1500),
+    dict(type='CosineAnnealingLR', eta_min=0, begin=1500, end=450000, by_epoch=False),
+]
+train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=64, val_interval=8)
 val_cfg = dict(type='ValLoop'); test_cfg = dict(type='TestLoop')
+custom_hooks = [dict(type='EMAHook', ema_type='ExponentialMovingAverage', momentum=0.0001, priority='ABOVE_NORMAL')]
 default_hooks = dict(timer=dict(type='IterTimerHook'), logger=dict(type='LoggerHook', interval=1486),
     param_scheduler=dict(type='ParamSchedulerHook'), checkpoint=dict(type='CheckpointHook', interval=1, max_keep_ckpts=2, save_best='mIoU', save_last=True),
     sampler_seed=dict(type='DistSamplerSeedHook'), visualization=dict(type='SegVisualizationHook'))
