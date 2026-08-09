@@ -15,7 +15,7 @@
 
 ---
 
-## 🔴 P0 — 必做 (改动小, 收益大)
+## 🟢 P0 — 必做 (改动小, 收益大)
 
 | # | 优化项 | 预估 +mIoU | 改动 |
 |---|--------|:---:|------|
@@ -30,14 +30,21 @@
 | # | 优化项 | 预估 +mIoU | 说明 |
 |---|--------|:---:|------|
 | 14 | Cosine LR | +0~0.5 | 替换 PolyLR, 避免后期 lr 过低 |
-| 15 | OHEM | +0.5~1 | 只对高 loss 像素反向传播 |
-| 16 | Lovász-Softmax Loss | +1~2 | 直接优化 mIoU 的凸代理 |
-| 17 | DropPath 上调 0.3->0.5 | +0.5~1 | 需要更长训练 (30+ epoch), 配合 EMA 效果叠加 |
+| 15 | 类别重采样 (农田/车辆 2x) | +1~2 | 含少类图复制一次, 配合 Focal 叠加 |
+| 16 | OHEM | +0.5~1 | 只对高 loss 像素反向传播 |
+| 17 | Lovász-Softmax Loss | +1~2 | 直接优化 mIoU 的凸代理 |
+| 18 | DropPath 上调 0.3->0.5 | +0.5~1 | 需要更长训练 (30+ epoch), 配合 EMA 效果叠加 |
+| 19 | RandomCrop 替换 RandomResize | +1~2 | 50% 全图 + 50% (768 crop × 0.75~1.5), 车辆不丢失 |
+| 20 | Class-wise 面积分析 | 配套 | 统计每类平均面积, 小目标 CopyPaste 优先贴, 大目标色彩抖动加强 |
 
-## 🟢 P2 — 看 M2F val 结果再定
+## 🔴 P2 — 看 M2F val 结果再定
 
 | # | 优化项 | 说明 |
 |---|--------|------|
-| 18 | 增加 query 数 100->200 | 看 M2F mIoU 是否欠拟合 |
-| 19 | 增加 decoder layer 9->12 | 看 d0~d8 loss 分布是否均匀 |
-| 20 | ConvNeXt-L 替换 Swin | 看农田/车辆 IoU 是否低于预期, 提升纹理敏感度 |
+| 21 | Boundary Loss | +0.5~1 | 道路/建筑边缘像素额外 loss, 不改推理 |
+| 22 | MixUp 增强 | +0.5~1 | 两张图 + label 混合, 对抗 Domain Gap |
+| 23 | Sliding Window 推理 | +0.5~1 | 512 crop + 128 overlap, 不改训练, 小目标友好 |
+| 24 | Test-Time Adaptation | +0.5~1 | 推理时 BN 自适应测试图, 对抗 Domain Gap, 不改训练 |
+| 25 | 增加 query 数 100->200 | 看 M2F mIoU 是否欠拟合 |
+| 26 | 增加 decoder layer 9->12 | 看 d0~d8 loss 分布是否均匀 |
+| 27 | ConvNeXt-L 替换 Swin | 看农田/车辆 IoU 是否低于预期, 提升纹理敏感度 |

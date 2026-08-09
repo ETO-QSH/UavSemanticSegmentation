@@ -101,10 +101,6 @@
         "loss": 45.34,
         "status": "done",
         "miou": 50.4
-      },
-      "5": {
-        "loss": 27.9829,
-        "status": "done"
       }
     },
     "checkpoints": {
