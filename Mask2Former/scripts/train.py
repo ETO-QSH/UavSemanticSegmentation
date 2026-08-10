@@ -10,6 +10,8 @@ def main():
     parser = argparse.ArgumentParser(description="Mask2Former 训练")
     parser.add_argument("--config", type=str, default="../configs/mask2former_swin_l_uav.py")
     parser.add_argument("--work-dir", type=str, default="../work_dirs/mask2former")
+    parser.add_argument("--load-from", type=str, default=None, help="只加载权重")
+    parser.add_argument("--max-epochs", type=int, default=32, help="最大训练轮数")
     parser.add_argument("--resume", action="store_true", help="从断点续训")
     parser.add_argument("--amp", action="store_true", help="启用混合精度训练")
     args = parser.parse_args()
@@ -19,15 +21,18 @@ def main():
     cfg = Config.fromfile(args.config)
     cfg.work_dir = args.work_dir
 
+    if args.load_from:
+        cfg.load_from = args.load_from
+    if args.max_epochs:
+        cfg.train_cfg.max_epochs = args.max_epochs
+    if args.resume:
+        cfg.resume = True
     if args.amp:
         cfg.optim_wrapper.type = "AmpOptimWrapper"
         cfg.optim_wrapper.loss_scale = "dynamic"
 
-    if args.resume:
-        cfg.resume = True
-
     print(f"=" * 60)
-    print(f"  SegFormer-B5 训练配置")
+    print(f"  Mask2Former 训练配置")
     print(f"=" * 60)
     print(f"  配置文件: {args.config}")
     print(f"  工作目录: {args.work_dir}")
@@ -39,6 +44,7 @@ def main():
 
     runner = Runner.from_cfg(cfg)
     runner.train()
+
 
 if __name__ == "__main__":
     import mmcv

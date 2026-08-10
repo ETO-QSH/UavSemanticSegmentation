@@ -123,15 +123,20 @@ norm_cfg = dict(type='SyncBN', requires_grad=True)
 
 import json
 class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
+_state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
 
 try:
-    _st = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
-    _l = (_st.get("SF5",{}).get("checkpoints",{}) or {}).get("last",{}) or {}
-    _m = _l.get("mIoU",0) if isinstance(_l,dict) else 0
+    _miou = 0
+    for _s in ["C", "B", "A"]:
+        _models = (_state.get("M2F", {}).get(_s, {}) or {}).get("Models", {}) or {}
+        if _models:
+            _last_key = max(_models.keys(), key=int)
+            _miou = _models[_last_key].get("miou", 0)
+            break
 except: 
-    _m = 0
+    pass
 
-noise_p = 0.3 if _m > 67 else (0.2 if _m > 50 else 0.15)
+noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
 
 model = dict(
     type='EncoderDecoder',

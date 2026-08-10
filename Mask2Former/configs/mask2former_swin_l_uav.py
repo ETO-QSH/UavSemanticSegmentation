@@ -70,13 +70,18 @@ test_evaluator = val_evaluator
 
 import json
 class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
+_state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
 
 try:
-    _state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
-    _last = (_state.get("M2F", {}).get("checkpoints", {}) or {}).get("last", {}) or {}
-    _miou = _last.get("mIoU", 0) if isinstance(_last, dict) else 0
-except: 
     _miou = 0
+    for _s in ["C", "B", "A"]:
+        _models = (_state.get("SF5", {}).get(_s, {}) or {}).get("Models", {}) or {}
+        if _models:
+            _last_key = max(_models.keys(), key=int)
+            _miou = _models[_last_key].get("miou", 0)
+            break
+except: 
+    pass
 
 noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
 
