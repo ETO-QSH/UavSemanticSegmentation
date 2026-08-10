@@ -75,7 +75,7 @@ _state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.
 try:
     _miou = 0
     for _s in ["C", "B", "A"]:
-        _models = (_state.get("SF5", {}).get(_s, {}) or {}).get("Models", {}) or {}
+        _models = (_state.get("M2F", {}).get(_s, {}) or {}).get("Models", {}) or {}
         if _models:
             _last_key = max(_models.keys(), key=int)
             _miou = _models[_last_key].get("miou", 0)
@@ -85,8 +85,41 @@ except:
 
 noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
 
+backbone_Swin = dict(
+    type='SwinTransformer',
+    init_cfg=dict(
+        type='Pretrained', 
+        checkpoint='/root/autodl-tmp/UavSemanticSegmentation/pretrain/swin_large_mmseg.pth'
+    ),
+    embed_dims=192, 
+    depths=[2, 2, 18, 2], 
+    num_heads=[6, 12, 24, 48], 
+    window_size=12,
+    mlp_ratio=4, 
+    qkv_bias=True, 
+    qk_scale=None, 
+    drop_rate=0.0, 
+    attn_drop_rate=0.0,
+    drop_path_rate=0.33, 
+    patch_norm=True, 
+    out_indices=(0, 1, 2, 3)
+)
+
+backbone_ConvNeXt = dict(
+    type='ConvNeXt',
+    init_cfg=dict(
+        type='Pretrained', 
+        checkpoint='/root/autodl-tmp/UavSemanticSegmentation/pretrain/convnext_large_mmseg.pth'
+    ),
+    arch='large',
+    out_indices=(0, 1, 2, 3),
+    drop_path_rate=0.33,
+    gap_before_final_norm=False
+)
+
 model = dict(
     type='EncoderDecoder',
+    backbone=backbone_Swin,
     data_preprocessor=dict(
         type='SegDataPreProcessor', 
         mean=[123.675, 116.28, 103.53], 
@@ -95,25 +128,6 @@ model = dict(
         bgr_to_rgb=True, 
         pad_val=0, 
         seg_pad_val=0
-    ),
-    backbone=dict(
-        type='SwinTransformer',
-        init_cfg=dict(
-            type='Pretrained', 
-            checkpoint='/root/autodl-tmp/UavSemanticSegmentation/pretrain/swin_large_mmseg.pth'
-        ),
-        embed_dims=192, 
-        depths=[2, 2, 18, 2], 
-        num_heads=[6, 12, 24, 48], 
-        window_size=12,
-        mlp_ratio=4, 
-        qkv_bias=True, 
-        qk_scale=None, 
-        drop_rate=0.0, 
-        attn_drop_rate=0.0,
-        drop_path_rate=0.33, 
-        patch_norm=True, 
-        out_indices=(0, 1, 2, 3)
     ),
     decode_head=dict(
         type='Mask2FormerHead',

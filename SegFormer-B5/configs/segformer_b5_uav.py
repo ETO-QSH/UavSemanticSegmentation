@@ -128,7 +128,7 @@ _state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.
 try:
     _miou = 0
     for _s in ["C", "B", "A"]:
-        _models = (_state.get("M2F", {}).get(_s, {}) or {}).get("Models", {}) or {}
+        _models = (_state.get("SF5", {}).get(_s, {}) or {}).get("Models", {}) or {}
         if _models:
             _last_key = max(_models.keys(), key=int)
             _miou = _models[_last_key].get("miou", 0)
