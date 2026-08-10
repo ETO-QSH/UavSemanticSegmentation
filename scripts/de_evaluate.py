@@ -1,6 +1,6 @@
 import os
-import sys
 import json
+import shutil
 import argparse
 import numpy as np
 
@@ -8,12 +8,14 @@ from PIL import Image
 from tqdm import tqdm
 from pathlib import Path
 
+from mmseg.apis import init_model
+from mmseg.utils import register_all_modules
+
 
 ROOT = Path.cwd()
 LABELS = json.load(open(ROOT / "metrics" / "labels.json"))
 LABEL_NAMES = {int(k): v for k, v in LABELS["LABEL_NAMES"].items()}
 NUM_CLASSES = LABELS["NUM_CLASSES"]
-IGNORE_ID = LABELS["IGNORE_INDEX"]
 
 
 def compute_iou(pred, gt, class_id):
@@ -69,9 +71,38 @@ def evaluate(pred_dir, gt_dir):
     return overall_miou
 
 
+def predict(model, img_dir, output_dir):
+    register_all_modules()
+    model = init_model(config, checkpoint, device='cuda:0')
+    shutil.rmtree(output_dir, ignore_errors=True)
+    os.makedirs(output_dir, exist_ok=True)
+    fnames = sorted(os.listdir(img_dir))
+    for fn in tqdm(fnames, desc="Predicting"):
+        img_path = os.path.join(img_dir, fn)
+        result = model.predict(img_path)
+        pred = result.pred_sem_seg.data.cpu().numpy().astype(np.uint8)
+        Image.fromarray(pred).save(os.path.join(output_dir, fn))
+    print(f"Saved {len(fnames)} predictions to {output_dir}")
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--pred-dir", required=True)
-    p.add_argument("--gt-dir", required=True)
-    a = p.parse_args()
-    evaluate(a.pred_dir, a.gt_dir)
+    p.add_argument("--config", required=True)
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--test-dir", required=True)
+    p.add_argument("--output-dir", default="results")
+    args = p.parse_args()
+
+    img_dir = os.path.join(args.test_dir, "images")
+    predict(args.config, args.checkpoint, img_dir, args.output_dir)
+
+    mask_candidates = [
+        os.path.join(args.test_dir, "masks"),
+        os.path.join(args.test_dir, "annotations"),
+    ]
+    mask_dir = next((d for d in mask_candidates if os.path.isdir(d)), None)
+
+    if mask_dir:
+        evaluate(args.output_dir, mask_dir)
+    else:
+        print(f"Predictions: {args.output_dir}/")
