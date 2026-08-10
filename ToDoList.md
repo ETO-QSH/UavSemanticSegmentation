@@ -12,7 +12,7 @@
 | 6 | class_weight 自动化 | analyze_data.py -> labels.json |
 | 7 | 三阶段渐进训练 | 阶段 A: 85% 随机 split, 32 epoch baseline |
 | 8 | 阶段 B: 100% 全量 | load_from best_A, val=阶段A_train中mIoU最高15% |
-| 9 | 阶段 C: test-1 定向精调 | resume B optimizer, val贪心对齐test-1分布, 33-64 epoch |
+| 9 | 阶段 C: 定向精调 | resume B optimizer, val贪心对齐test分布, 33-64 epoch |
 | 10 | AMP + CosineLR 64 epoch | lr=1e-4, CosineAnnealingLR 450K steps, end=450000 |
 | 11 | EMAHook | momentum=0.0001 (99.99% 历史保留) |
 | 12 | Label Smoothing | CE Loss label_smoothing=0.1 |
