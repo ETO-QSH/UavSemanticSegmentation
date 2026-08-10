@@ -1,10 +1,3 @@
-# =============================================================================
-# SegFormer-B5 配置文件 (MMSegmentation v1.x)
-# 无人机低空航拍图像语义分割 - 9 类
-# 预训练权重: MIT ADE20K (公开学术权重)
-# =============================================================================
-
-# ---------- 数据集配置 ----------
 dataset_type = 'UAVDataset'
 data_root = '/root/autodl-tmp/UavSemanticSegmentation/dataset/format/'
 
@@ -15,88 +8,141 @@ from torch.utils.data import Sampler
 
 class BalancedSampler(Sampler):
     def __init__(self, dataset, target_classes=(5,7,8), repeat=2, seed=42):
-        self.dataset = dataset; self.repeat = repeat; self.seed = seed; self.epoch = 0
+        self.dataset = dataset
+        self.repeat = repeat
+        self.seed = seed
+        self.epoch = 0
+
         img_dir = os.path.join(dataset.data_root, dataset.data_prefix['img_path'])
         mask_dir = os.path.join(dataset.data_root, dataset.data_prefix['seg_map_path'])
+
         fnames = sorted(os.listdir(img_dir))
         self.indices = []
+
         for i, fn in enumerate(fnames):
             m = np.array(Image.open(os.path.join(mask_dir, fn)))
             self.indices.append(i)
             if any(c in m for c in target_classes):
-                for _ in range(repeat - 1): self.indices.append(i)
+                for _ in range(repeat - 1): 
+                    self.indices.append(i)
+
     def __iter__(self):
         rng = np.random.RandomState(self.seed + self.epoch)
         return iter(rng.permutation(self.indices).tolist())
-    def __len__(self): return len(self.indices)
-    def set_epoch(self, epoch): self.epoch = epoch
+
+    def __len__(self):
+        return len(self.indices)
+
+    def set_epoch(self, epoch):
+        self.epoch = epoch
 
 train_pipeline = [
-    dict(type='LoadImageFromFile'),
-    dict(type='LoadAnnotations'),
+    dict(
+        type='LoadImageFromFile'
+    ),
+    dict(
+        type='LoadAnnotations'
+    ),
     dict(
         type='RandomResize',
         scale=(1024, 1024),
         ratio_range=(0.75, 1.5),
-        keep_ratio=True),
-    dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
-    dict(type='RandomFlip', prob=0.5),
+        keep_ratio=True
+    ),
+    dict(
+        type='RandomCrop', 
+        crop_size=crop_size, 
+        cat_max_ratio=0.75
+    ),
+    dict(
+        type='RandomFlip', 
+        prob=0.5
+    ),
     dict(
         type='PhotoMetricDistortion',
         brightness_delta=32,
         contrast_range=(0.5, 1.5),
         saturation_range=(0.5, 1.5),
-        hue_delta=18),
-    dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
-    dict(type='RandomNoise', noise_type='gaussian', p=noise_p),
-    dict(type='PackSegInputs'),
+        hue_delta=18
+    ),
+    dict(
+        type='GaussianBlur', 
+        blur_limit=(3,7), 
+        p=noise_p
+    ),
+    dict(
+        type='RandomNoise', 
+        noise_type='gaussian', 
+        p=noise_p
+    ),
+    dict(
+        type='PackSegInputs'
+    )
 ]
 
 test_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='Resize', scale=(1024, 1024), keep_ratio=True),
     dict(type='LoadAnnotations'),
-    dict(type='PackSegInputs'),
+    dict(type='PackSegInputs')
 ]
 
-# TTA pipeline
 tta_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(
         type='TestTimeAug',
         transforms=[
-            [dict(type='Resize', scale_factor=s, keep_ratio=True)
-             for s in [0.75, 1.0, 1.25]],
-            [dict(type='RandomFlip', prob=0.0, direction='horizontal'),
-             dict(type='RandomFlip', prob=1.0, direction='horizontal')],
-        ]),
-    dict(type='PackSegInputs'),
+            [
+                dict(type='Resize', scale_factor=s, keep_ratio=True) for s in [0.75, 1.0, 1.25]
+            ],
+            [
+                dict(type='RandomFlip', prob=0.0, direction='horizontal'),
+                dict(type='RandomFlip', prob=1.0, direction='horizontal')
+            ]
+        ]
+    ),
+    dict(
+        type='PackSegInputs'
+    )
 ]
 
 train_dataloader = dict(
     batch_size=1,
     num_workers=4,
     persistent_workers=True,
-    sampler=dict(type='BalancedSampler', target_classes=[5,7,8], repeat=2),
+    sampler=dict(
+        type='BalancedSampler', 
+        target_classes=[5,7,8], 
+        repeat=2
+    ),
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
-        data_prefix=dict(img_path='img_dir/train', seg_map_path='ann_dir/train'),
+        data_prefix=dict(
+            img_path='img_dir/train', 
+            seg_map_path='ann_dir/train'
+        ),
         pipeline=train_pipeline,
-    ),
+    )
 )
 
 val_dataloader = dict(
     batch_size=1,
     num_workers=4,
     persistent_workers=True,
-    sampler=dict(type='DefaultSampler', shuffle=False),
+    sampler=dict(
+        type='DefaultSampler', 
+        shuffle=False
+    ),
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
-        data_prefix=dict(img_path='img_dir/val', seg_map_path='ann_dir/val'),
-        pipeline=test_pipeline,
-    ),
+        data_prefix=dict(
+            img_path='img_dir/val', 
+            seg_map_path='ann_dir/val'
+        ),
+        pipeline=test_pipeline
+    )
 )
 
 test_dataloader = val_dataloader
@@ -104,18 +150,18 @@ test_dataloader = val_dataloader
 val_evaluator = dict(type='IoUMetric', iou_metrics=['mIoU'])
 test_evaluator = val_evaluator
 
-# ---------- 模型 ----------
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
-# 类别权重 (将在数据分析后更新)
-# 基于 Median Frequency Balancing 的初始估计
-import json; class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
+import json
+class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
 
 try:
     _st = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
     _l = (_st.get("SF5",{}).get("checkpoints",{}) or {}).get("last",{}) or {}
     _m = _l.get("mIoU",0) if isinstance(_l,dict) else 0
-except: _m = 0
+except: 
+    _m = 0
+
 noise_p = 0.3 if _m > 67 else (0.2 if _m > 50 else 0.15)
 
 model = dict(
@@ -127,10 +173,13 @@ model = dict(
         size=crop_size,
         bgr_to_rgb=True,
         pad_val=0,
-        seg_pad_val=0,
+        seg_pad_val=0
     ),
     backbone=dict(
-    init_cfg=dict(type='Pretrained', checkpoint='/root/autodl-tmp/UavSemanticSegmentation/pretrain/mit_b5_backbone.pth'),
+        init_cfg=dict(
+            type='Pretrained', 
+            checkpoint='/root/autodl-tmp/UavSemanticSegmentation/pretrain/mit_b5_backbone.pth'
+        ),
         type='MixVisionTransformer',
         in_channels=3,
         embed_dims=64,
@@ -156,19 +205,40 @@ model = dict(
         norm_cfg=norm_cfg,
         align_corners=False,
         loss_decode=[
-            dict(type='CrossEntropyLoss', use_sigmoid=False, loss_weight=0.5,
-                class_weight=class_weight, avg_non_ignore=True, label_smoothing=0.1),
-            dict(type='DiceLoss', loss_weight=0.3, ignore_index=0),
-            dict(type='FocalLoss', use_sigmoid=False, loss_weight=0.2, gamma=2.0,
-                class_weight=class_weight, avg_non_ignore=True),
-            dict(type='LovaszLoss', loss_weight=0.1, reduction='none'),
-        ],
+            dict(
+                type='CrossEntropyLoss', 
+                use_sigmoid=False, 
+                loss_weight=0.5,
+                class_weight=class_weight, 
+                avg_non_ignore=True, 
+                label_smoothing=0.1
+            ),
+            dict(
+                type='DiceLoss', 
+                loss_weight=0.3, 
+                ignore_index=0
+            ),
+            dict(
+                type='FocalLoss', 
+                use_sigmoid=False, 
+                loss_weight=0.2, 
+                gamma=2.0,
+                class_weight=class_weight, 
+                avg_non_ignore=True
+            ),
+            dict(
+                type='LovaszLoss', 
+                loss_weight=0.1, 
+                reduction='none'
+            )
+        ]
     ),
     train_cfg=dict(),
-    test_cfg=dict(mode='whole'),
+    test_cfg=dict(
+        mode='whole'
+    )
 )
 
-# ---------- 优化器 ----------
 optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(
@@ -184,7 +254,7 @@ optim_wrapper = dict(
             'head': dict(lr_mult=10.0),
         },
     ),
-    clip_grad=dict(max_norm=1.0),
+    clip_grad=dict(max_norm=1.0)
 )
 
 param_scheduler = [
@@ -196,28 +266,65 @@ train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=64, val_interval=8)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
-custom_hooks = [dict(type='EMAHook', ema_type='ExponentialMovingAverage', momentum=0.0001, priority='ABOVE_NORMAL')]
+custom_hooks = [
+    dict(
+        type='EMAHook', 
+        ema_type='ExponentialMovingAverage', 
+        momentum=0.0001, 
+        priority='ABOVE_NORMAL'
+    )
+]
+
 default_hooks = dict(
-    timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=1486),
-    param_scheduler=dict(type='ParamSchedulerHook'),
-    checkpoint=dict(type='CheckpointHook', interval=1, max_keep_ckpts=2, save_best='mIoU', save_last=True),
-    sampler_seed=dict(type='DistSamplerSeedHook'),
-    visualization=dict(type='SegVisualizationHook'),
+    timer=dict(
+        type='IterTimerHook'
+    ),
+    logger=dict(
+        type='LoggerHook', 
+        interval=1486
+    ),
+    param_scheduler=dict(
+        type='ParamSchedulerHook'
+    ),
+    checkpoint=dict(
+        type='CheckpointHook', 
+        interval=1, 
+        max_keep_ckpts=2, 
+        save_best='mIoU', 
+        save_last=True
+    ),
+    sampler_seed=dict(
+        type='DistSamplerSeedHook'
+    ),
+    visualization=dict(
+        type='SegVisualizationHook'
+    )
 )
 
 default_scope = 'mmseg'
 env_cfg = dict(
     cudnn_benchmark=True,
-    mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0),
-    dist_cfg=dict(backend='nccl'),
+    mp_cfg=dict(
+        mp_start_method='fork', 
+        opencv_num_threads=0
+    ),
+    dist_cfg=dict(
+        backend='nccl'
+    )
 )
 
-vis_backends = [dict(type='LocalVisBackend')]
-visualizer = dict(type='SegLocalVisualizer', vis_backends=vis_backends, name='visualizer')
+vis_backends = [
+    dict(type='LocalVisBackend')
+]
+
+visualizer = dict(
+    type='SegLocalVisualizer', 
+    vis_backends=vis_backends, 
+    name='visualizer'
+)
+
+tta_model = dict(type='SegTTAModel')
 log_processor = dict(by_epoch=True)
 log_level = 'INFO'
 load_from = None
 resume = False
-
-tta_model = dict(type='SegTTAModel')
