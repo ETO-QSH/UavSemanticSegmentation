@@ -228,10 +228,15 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1e-6, by_epoch=False, begin=0, end=1500),
-    dict(type='CosineAnnealingLR', eta_min=0, begin=1500, end=450000, by_epoch=False),
+    dict(type='CosineAnnealingLR', eta_min=0, begin=1500, end=500000, by_epoch=False),
 ]
 
-train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=64, val_interval=8)
+train_cfg = dict(
+    type='EpochBasedTrainLoop',
+    max_epochs=64, 
+    val_interval=4
+)
+
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
