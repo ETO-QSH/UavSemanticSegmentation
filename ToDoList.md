@@ -25,12 +25,12 @@
 
 ## 🟡 待考虑
 
-| # | 优化项 | 预估 +mIoU | 说明 |
-|---|--------|:---:|------|
+| # | 优化项 | 说明 |
+|---|--------|------|
 | 19 | 增加 query 100→200 | 看 M2F mIoU 是否欠拟合 |
 | 20 | 增加 decoder layer 9→12 | 看 d0~d8 loss 分布 |
 | 21 | Boundary Loss | 道路/建筑边缘像素额外 loss |
 | 22 | Test-Time Adaptation | 推理时 BN 自适应测试图 |
-| 23 | CopyPaste | +1~2 | pipeline 加一行 CopyPaste |
-| 24 | Class-wise 面积分析 | 配套 | 小目标 CopyPaste 优先, 大目标色彩抖动加强 |
+| 23 | CopyPaste | pipeline 加一行 CopyPaste |
+| 24 | Class-wise 面积分析 | 小目标 CopyPaste 优先, 大目标色彩抖动加强 |
 | 25 | MixUp 增强 | 两张图+label 混合, 对抗 Domain Gap |
