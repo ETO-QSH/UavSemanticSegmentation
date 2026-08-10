@@ -15,7 +15,7 @@ from mmseg.utils import register_all_modules
 ROOT = Path.cwd()
 LABELS = json.load(open(ROOT / "metrics" / "labels.json"))
 LABEL_NAMES = {int(k): v for k, v in LABELS["LABEL_NAMES"].items()}
-NUM_CLASSES = LABELS["NUM_CLASSES"]
+NUM_CLASSES = len(LABELS["CLASSES"])
 
 
 def compute_iou(pred, gt, class_id):
@@ -82,7 +82,6 @@ def predict(model, img_dir, output_dir):
         result = model.predict(img_path)
         pred = result.pred_sem_seg.data.cpu().numpy().astype(np.uint8)
         Image.fromarray(pred).save(os.path.join(output_dir, fn))
-    print(f"Saved {len(fnames)} predictions to {output_dir}")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ from mmseg.utils import register_all_modules
 
 ROOT = Path.cwd()
 LABELS = json.load(open(ROOT / "metrics" / "labels.json"))
-NUM_CLASSES = LABELS["NUM_CLASSES"]
+NUM_CLASSES = len(LABELS["NUM_CLASSES"])
 
 sys.path.insert(0, str(ROOT / "SegFormer-B5" / "scripts"))
 sys.path.insert(0, str(ROOT / "SegFormer-B5"))

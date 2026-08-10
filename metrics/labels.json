@@ -68,8 +68,6 @@
       0
     ]
   ],
-  "NUM_CLASSES": 9,
-  "IGNORE_INDEX": 0,
   "WEIGHTS": [
     0.0,
     0.4463,

@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "SegFormer-B5" / "scripts"))
 LABELS_PATH = ROOT / "metrics" / "labels.json"
 LABELS = json.load(open(LABELS_PATH))
 LABEL_NAMES = {int(k): v for k, v in LABELS["LABEL_NAMES"].items()}
-NUM_CLASSES = LABELS["NUM_CLASSES"]
+NUM_CLASSES = len(LABELS["CLASSES"])
 
 
 def compute_weights(mask_dir):
@@ -61,7 +61,7 @@ def save_weights(weights, class_pixel_counts, class_image_counts, total, label="
 
     labels = json.load(open(LABELS_PATH))
     labels["WEIGHTS"] = weights
-    json.dump(labels, open(LABELS_PATH, "w"), indent=2)
+    json.dump(labels, open(LABELS_PATH, "w"), indent=4)
     print(f"  WEIGHTS saved to: {LABELS_PATH}")
 
 

@@ -10,7 +10,7 @@ from itertools import combinations, product
 
 ROOT = Path.cwd()
 LABELS = json.load(open(ROOT / "metrics" / "labels.json"))
-NUM_CLASSES = LABELS["NUM_CLASSES"]
+NUM_CLASSES = len(LABELS["CLASSES"])
 
 
 def get_class_dist(mask_dir, fnames):
