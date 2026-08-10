@@ -37,47 +37,18 @@ class BalancedSampler(Sampler):
         self.epoch = epoch
 
 train_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.75, 1.5), keep_ratio=True),
+    dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
+    dict(type='RandomFlip', prob=0.5),
     dict(
-        type='LoadImageFromFile'
+        type='PhotoMetricDistortion', brightness_delta=32, 
+        contrast_range=(0.5, 1.5), saturation_range=(0.5, 1.5), hue_delta=18
     ),
-    dict(
-        type='LoadAnnotations'
-    ),
-    dict(
-        type='RandomResize',
-        scale=(1024, 1024),
-        ratio_range=(0.75, 1.5),
-        keep_ratio=True
-    ),
-    dict(
-        type='RandomCrop', 
-        crop_size=crop_size, 
-        cat_max_ratio=0.75
-    ),
-    dict(
-        type='RandomFlip', 
-        prob=0.5
-    ),
-    dict(
-        type='PhotoMetricDistortion',
-        brightness_delta=32,
-        contrast_range=(0.5, 1.5),
-        saturation_range=(0.5, 1.5),
-        hue_delta=18
-    ),
-    dict(
-        type='GaussianBlur', 
-        blur_limit=(3,7), 
-        p=noise_p
-    ),
-    dict(
-        type='RandomNoise', 
-        noise_type='gaussian', 
-        p=noise_p
-    ),
-    dict(
-        type='PackSegInputs'
-    )
+    dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
+    dict(type='RandomNoise', noise_type='gaussian', p=noise_p),
+    dict(type='PackSegInputs')
 ]
 
 test_pipeline = [
@@ -101,9 +72,7 @@ tta_pipeline = [
             ]
         ]
     ),
-    dict(
-        type='PackSegInputs'
-    )
+    dict(type='PackSegInputs')
 ]
 
 train_dataloader = dict(
