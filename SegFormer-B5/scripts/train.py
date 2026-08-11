@@ -47,4 +47,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import mmcv
+    mmcv.__version__ = '2.0.0'
     main()

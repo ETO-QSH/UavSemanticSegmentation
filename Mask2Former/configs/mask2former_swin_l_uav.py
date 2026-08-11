@@ -1,3 +1,21 @@
+import json
+
+class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
+_state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
+
+try:
+    _miou = 0
+    for _s in ["C", "B", "A"]:
+        _models = (_state.get("M2F", {}).get(_s, {}) or {}).get("Models", {}) or {}
+        if _models:
+            _last_key = max(_models.keys(), key=int)
+            _miou = _models[_last_key].get("miou", 0)
+            break
+except: 
+    pass
+
+noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
+
 custom_imports = dict(
     imports=['mmdet.models'], 
     allow_failed_imports=False
@@ -14,8 +32,10 @@ train_pipeline = [
     dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
     dict(type='RandomFlip', prob=0.5),
     dict(type='PhotoMetricDistortion'),
-    dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
-    dict(type='RandomNoise', noise_type='gaussian', p=noise_p),
+    dict(type='Albu', transforms=[
+        dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
+        dict(type='GaussNoise', var_limit=(10.0, 50.0), p=noise_p),
+    ]),
     dict(type='PackSegInputs')
 ]
 
@@ -67,23 +87,6 @@ val_dataloader = dict(
 test_dataloader = val_dataloader
 val_evaluator = dict(type='IoUMetric', iou_metrics=['mIoU'], ignore_index=0)
 test_evaluator = val_evaluator
-
-import json
-class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
-_state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
-
-try:
-    _miou = 0
-    for _s in ["C", "B", "A"]:
-        _models = (_state.get("M2F", {}).get(_s, {}) or {}).get("Models", {}) or {}
-        if _models:
-            _last_key = max(_models.keys(), key=int)
-            _miou = _models[_last_key].get("miou", 0)
-            break
-except: 
-    pass
-
-noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
 
 backbone_Swin = dict(
     type='SwinTransformer',

@@ -1,15 +1,18 @@
 import json
-from pathlib import Path
 
-with open(Path(__file__).resolve().parents[2] / "metrics" / "labels.json") as f:
-    labels = json.load(f)
+from pathlib import Path
 
 from mmseg.registry import DATASETS
 from mmseg.datasets import BaseSegDataset
 
+
+with open("../metrics/labels.json") as f:
+    labels = json.load(f)
+
 CLASSES = tuple(labels["CLASSES"])
 PALETTE = labels["PALETTE"]
-NUM = labels["NUM_CLASSES"]
+NUM = len(labels["CLASSES"])
+
 
 @DATASETS.register_module()
 class UAVDataset(BaseSegDataset):

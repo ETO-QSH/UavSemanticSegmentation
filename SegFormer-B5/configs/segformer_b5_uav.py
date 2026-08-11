@@ -1,40 +1,25 @@
+import json
+
+class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
+_state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
+
+try:
+    _miou = 0
+    for _s in ["C", "B", "A"]:
+        _models = (_state.get("SF5", {}).get(_s, {}) or {}).get("Models", {}) or {}
+        if _models:
+            _last_key = max(_models.keys(), key=int)
+            _miou = _models[_last_key].get("miou", 0)
+            break
+except: 
+    pass
+
+noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
+
 dataset_type = 'UAVDataset'
 data_root = '/root/autodl-tmp/UavSemanticSegmentation/dataset/format/'
 
 crop_size = (1024, 1024)
-
-import numpy as np
-from torch.utils.data import Sampler
-
-class BalancedSampler(Sampler):
-    def __init__(self, dataset, target_classes=(5,7,8), repeat=2, seed=42):
-        self.dataset = dataset
-        self.repeat = repeat
-        self.seed = seed
-        self.epoch = 0
-
-        img_dir = os.path.join(dataset.data_root, dataset.data_prefix['img_path'])
-        mask_dir = os.path.join(dataset.data_root, dataset.data_prefix['seg_map_path'])
-
-        fnames = sorted(os.listdir(img_dir))
-        self.indices = []
-
-        for i, fn in enumerate(fnames):
-            m = np.array(Image.open(os.path.join(mask_dir, fn)))
-            self.indices.append(i)
-            if any(c in m for c in target_classes):
-                for _ in range(repeat - 1): 
-                    self.indices.append(i)
-
-    def __iter__(self):
-        rng = np.random.RandomState(self.seed + self.epoch)
-        return iter(rng.permutation(self.indices).tolist())
-
-    def __len__(self):
-        return len(self.indices)
-
-    def set_epoch(self, epoch):
-        self.epoch = epoch
 
 train_pipeline = [
     dict(type='LoadImageFromFile'),
@@ -46,8 +31,10 @@ train_pipeline = [
         type='PhotoMetricDistortion', brightness_delta=32, 
         contrast_range=(0.5, 1.5), saturation_range=(0.5, 1.5), hue_delta=18
     ),
-    dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
-    dict(type='RandomNoise', noise_type='gaussian', p=noise_p),
+    dict(type='Albu', transforms=[
+        dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
+        dict(type='GaussNoise', var_limit=(10.0, 50.0), p=noise_p),
+    ]),
     dict(type='PackSegInputs')
 ]
 
@@ -121,23 +108,6 @@ test_evaluator = val_evaluator
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
-import json
-class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
-_state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
-
-try:
-    _miou = 0
-    for _s in ["C", "B", "A"]:
-        _models = (_state.get("SF5", {}).get(_s, {}) or {}).get("Models", {}) or {}
-        if _models:
-            _last_key = max(_models.keys(), key=int)
-            _miou = _models[_last_key].get("miou", 0)
-            break
-except: 
-    pass
-
-noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
-
 model = dict(
     type='EncoderDecoder',
     data_preprocessor=dict(
@@ -183,9 +153,7 @@ model = dict(
                 type='CrossEntropyLoss', 
                 use_sigmoid=False, 
                 loss_weight=0.5,
-                class_weight=class_weight, 
-                avg_non_ignore=True, 
-                label_smoothing=0.1
+                class_weight=class_weight
             ),
             dict(
                 type='DiceLoss', 
@@ -194,11 +162,10 @@ model = dict(
             ),
             dict(
                 type='FocalLoss', 
-                use_sigmoid=False, 
+                use_sigmoid=True, 
                 loss_weight=0.2, 
                 gamma=2.0,
-                class_weight=class_weight, 
-                avg_non_ignore=True
+                class_weight=class_weight
             ),
             dict(
                 type='LovaszLoss', 

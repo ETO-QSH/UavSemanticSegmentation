@@ -8,12 +8,9 @@ import torch.nn.functional as F
 from PIL import Image
 from tqdm import tqdm
 
-from mmengine.config import Config
 from mmengine.dataset import Compose
-from mmengine.runner import load_checkpoint
-from mmseg.apis import inference_model, init_model
-from mmseg.models import build_segmentor
 from mmseg.utils import register_all_modules
+from mmseg.apis import inference_model, init_model
 
 
 def tta_predict(model, img_path):
@@ -128,7 +125,6 @@ def validate_submission(result_dir, test_dir):
             continue
 
         pred = Image.open(pred_path)
-
         if pred.mode != 'L':
             pred_arr = np.array(pred)
             if len(pred_arr.shape) == 3:
@@ -155,19 +151,6 @@ def validate_submission(result_dir, test_dir):
     return len(errors) == 0
 
 
-def run_inference_single_scale(model, img_dir, output_dir):
-    """单尺度推理"""
-    test_images = sorted([f for f in os.listdir(img_dir) if f.endswith('.png')])
-    os.makedirs(output_dir, exist_ok=True)
-
-    for img_name in tqdm(test_images, desc="推理中"):
-        img_path = os.path.join(img_dir, img_name)
-        pred = tta_predict(model, img_path)
-        Image.fromarray(pred).save(os.path.join(output_dir, img_name))
-
-    print(f"  完成! 共处理 {len(test_images)} 张 → {output_dir}")
-
-
 def main():
     parser = argparse.ArgumentParser(description="SegFormer-B5 推理")
     parser.add_argument("--config", type=str, default="../configs/segformer_b5_uav.py")
@@ -187,16 +170,18 @@ def main():
     print(f"  权重文件: {args.checkpoint}")
     print(f"  测试目录: {args.test_dir}")
     print(f"  输出目录: {args.output_dir}")
-    print(f"  TTA: {args.tta}")
 
     model = init_model(args.config, args.checkpoint, device='cuda:0')
 
-    if args.tta:
-        print("  TTA 推理暂用单尺度模式 (TTA 完整实现需自定义 loop)")
-        # TTA 框架需要更复杂的 MMSeg 配置, 这里先用单尺度
-        run_inference_single_scale(model, args.test_dir, args.output_dir)
-    else:
-        run_inference_single_scale(model, args.test_dir, args.output_dir)
+    test_images = sorted([f for f in os.listdir(args.test_dir) if f.endswith('.png')])
+    os.makedirs(args.output_dir, exist_ok=True)
+
+    for img_name in tqdm(test_images, desc="推理中"):
+        img_path = os.path.join(args.test_dir, img_name)
+        pred = tta_predict(model, img_path)
+        Image.fromarray(pred).save(os.path.join(args.output_dir, img_name))
+
+    print(f"  完成! 共处理 {len(test_images)} 张 → {args.output_dir}")
 
     if args.validate:
         validate_submission(args.output_dir, args.test_dir)

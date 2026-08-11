@@ -143,6 +143,8 @@ def validate_submission(result_dir, test_dir):
         print(f"\n  ERROR: 发现 {len(errors)} 个问题!")
         for e in errors[:20]:
             print(f"    - {e}")
+        if len(errors) > 20:
+            print(f"    ... 还有 {len(errors)-20} 个")
     else:
         print(f"\n  PASS: 全部 {len(test_images)} 张预测图格式正确!")
 
@@ -152,10 +154,11 @@ def validate_submission(result_dir, test_dir):
 def main():
     parser = argparse.ArgumentParser(description="Mask2Former 推理")
     parser.add_argument("--config", type=str, default="../configs/mask2former_swin_l_uav.py")
-    parser.add_argument("--checkpoint", type=str, required=True)
-    parser.add_argument("--test-dir", type=str, required=True)
-    parser.add_argument("--output-dir", type=str, required=True)
-    parser.add_argument("--validate", action="store_true")
+    parser.add_argument("--checkpoint", type=str, required=True, help="模型权重路径")
+    parser.add_argument("--test-dir", type=str, required=True, help="测试图像目录")
+    parser.add_argument("--output-dir", type=str, required=True, help="预测输出目录")
+    parser.add_argument("--tta", action="store_true", help="启用 TTA (多尺度+翻转)")
+    parser.add_argument("--validate", action="store_true", help="推理后校验格式")
     args = parser.parse_args()
 
     register_all_modules()
