@@ -67,9 +67,8 @@ train_dataloader = dict(
     num_workers=4,
     persistent_workers=True,
     sampler=dict(
-        type='BalancedSampler', 
-        target_classes=[5,7,8], 
-        repeat=2
+        type='DefaultSampler', 
+        shuffle=True
     ),
     dataset=dict(
         type=dataset_type,
@@ -161,7 +160,7 @@ model = dict(
                 ignore_index=0
             ),
             dict(
-                type='FocalLoss', 
+                type='SafeFocalLoss', 
                 use_sigmoid=True, 
                 loss_weight=0.2, 
                 gamma=2.0,
