@@ -254,7 +254,13 @@ if __name__ == "__main__":
     model = args.model
     log(f"rotate_train starting: {model}")
 
-    for stage in STAGES:
-        run_stage(model, stage)
+    while True:
+        all_done = True
+        for stage in STAGES:
+            if not stage_done(load_state(), model, stage):
+                run_stage(model, stage)
+                all_done = False
+        if all_done:
+            break
 
     log(f"rotate_train finished: {model} — all stages done")
