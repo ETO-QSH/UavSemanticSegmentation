@@ -40,3 +40,9 @@
 [20:32:11] SF5-A | 08/11 20:32:11 - mmengine - INFO - Epoch(val) [8][1049/1049]    aAcc: 85.2400  mIoU: 63.5800  mAcc: 80.5800  data_time: 0.0039  time: 0.1175
 [20:32:11] SF5-A | 08/11 20:32:11 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/SegFormer-B5/work_dirs/segformer_b5/best_mIoU_epoch_4.pth is removed
 [20:32:13] SF5-A | 08/11 20:32:13 - mmengine - INFO - The best checkpoint with 63.5800 mIoU at 8 epoch is saved to best_mIoU_epoch_8.pth.
+[08/11 20:50:00] rotate_train starting: SF5
+[08/11 20:50:00] 
+============================================================
+[08/11 20:50:00]   SF5 | Stage A | epoch 1 -> 16
+[08/11 20:50:00] ============================================================
+[08/11 20:50:00] Resuming optimizer state

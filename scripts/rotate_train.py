@@ -205,7 +205,7 @@ def run_stage(model, stage):
     log(f"  {short} | Stage {stage} | epoch {epoch_start} -> {epoch_end}")
     log(f"{'='*60}")
 
-    cmd = ["python", "scripts/train.py", "--config", cfg_path, "--work-dir", work_dir, "--max-epochs", epoch_end, "--amp"]
+    cmd = ["python", "scripts/train.py", "--config", cfg_path, "--work-dir", work_dir, "--max-epochs", str(epoch_end), "--amp"]
 
     if load_from:
         cmd.extend(["--load-from", load_from])
