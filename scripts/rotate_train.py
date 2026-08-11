@@ -168,27 +168,44 @@ def run_stage(model, stage):
 
     if stage == "A":
         epoch_start, epoch_end = 1, EPOCHS_PER_STAGE
-        resume_flag = False
-        load_from = None
+        if (wd / "last_checkpoint").exists():
+            resume_flag, load_from = True, None
+        else:
+            resume_flag, load_from = False, None
+
     elif stage == "B":
         epoch_start, epoch_end = 1, EPOCHS_PER_STAGE
-        resume_flag = False
-        load_from = get_stage_checkpoint(model, "A")
-        if not load_from:
-            log(f"ERROR: Stage A checkpoint not found for {short}")
-            return
+        if (wd / "last_checkpoint").exists():
+            resume_flag, load_from = True, None
+        else:
+            load_from = get_stage_checkpoint(model, "A")
+            if not load_from:
+                log(f"ERROR: Stage A checkpoint not found for {short}")
+                return
+            resume_flag = False
+
     elif stage == "C":
         epoch_start, epoch_end = EPOCHS_PER_STAGE + 1, EPOCHS_PER_STAGE * 2
+        if (wd / "last_checkpoint").exists():
+            resume_flag, load_from = True, None
+        else:
+            load_from = get_stage_checkpoint(model, "B")
+            if not load_from:
+                log(f"ERROR: Stage B checkpoint not found for {short}")
+                return
+            resume_flag = False
+
+    if "16" not in state[model][stage]["Models"]:
+        epoch_end -= 16
+    else:
+        epoch_start += 16
         resume_flag = True
-        load_from = None
 
     log(f"\n{'='*60}")
     log(f"  {short} | Stage {stage} | epoch {epoch_start} -> {epoch_end}")
     log(f"{'='*60}")
 
-    cmd = ["python", "scripts/train.py", "--config", cfg_path, "--work-dir", work_dir, "--amp"]
-    if stage in ["A", "B"]:
-        cmd.extend(["--max-epochs", "32"])
+    cmd = ["python", "scripts/train.py", "--config", cfg_path, "--work-dir", work_dir, "--max-epochs", epoch_end, "--amp"]
 
     if load_from:
         cmd.extend(["--load-from", load_from])
@@ -206,6 +223,11 @@ def run_stage(model, stage):
             ts = datetime.now().strftime("%H:%M:%S")
             with open(LOGS_DIR / "rotate.log", "a") as rf:
                 rf.write(f"[{ts}] {short}-{stage} | {line.strip()}\n")
+            if "best check" in line:
+                state = load_state()
+                init_model_state(state, model)
+                update_state_after_stage(state, model, stage, wd)
+                save_state(state)
 
     proc.wait()
     rc = proc.returncode
