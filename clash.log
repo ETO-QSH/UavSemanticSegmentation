@@ -1,5 +1,0 @@
-nohup: ignoring input
-12:10:52 INF [Config] can't find config, create a initial config file path=/root/autodl-tmp/UavSemanticSegmentation/config.yaml
-12:10:53 WRN [CacheFile] can't open cache file error=timeout
-12:10:53 WRN [Inbound] create listener error type=mixed addr=127.0.0.1:7890 network=tcp error=listen tcp 127.0.0.1:7890: bind: address already in use
-12:10:53 INF inbound create success inbound=mixed addr=127.0.0.1:7890 network=udp
