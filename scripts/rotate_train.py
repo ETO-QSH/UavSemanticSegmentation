@@ -232,7 +232,7 @@ def run_stage(model, stage):
             ts = datetime.now().strftime("%H:%M:%S")
             with open(LOGS_DIR / "rotate.log", "a") as rf:
                 rf.write(f"[{ts}] {short}-{stage} | {line.strip()}\n")
-            if "best check" in line:
+            if "best check" in line or "Epoch(val)" in line:
                 state = load_state()
                 init_model_state(state, model)
                 update_state_after_stage(state, model, stage, wd)
