@@ -160,11 +160,10 @@ model = dict(
                 ignore_index=0
             ),
             dict(
-                type='SafeFocalLoss', 
-                use_sigmoid=True, 
-                loss_weight=0.2, 
+                type='SafeFocalLoss',
+                loss_weight=0.05,
                 gamma=2.0,
-                class_weight=class_weight
+                class_weight=None
             ),
             dict(
                 type='LovaszLoss', 
