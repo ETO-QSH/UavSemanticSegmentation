@@ -56,12 +56,15 @@ def init_model_state(state, model):
 
 
 def stage_done(state, model, stage):
-    return str(EPOCHS_PER_STAGE) in state[model][stage]["Epochs"]
+    return "32" in state[model][stage]["Models"]
 
 
 def get_stage_checkpoint(model, stage):
-    path = CHECKPOINTS / model / f"best_{stage}.pth"
-    return str(path) if path.exists() else None
+    files = list((CHECKPOINTS / model).glob(f"stage_{stage}_*.pth"))
+    if not files:
+        return None
+    files.sort(key=lambda p: int(re.search(r"_(\d+)_", p.name).group(1)))
+    return str(files[-1])
 
 
 def log(msg):
@@ -134,7 +137,7 @@ def archive_log(model, stage, wd, epoch_start, epoch_end):
     log(f"  Log archived: {dst}")
 
 
-def save_best_checkpoint(model, stage):
+def save_best_checkpoint(model, stage, epoch_start, epoch_end):
     m = MODELS[model]
     wd = ROOT / m["wd"]
 
@@ -144,7 +147,7 @@ def save_best_checkpoint(model, stage):
 
     dst_dir = CHECKPOINTS / model
     dst_dir.mkdir(parents=True, exist_ok=True)
-    dst = dst_dir / f"best_{stage}.pth"
+    dst = dst_dir / f"stage_{stage}_{epoch_start}_{epoch_end}.pth"
 
     shutil.copy2(best_files[-1], dst)
     log(f"  Checkpoint saved: {dst}")
@@ -167,39 +170,45 @@ def run_stage(model, stage):
     cwd = str(ROOT / m["cwd"])
 
     if stage == "A":
-        epoch_start, epoch_end = 1, EPOCHS_PER_STAGE
-        if (wd / "last_checkpoint").exists():
+        if "16" in state[model][stage]["Models"]:
+            epoch_start, epoch_end = 17, 32
             resume_flag, load_from = True, None
         else:
+            epoch_start, epoch_end = 1, 16
             resume_flag, load_from = False, None
+            lc = wd / "last_checkpoint"
+            if lc.exists():
+                lc.unlink()
 
     elif stage == "B":
-        epoch_start, epoch_end = 1, EPOCHS_PER_STAGE
-        if (wd / "last_checkpoint").exists():
+        if "16" in state[model][stage]["Models"]:
+            epoch_start, epoch_end = 17, 32
             resume_flag, load_from = True, None
         else:
+            epoch_start, epoch_end = 1, 16
             load_from = get_stage_checkpoint(model, "A")
             if not load_from:
                 log(f"ERROR: Stage A checkpoint not found for {short}")
                 return
             resume_flag = False
+            lc = wd / "last_checkpoint"
+            if lc.exists():
+                lc.unlink()
 
     elif stage == "C":
-        epoch_start, epoch_end = EPOCHS_PER_STAGE + 1, EPOCHS_PER_STAGE * 2
-        if (wd / "last_checkpoint").exists():
+        if "16" in state[model][stage]["Models"]:
+            epoch_start, epoch_end = 49, 64
             resume_flag, load_from = True, None
         else:
+            epoch_start, epoch_end = 33, 48
             load_from = get_stage_checkpoint(model, "B")
             if not load_from:
                 log(f"ERROR: Stage B checkpoint not found for {short}")
                 return
             resume_flag = False
-
-    if "16" not in state[model][stage]["Models"]:
-        epoch_end -= 16
-    else:
-        epoch_start += 16
-        resume_flag = True
+            lc = wd / "last_checkpoint"
+            if lc.exists():
+                lc.unlink()
 
     log(f"\n{'='*60}")
     log(f"  {short} | Stage {stage} | epoch {epoch_start} -> {epoch_end}")
@@ -232,13 +241,14 @@ def run_stage(model, stage):
     proc.wait()
     rc = proc.returncode
 
+    save_best_checkpoint(model, stage, epoch_start, epoch_end)
+
     state = load_state()
     init_model_state(state, model)
     update_state_after_stage(state, model, stage, wd)
     save_state(state)
 
     archive_log(model, stage, wd, epoch_start, epoch_end)
-    save_best_checkpoint(model, stage)
 
     log(f">>> {short} Stage {stage} done (exit={rc})")
     best = state[model][stage]["Models"].get(str(EPOCHS_PER_STAGE), {})

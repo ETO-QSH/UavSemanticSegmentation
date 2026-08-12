@@ -13,9 +13,20 @@
                 "12": {
                     "miou": 65.5,
                     "loss": 0.4049
+                },
+                "16": {
+                    "miou": 67.37,
+                    "loss": 0.4717
                 }
             },
-            "Models": {}
+            "Models": {
+                "16": {
+                    "loss": 0.4717,
+                    "miou": 67.37,
+                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/best_A_1_16.pth",
+                    "time": "2026-08-12 11:39:35"
+                }
+            }
         },
         "B": {
             "Epochs": {},
