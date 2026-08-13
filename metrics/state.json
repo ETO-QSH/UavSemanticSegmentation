@@ -27,8 +27,8 @@
                 "16": {
                     "loss": 0.4717,
                     "miou": 67.37,
-                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_17_32.pth",
-                    "time": "2026-08-13 12:54:31"
+                    "path": "checkpoints/SF5/stage_A_1_16.pth",
+                    "time": "2026-08-12 16:55:21"
                 }
             }
         },
