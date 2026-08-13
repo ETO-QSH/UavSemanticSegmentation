@@ -92,3 +92,41 @@
 [11:39:31] SF5-A | 08/12 11:39:31 - mmengine - INFO - The best checkpoint with 67.3700 mIoU at 16 epoch is saved to best_mIoU_epoch_16.pth.
 [08/12 11:39:35]   Checkpoint saved: /root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_1_16.pth
 [08/12 11:39:36]   Log archived: /root/autodl-tmp/UavSemanticSegmentation/logs/SF5/stage_A_1_16.log
+[08/13 08:33:19] rotate_train starting: SF5
+[08/13 08:33:19] 
+============================================================
+[08/13 08:33:19]   SF5 | Stage A | epoch 17 -> 32
+[08/13 08:33:19] ============================================================
+[08/13 08:33:19] Resuming optimizer state
+[08:48:13] SF5-A | 08/13 08:48:13 - mmengine - INFO - Epoch(train) [17][1486/5947]  base_lr: 9.9066e-05 lr: 9.9066e-05  eta: 15:24:20  time: 0.5731  data_time: 0.0100  memory: 12969  grad_norm: 1.4449  loss: 0.1700  decode.loss_ce: 0.1009  decode.loss_dice: 0.0312  decode.loss_safe_focal: 0.0081  decode.loss_lovasz: 0.0298  decode.acc_seg: 86.5005
+[09:02:49] SF5-A | 08/13 09:02:49 - mmengine - INFO - Epoch(train) [17][2972/5947]  base_lr: 9.9998e-05 lr: 9.9998e-05  eta: 15:07:12  time: 0.5830  data_time: 0.0102  memory: 12969  grad_norm: 5.7907  loss: 0.3570  decode.loss_ce: 0.2471  decode.loss_dice: 0.0493  decode.loss_safe_focal: 0.0193  decode.loss_lovasz: 0.0413  decode.acc_seg: 50.2149
+[09:17:29] SF5-A | 08/13 09:17:29 - mmengine - INFO - Epoch(train) [17][4458/5947]  base_lr: 9.9991e-05 lr: 9.9991e-05  eta: 14:53:26  time: 0.5846  data_time: 0.0109  memory: 12969  grad_norm: 0.5655  loss: 0.1547  decode.loss_ce: 0.0885  decode.loss_dice: 0.0301  decode.loss_safe_focal: 0.0118  decode.loss_lovasz: 0.0242  decode.acc_seg: 49.6344
+[09:32:10] SF5-A | 08/13 09:32:10 - mmengine - INFO - Epoch(train) [17][5944/5947]  base_lr: 9.9980e-05 lr: 9.9980e-05  eta: 14:39:23  time: 0.5895  data_time: 0.0109  memory: 12969  grad_norm: 2.2737  loss: 0.2369  decode.loss_ce: 0.1579  decode.loss_dice: 0.0389  decode.loss_safe_focal: 0.0092  decode.loss_lovasz: 0.0309  decode.acc_seg: 86.5562
+[09:46:52] SF5-A | 08/13 09:46:52 - mmengine - INFO - Epoch(train) [18][1486/5947]  base_lr: 9.9965e-05 lr: 9.9965e-05  eta: 14:24:10  time: 0.5921  data_time: 0.0107  memory: 12969  grad_norm: 2.0514  loss: 0.2450  decode.loss_ce: 0.1605  decode.loss_dice: 0.0404  decode.loss_safe_focal: 0.0117  decode.loss_lovasz: 0.0324  decode.acc_seg: 94.0932
+[10:01:35] SF5-A | 08/13 10:01:35 - mmengine - INFO - Epoch(train) [18][2972/5947]  base_lr: 9.9945e-05 lr: 9.9945e-05  eta: 14:10:18  time: 0.6254  data_time: 0.0114  memory: 12969  grad_norm: 2.3271  loss: 0.2700  decode.loss_ce: 0.1864  decode.loss_dice: 0.0344  decode.loss_safe_focal: 0.0157  decode.loss_lovasz: 0.0335  decode.acc_seg: 75.2768
+[10:16:28] SF5-A | 08/13 10:16:28 - mmengine - INFO - Epoch(train) [18][4458/5947]  base_lr: 9.9921e-05 lr: 9.9921e-05  eta: 13:57:22  time: 0.5952  data_time: 0.0111  memory: 12969  grad_norm: 1.0861  loss: 0.2321  decode.loss_ce: 0.1508  decode.loss_dice: 0.0390  decode.loss_safe_focal: 0.0132  decode.loss_lovasz: 0.0291  decode.acc_seg: 57.3054
+[10:31:18] SF5-A | 08/13 10:31:18 - mmengine - INFO - Epoch(train) [18][5944/5947]  base_lr: 9.9893e-05 lr: 9.9893e-05  eta: 13:43:45  time: 0.5973  data_time: 0.0109  memory: 12969  grad_norm: 1.0177  loss: 0.1225  decode.loss_ce: 0.0775  decode.loss_dice: 0.0201  decode.loss_safe_focal: 0.0052  decode.loss_lovasz: 0.0197  decode.acc_seg: 98.6894
+[08/13 10:52:43] rotate_train starting: SF5
+[08/13 10:52:43] 
+============================================================
+[08/13 10:52:43]   SF5 | Stage A | epoch 17 -> 32
+[08/13 10:52:43] ============================================================
+[08/13 10:52:43] Resuming optimizer state
+[11:07:52] SF5-A | 08/13 11:07:52 - mmengine - INFO - Epoch(train) [19][1486/5947]  base_lr: 9.9860e-05 lr: 9.9860e-05  eta: 13:41:08  time: 0.5966  data_time: 0.0071  memory: 12966  grad_norm: 0.7936  loss: 0.1055  decode.loss_ce: 0.0634  decode.loss_dice: 0.0148  decode.loss_safe_focal: 0.0038  decode.loss_lovasz: 0.0235  decode.acc_seg: 90.7555
+[11:22:41] SF5-A | 08/13 11:22:41 - mmengine - INFO - Epoch(train) [19][2972/5947]  base_lr: 9.9823e-05 lr: 9.9823e-05  eta: 13:23:09  time: 0.6122  data_time: 0.0079  memory: 12966  grad_norm: 2.9483  loss: 0.2091  decode.loss_ce: 0.1543  decode.loss_dice: 0.0182  decode.loss_safe_focal: 0.0093  decode.loss_lovasz: 0.0274  decode.acc_seg: 99.4670
+[11:37:26] SF5-A | 08/13 11:37:26 - mmengine - INFO - Epoch(train) [19][4458/5947]  base_lr: 9.9781e-05 lr: 9.9781e-05  eta: 13:06:12  time: 0.5944  data_time: 0.0072  memory: 12966  grad_norm: 0.6432  loss: 0.1693  decode.loss_ce: 0.1043  decode.loss_dice: 0.0271  decode.loss_safe_focal: 0.0117  decode.loss_lovasz: 0.0263  decode.acc_seg: 57.2411
+[11:52:18] SF5-A | 08/13 11:52:18 - mmengine - INFO - Epoch(train) [19][5944/5947]  base_lr: 9.9735e-05 lr: 9.9735e-05  eta: 12:51:39  time: 0.6092  data_time: 0.0075  memory: 12966  grad_norm: 1.6517  loss: 0.2789  decode.loss_ce: 0.1858  decode.loss_dice: 0.0381  decode.loss_safe_focal: 0.0144  decode.loss_lovasz: 0.0406  decode.acc_seg: 70.2325
+[12:07:15] SF5-A | 08/13 12:07:15 - mmengine - INFO - Epoch(train) [20][1486/5947]  base_lr: 9.9685e-05 lr: 9.9685e-05  eta: 12:37:06  time: 0.5933  data_time: 0.0073  memory: 12966  grad_norm: 2.1763  loss: 0.3992  decode.loss_ce: 0.3137  decode.loss_dice: 0.0383  decode.loss_safe_focal: 0.0149  decode.loss_lovasz: 0.0324  decode.acc_seg: 87.9544
+[12:22:11] SF5-A | 08/13 12:22:11 - mmengine - INFO - Epoch(train) [20][2972/5947]  base_lr: 9.9630e-05 lr: 9.9630e-05  eta: 12:22:57  time: 0.6161  data_time: 0.0073  memory: 12966  grad_norm: 1.0200  loss: 0.1915  decode.loss_ce: 0.1224  decode.loss_dice: 0.0288  decode.loss_safe_focal: 0.0086  decode.loss_lovasz: 0.0317  decode.acc_seg: 92.4801
+[12:37:18] SF5-A | 08/13 12:37:18 - mmengine - INFO - Epoch(train) [20][4458/5947]  base_lr: 9.9571e-05 lr: 9.9571e-05  eta: 12:09:55  time: 0.6146  data_time: 0.0079  memory: 12966  grad_norm: 4.4317  loss: 0.3814  decode.loss_ce: 0.2755  decode.loss_dice: 0.0511  decode.loss_safe_focal: 0.0199  decode.loss_lovasz: 0.0349  decode.acc_seg: 95.3624
+[12:52:21] SF5-A | 08/13 12:52:21 - mmengine - INFO - Epoch(train) [20][5944/5947]  base_lr: 9.9508e-05 lr: 9.9508e-05  eta: 11:56:01  time: 0.6435  data_time: 0.0083  memory: 12966  grad_norm: 14.5535  loss: 0.2584  decode.loss_ce: 0.1833  decode.loss_dice: 0.0324  decode.loss_safe_focal: 0.0092  decode.loss_lovasz: 0.0336  decode.acc_seg: 84.2779
+[12:54:29] SF5-A | 08/13 12:54:29 - mmengine - INFO - Epoch(val) [20][1049/1049]    aAcc: 89.3400  mIoU: 79.5300  mAcc: 92.8200  data_time: 0.0034  time: 0.1162
+[12:54:29] SF5-A | 08/13 12:54:29 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/SegFormer-B5/work_dirs/segformer_b5/best_mIoU_epoch_16.pth is removed
+[12:54:31] SF5-A | 08/13 12:54:31 - mmengine - INFO - The best checkpoint with 79.5300 mIoU at 20 epoch is saved to best_mIoU_epoch_20.pth.
+[13:09:36] SF5-A | 08/13 13:09:36 - mmengine - INFO - Epoch(train) [21][1486/5947]  base_lr: 9.9440e-05 lr: 9.9440e-05  eta: 11:41:39  time: 0.6021  data_time: 0.0077  memory: 12962  grad_norm: 1.4455  loss: 0.2035  decode.loss_ce: 0.1290  decode.loss_dice: 0.0293  decode.loss_safe_focal: 0.0102  decode.loss_lovasz: 0.0350  decode.acc_seg: 91.2027
+[08/13 13:22:48] rotate_train starting: SF5
+[08/13 13:22:48] 
+============================================================
+[08/13 13:22:48]   SF5 | Stage A | epoch 17 -> 32
+[08/13 13:22:48] ============================================================
+[08/13 13:22:48] Resuming optimizer state

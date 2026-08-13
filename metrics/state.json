@@ -11,20 +11,24 @@
                     "loss": 0.3175
                 },
                 "12": {
-                    "miou": 65.50,
+                    "miou": 65.5,
                     "loss": 0.4049
                 },
                 "16": {
                     "miou": 67.37,
                     "loss": 0.4717
+                },
+                "20": {
+                    "miou": 79.53,
+                    "loss": 0.2584
                 }
             },
             "Models": {
                 "16": {
                     "loss": 0.4717,
                     "miou": 67.37,
-                    "path": "checkpoints/SF5/stage_A_1_16.pth",
-                    "time": "2026-08-12 16:55:21"
+                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_17_32.pth",
+                    "time": "2026-08-13 12:54:31"
                 }
             }
         },

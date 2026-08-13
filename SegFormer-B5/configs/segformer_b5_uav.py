@@ -102,7 +102,7 @@ val_dataloader = dict(
 
 test_dataloader = val_dataloader
 
-val_evaluator = dict(type='IoUMetric', iou_metrics=['mIoU'])
+val_evaluator = dict(type='IoUMetric', iou_metrics=['mIoU'], ignore_index=0)
 test_evaluator = val_evaluator
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
