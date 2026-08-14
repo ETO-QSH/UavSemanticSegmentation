@@ -25,14 +25,28 @@
                 "24": {
                     "miou": 78.41,
                     "loss": 0.1527
+                },
+                "28": {
+                    "miou": 79.13,
+                    "loss": 0.1099
+                },
+                "32": {
+                    "miou": 79.56,
+                    "loss": 0.1269
                 }
             },
             "Models": {
                 "16": {
                     "loss": 0.4717,
-                    "miou": 67.37,
-                    "path": "checkpoints/SF5/stage_A_1_16.pth",
-                    "time": "2026-08-13 17:31:36"
+                    "miou": 75.79,
+                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_1_16.pth",
+                    "time": "2026-08-14 09:25:21"
+                },
+                "32": {
+                    "loss": 0.1269,
+                    "miou": 79.56,
+                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_17_32.pth",
+                    "time": "2026-08-14 09:25:21"
                 }
             }
         },
