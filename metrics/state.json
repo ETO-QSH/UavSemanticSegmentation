@@ -61,7 +61,12 @@
                 "weight": true,
                 "train": false
             },
-            "Epochs": {},
+            "Epochs": {
+                "4": {
+                    "miou": 74.06,
+                    "loss": 0.2233
+                }
+            },
             "Models": {}
         },
         "C": {

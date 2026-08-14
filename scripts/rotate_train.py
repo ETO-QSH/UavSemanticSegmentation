@@ -231,16 +231,19 @@ def run_stage(model, stage):
         if "16" in state[model][stage]["Models"]:
             epoch_start, epoch_end = 17, 32
             resume_flag, load_from = True, None
+        elif (wd / "last_checkpoint").exists():
+            epoch_start, epoch_end = 1, 16
+            resume_flag, load_from = True, None
         else:
             epoch_start, epoch_end = 1, 16
             resume_flag, load_from = False, None
-            lc = wd / "last_checkpoint"
-            if lc.exists():
-                lc.unlink()
 
     elif stage == "B":
         if "16" in state[model][stage]["Models"]:
             epoch_start, epoch_end = 17, 32
+            resume_flag, load_from = True, None
+        elif (wd / "last_checkpoint").exists():
+            epoch_start, epoch_end = 1, 16
             resume_flag, load_from = True, None
         else:
             epoch_start, epoch_end = 1, 16
@@ -249,13 +252,13 @@ def run_stage(model, stage):
                 log(f"ERROR: Stage A checkpoint not found for {short}")
                 return
             resume_flag = False
-            lc = wd / "last_checkpoint"
-            if lc.exists():
-                lc.unlink()
 
     elif stage == "C":
         if "16" in state[model][stage]["Models"]:
             epoch_start, epoch_end = 17, 32
+            resume_flag, load_from = True, None
+        elif (wd / "last_checkpoint").exists():
+            epoch_start, epoch_end = 1, 16
             resume_flag, load_from = True, None
         else:
             epoch_start, epoch_end = 1, 16
@@ -264,9 +267,6 @@ def run_stage(model, stage):
                 log(f"ERROR: Stage B checkpoint not found for {short}")
                 return
             resume_flag = False
-            lc = wd / "last_checkpoint"
-            if lc.exists():
-                lc.unlink()
 
     log(f"\n{'='*60}")
     log(f"  {short} | Stage {stage} | epoch {epoch_start} -> {epoch_end}")
@@ -281,9 +281,7 @@ def run_stage(model, stage):
         cmd.append("--resume")
         log("Resuming optimizer state")
 
-    proc = subprocess.Popen(
-        cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
-    )
+    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
 
     for line in proc.stdout:
         if any(kw in line for kw in ["Epoch(train)", "Epoch(val)", "best check"]):
@@ -307,6 +305,10 @@ def run_stage(model, stage):
 
     if str(EPOCHS_PER_STAGE) in state[model][stage]["Models"]:
         state[model][stage]["Status"]["train"] = True
+        lc = wd / "last_checkpoint"
+        if lc.exists():
+            lc.unlink()
+
     save_state(state)
 
     archive_log(model, stage, wd, epoch_start, epoch_end)
