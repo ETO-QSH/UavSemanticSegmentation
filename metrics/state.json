@@ -2,8 +2,8 @@
     "SF5": {
         "A": {
             "Status": {
-                "split": true, 
-                "weight": true, 
+                "split": true,
+                "weight": true,
                 "train": true
             },
             "Epochs": {
@@ -57,8 +57,8 @@
         },
         "B": {
             "Status": {
-                "split": true, 
-                "weight": true, 
+                "split": true,
+                "weight": true,
                 "train": false
             },
             "Epochs": {},
@@ -66,8 +66,8 @@
         },
         "C": {
             "Status": {
-                "split": false, 
-                "weight": false, 
+                "split": false,
+                "weight": false,
                 "train": false
             },
             "Epochs": {},

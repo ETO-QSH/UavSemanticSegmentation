@@ -34,10 +34,19 @@ def symlink_files(fnames, src_dir, dst_dir):
 
 def write_format(train_files, val_files, format_dir, label=""):
     fd = ROOT / "dataset" / format_dir
+    
+    for sub in ["img_dir/train", "img_dir/val", "ann_dir/train", "ann_dir/val"]:
+        d = fd / sub
+        if d.exists():
+            for f in d.iterdir():
+                f.unlink()
+        d.mkdir(parents=True, exist_ok=True)
+
     symlink_files(train_files, TRAIN_IMG, fd / "img_dir" / "train")
     symlink_files(train_files, TRAIN_MASK, fd / "ann_dir" / "train")
     symlink_files(val_files,   TRAIN_IMG, fd / "img_dir" / "val")
     symlink_files(val_files,   TRAIN_MASK, fd / "ann_dir" / "val")
+    
     print(f"  [{label}] train={len(train_files)} val={len(val_files)} -> {format_dir}")
 
 
