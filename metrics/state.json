@@ -1,6 +1,11 @@
 {
     "SF5": {
         "A": {
+            "Status": {
+                "split": true, 
+                "weight": true, 
+                "train": true
+            },
             "Epochs": {
                 "4": {
                     "miou": 65.44,
@@ -51,10 +56,20 @@
             }
         },
         "B": {
+            "Status": {
+                "split": true, 
+                "weight": true, 
+                "train": false
+            },
             "Epochs": {},
             "Models": {}
         },
         "C": {
+            "Status": {
+                "split": false, 
+                "weight": false, 
+                "train": false
+            },
             "Epochs": {},
             "Models": {}
         }

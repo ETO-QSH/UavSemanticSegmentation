@@ -52,11 +52,19 @@ def init_model_state(state, model):
         state[model] = {}
     for s in STAGES:
         if s not in state[model]:
-            state[model][s] = {"Epochs": {}, "Models": {}}
+            state[model][s] = {
+                "Status": {
+                    "split": False, 
+                    "weight": False, 
+                    "train": False
+                },
+                "Epochs": {},
+                "Models": {},
+            }
 
 
 def stage_done(state, model, stage):
-    return "32" in state[model][stage]["Models"]
+    return state[model][stage]["Status"].get("train", False)
 
 
 def get_stage_checkpoint(model, stage):
@@ -153,6 +161,51 @@ def save_best_checkpoint(model, stage, epoch_start, epoch_end):
     log(f"  Checkpoint saved: {dst}")
 
 
+def ensure_stage_ready(model, stage):
+    state = load_state()
+    init_model_state(state, model)
+    st = state[model][stage]["Status"]
+    cfg = str(ROOT / MODELS[model]["cfg"])
+
+    if st["split"] and st["weight"]:
+        return state
+
+    if stage == "A":
+        if not st["split"]:
+            subprocess.run(["python", "scripts/split_data.py", "--stage", "a"])
+            st["split"] = True
+        if not st["weight"]:
+            subprocess.run(["python", "scripts/analyze_data.py", "--stage", "a"])
+            st["weight"] = True
+
+    elif stage == "B":
+        a_ckpt = get_stage_checkpoint(model, "A")
+        if not a_ckpt:
+            log("ERROR: A checkpoint missing")
+            return None
+        if not st["split"]:
+            subprocess.run(["python", "scripts/split_data.py", "--stage", "b", "--checkpoint", a_ckpt, "--config", cfg])
+            st["split"] = True
+        if not st["weight"]:
+            subprocess.run(["python", "scripts/analyze_data.py", "--stage", "b"])
+            st["weight"] = True
+
+    elif stage == "C":
+        b_ckpt = get_stage_checkpoint(model, "B")
+        if not b_ckpt:
+            log("ERROR: B checkpoint missing")
+            return None
+        if not st["weight"]:
+            subprocess.run(["python", "scripts/analyze_data.py", "--stage", "c", "--checkpoint", b_ckpt, "--config", cfg])
+            st["weight"] = True
+        if not st["split"]:
+            subprocess.run(["python", "scripts/split_data.py", "--stage", "c"])
+            st["split"] = True
+
+    save_state(state)
+    return state
+
+
 def run_stage(model, stage):
     m = MODELS[model]
     short = model
@@ -162,6 +215,11 @@ def run_stage(model, stage):
 
     if stage_done(state, model, stage):
         log(f"SKIP {short} Stage {stage} (already done)")
+        return
+
+    state = ensure_stage_ready(model, stage)
+    if state is None:
+        log(f"STOP {short} Stage {stage}: dependency not ready")
         return
 
     wd = ROOT / m["wd"]
@@ -197,10 +255,10 @@ def run_stage(model, stage):
 
     elif stage == "C":
         if "16" in state[model][stage]["Models"]:
-            epoch_start, epoch_end = 49, 64
+            epoch_start, epoch_end = 17, 32
             resume_flag, load_from = True, None
         else:
-            epoch_start, epoch_end = 33, 48
+            epoch_start, epoch_end = 1, 16
             load_from = get_stage_checkpoint(model, "B")
             if not load_from:
                 log(f"ERROR: Stage B checkpoint not found for {short}")
@@ -246,6 +304,9 @@ def run_stage(model, stage):
     state = load_state()
     init_model_state(state, model)
     update_state_after_stage(state, model, stage, wd)
+
+    if str(EPOCHS_PER_STAGE) in state[model][stage]["Models"]:
+        state[model][stage]["Status"]["train"] = True
     save_state(state)
 
     archive_log(model, stage, wd, epoch_start, epoch_end)
