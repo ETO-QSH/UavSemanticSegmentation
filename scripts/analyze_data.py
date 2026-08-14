@@ -5,11 +5,15 @@ import argparse
 import numpy as np
 
 from PIL import Image
+from tqdm import tqdm
 from pathlib import Path
 from collections import defaultdict
 
-from mmseg.apis import init_model
+import mmcv
+mmcv.__version__ = '2.0.0'
+
 from mmseg.utils import register_all_modules
+from mmseg.apis import inference_model, init_model
 
 
 ROOT = Path.cwd()
@@ -29,7 +33,7 @@ def compute_weights(mask_dir):
     class_image_counts = defaultdict(int)
     total_pixels = 0
 
-    for fname in mask_files:
+    for fname in tqdm(mask_files, desc="Computing weights"):
         mask = np.array(Image.open(os.path.join(mask_dir, fname)))
         total_pixels += mask.size
         for c in range(NUM_CLASSES):
@@ -88,7 +92,7 @@ def stage_c(checkpoint, config, test):
     fnames = sorted(os.listdir(test_dir))
     for fn in fnames:
         img_path = os.path.join(test_dir, fn)
-        result = model.predict(img_path)
+        result = inference_model(model, img_path)
         pred = result.pred_sem_seg.data.cpu().numpy().astype(np.uint8)
         Image.fromarray(pred).save(os.path.join(pseudo_dir, fn))
     print(f"  Generated {len(fnames)} pseudo masks -> {pseudo_dir}")

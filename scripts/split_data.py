@@ -61,7 +61,7 @@ def stage_a(val_ratio=0.15, seed=42):
 def stage_b(config, checkpoint):
     a_train, a_val = stage_a()
     
-    rank = rank_by_miou(config, checkpoint, str(TRAIN_IMG), str(TRAIN_MASK))
+    rank = rank_by_miou(config, checkpoint, str(TRAIN_IMG), str(TRAIN_MASK), fnames=a_train)
     rank = {k: v for k, v in rank.items() if k in a_train}
     sorted_by_miou = sorted(rank.items(), key=lambda x: x[1], reverse=True)
     
