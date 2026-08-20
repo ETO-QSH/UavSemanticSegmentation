@@ -70,11 +70,16 @@ def stage_a(val_ratio=0.15, seed=42):
 def stage_b(config, checkpoint):
     a_train, a_val = stage_a()
     
-    rank = rank_by_miou(config, checkpoint, str(TRAIN_IMG), str(TRAIN_MASK), fnames=a_train)
-    rank = {k: v for k, v in rank.items() if k in a_train}
-    sorted_by_miou = sorted(rank.items(), key=lambda x: x[1], reverse=True)
+    # rank = rank_by_miou(config, checkpoint, str(TRAIN_IMG), str(TRAIN_MASK), fnames=a_train)
+    # rank = {k: v for k, v in rank.items() if k in a_train}
+    # sorted_by_miou = sorted(rank.items(), key=lambda x: x[1], reverse=True)
     
-    b_val = [fn for fn, _ in sorted_by_miou[:len(a_val)]]
+    # b_val = [fn for fn, _ in sorted_by_miou[:len(a_val)]]
+    # b_train = [fn for fn in a_train if fn not in b_val] + a_val
+
+    random.seed(42)
+
+    b_val = random.sample(a_train, len(a_val))
     b_train = [fn for fn in a_train if fn not in b_val] + a_val
     
     write_format(b_train, b_val, "format", "Stage B")
@@ -82,8 +87,8 @@ def stage_b(config, checkpoint):
 
 
 def stage_c():
-    weights = json.load(open(ROOT / "metrics" / "labels.json"))["WEIGHTS"]
-    target_arr = np.array(weights) / np.sum(weights)
+    metrics = json.load(open(ROOT / "metrics" / "labels.json"))
+    target_arr = np.array(metrics["TEST_DIST"]) 
 
     all_files = sorted(os.listdir(TRAIN_MASK))
     val_count = int(len(all_files) * 0.15)

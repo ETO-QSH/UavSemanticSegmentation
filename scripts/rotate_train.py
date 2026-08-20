@@ -34,6 +34,7 @@ MODELS = {
 STAGES = ["A", "B", "C"]
 EPOCHS_PER_STAGE = 32
 VAL_INTERVAL = 4
+TEST = "test-1"
 
 
 def load_state():
@@ -114,21 +115,24 @@ def update_state_after_stage(state, model, stage, wd):
         if epoch in epoch_loss:
             entry["loss"] = round(epoch_loss[epoch], 4)
 
-    for model_epoch in [EPOCHS_PER_STAGE // 2, EPOCHS_PER_STAGE]:
-        key = str(model_epoch)
-        if key not in state[model][stage]["Epochs"]:
-            continue
+    max_epoch = max((int(e) for e in val_ious.keys()), default=0)
+    if max_epoch == 0:
+        return
 
-        miou = state[model][stage]["Epochs"][key].get("miou", 0)
-        loss = state[model][stage]["Epochs"][key].get("loss", 0)
-        ckpt_path = get_stage_checkpoint(model, stage)
+    model_epoch = str(EPOCHS_PER_STAGE // 2 if max_epoch <= EPOCHS_PER_STAGE // 2 else EPOCHS_PER_STAGE)
+    if model_epoch not in state[model][stage]["Epochs"]:
+        return
 
-        state[model][stage]["Models"][key] = {
-            "loss": loss,
-            "miou": miou,
-            "path": ckpt_path or "",
-            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        }
+    miou = state[model][stage]["Epochs"][model_epoch].get("miou", 0)
+    loss = state[model][stage]["Epochs"][model_epoch].get("loss", 0)
+    ckpt_path = get_stage_checkpoint(model, stage)
+
+    state[model][stage]["Models"][model_epoch] = {
+        "loss": loss,
+        "miou": miou,
+        "path": ckpt_path or "",
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
 
 
 def archive_log(model, stage, wd, epoch_start, epoch_end):
@@ -196,7 +200,7 @@ def ensure_stage_ready(model, stage):
             log("ERROR: B checkpoint missing")
             return None
         if not st["weight"]:
-            subprocess.run(["python", "scripts/analyze_data.py", "--stage", "c", "--checkpoint", b_ckpt, "--config", cfg])
+            subprocess.run(["python", "scripts/analyze_data.py", "--stage", "c", "--checkpoint", b_ckpt, "--config", cfg, "--test", TEST])
             st["weight"] = True
         if not st["split"]:
             subprocess.run(["python", "scripts/split_data.py", "--stage", "c"])
@@ -333,6 +337,7 @@ if __name__ == "__main__":
             if not stage_done(load_state(), model, stage):
                 run_stage(model, stage)
                 all_done = False
+                break
         if all_done:
             break
 

@@ -30,7 +30,9 @@ train_pipeline = [
     dict(type='LoadAnnotations'),
     dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.75, 1.5), keep_ratio=True),
     dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
-    dict(type='RandomFlip', prob=0.5),
+    dict(type='RandomFlip', prob=0.5, direction='horizontal'),
+    dict(type='RandomFlip', prob=0.5, direction='vertical'),
+    dict(type='Albu', transforms=[dict(type='RandomRotate90', p=1.0)]),
     dict(type='PhotoMetricDistortion'),
     dict(type='Albu', transforms=[
         dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),

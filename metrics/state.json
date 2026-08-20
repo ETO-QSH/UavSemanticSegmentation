@@ -45,7 +45,7 @@
                     "loss": 0.4717,
                     "miou": 75.79,
                     "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_1_16.pth",
-                    "time": "2026-08-14 09:25:21"
+                    "time": "2026-08-12 11:39:35"
                 },
                 "32": {
                     "loss": 0.1269,
@@ -59,15 +59,56 @@
             "Status": {
                 "split": true,
                 "weight": true,
-                "train": false
+                "train": true
             },
             "Epochs": {
                 "4": {
-                    "miou": 74.06,
-                    "loss": 0.2233
+                    "miou": 75.68,
+                    "loss": 0.2648
+                },
+                "8": {
+                    "miou": 75.86,
+                    "loss": 0.1465
+                },
+                "12": {
+                    "miou": 75.43,
+                    "loss": 0.1822
+                },
+                "16": {
+                    "miou": 75.43,
+                    "loss": 0.1414
+                },
+                "20": {
+                    "miou": 74.85,
+                    "loss": 0.1493
+                },
+                "24": {
+                    "miou": 75.14,
+                    "loss": 0.1986
+                },
+                "28": {
+                    "miou": 74.72,
+                    "loss": 0.0629
+                },
+                "32": {
+                    "miou": 74.94,
+                    "loss": 0.1068
                 }
             },
-            "Models": {}
+            "Models": {
+                "16": {
+                    "loss": 0.1414,
+                    "miou": 75.43,
+                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_B_1_16.pth",
+                    "time": "2026-08-18 21:10:00"
+                },
+                "32": {
+                    "loss": 0.1068,
+                    "miou": 74.94,
+                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_B_17_32.pth",
+                    "time": "2026-08-19 23:27:03"
+                }
+            }
         },
         "C": {
             "Status": {

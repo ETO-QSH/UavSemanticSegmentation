@@ -11,9 +11,12 @@ from collections import defaultdict
 
 import mmcv
 mmcv.__version__ = '2.0.0'
+import uav_dataset
 
 from mmseg.utils import register_all_modules
 from mmseg.apis import inference_model, init_model
+
+from predict_utils import predict_image
 
 
 ROOT = Path.cwd()
@@ -49,10 +52,10 @@ def compute_weights(mask_dir):
     for c in range(1, NUM_CLASSES):
         weights[c] = freq_sum / freq[c] / (NUM_CLASSES - 1)
 
-    return [round(float(w), 4) for w in weights], class_pixel_counts, class_image_counts, len(mask_files)
+    return [round(float(w), 4) for w in weights], class_pixel_counts, class_image_counts, len(mask_files), freq.tolist()
 
 
-def save_weights(weights, class_pixel_counts, class_image_counts, total, label=""):
+def save_weights(weights, class_pixel_counts, class_image_counts, total, dist=None, label=""):
     total_pixels = int(class_pixel_counts.sum())
     print(f"\n  [{label}]  Total: {total} images, {total_pixels:,} pixels")
     print("  %-4s %-14s %10s %10s %10s" % ("ID","Class","Pixel %","Image %","Weight"))
@@ -65,20 +68,21 @@ def save_weights(weights, class_pixel_counts, class_image_counts, total, label="
 
     labels = json.load(open(LABELS_PATH))
     labels["WEIGHTS"] = weights
+    labels["TEST_DIST"] = dist
     json.dump(labels, open(LABELS_PATH, "w"), indent=4)
     print(f"  WEIGHTS saved to: {LABELS_PATH}")
 
 
 def stage_a():
     mask_dir = ROOT / "dataset" / "format" / "ann_dir" / "train"
-    w, pc, ic, t = compute_weights(mask_dir)
-    save_weights(w, pc, ic, t, "Stage A (85% split)")
+    w, pc, ic, t, d = compute_weights(mask_dir)
+    save_weights(w, pc, ic, t, d, "Stage A (85% split)")
 
 
 def stage_b():
     mask_dir = ROOT / "dataset" / "format" / "ann_dir" / "train"
-    w, pc, ic, t = compute_weights(mask_dir)
-    save_weights(w, pc, ic, t, "Stage B (100% full)")
+    w, pc, ic, t, d = compute_weights(mask_dir)
+    save_weights(w, pc, ic, t, d, "Stage B (100% full)")
 
 
 def stage_c(checkpoint, config, test):
@@ -90,15 +94,17 @@ def stage_c(checkpoint, config, test):
     
     model = init_model(config, checkpoint, device='cuda:0')
     fnames = sorted(os.listdir(test_dir))
-    for fn in fnames:
+    num_classes = model.decode_head.num_classes
+    
+    for fn in tqdm(fnames, desc="Generating pseudo masks", ncols=80):
         img_path = os.path.join(test_dir, fn)
-        result = inference_model(model, img_path)
-        pred = result.pred_sem_seg.data.cpu().numpy().astype(np.uint8)
+        pred = predict_image(model, img_path, num_classes)
         Image.fromarray(pred).save(os.path.join(pseudo_dir, fn))
+    
     print(f"  Generated {len(fnames)} pseudo masks -> {pseudo_dir}")
     
-    w, pc, ic, t = compute_weights(pseudo_dir)
-    save_weights(w, pc, ic, t, "Stage C (test-1 pseudo)")
+    w, pc, ic, t, d = compute_weights(pseudo_dir)
+    save_weights(w, pc, ic, t, d, "Stage C (test-1 pseudo)")
 
 
 if __name__ == "__main__":
