@@ -112,8 +112,8 @@
         },
         "C": {
             "Status": {
-                "split": false,
-                "weight": false,
+                "split": true,
+                "weight": true,
                 "train": false
             },
             "Epochs": {},

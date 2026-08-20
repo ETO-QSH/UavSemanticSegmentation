@@ -135,8 +135,7 @@ def predict_image(model, img_path, num_classes):
                 if x.shape[2] < WINDOW or x.shape[3] < WINDOW:
                     pad_h = (WINDOW - x.shape[2]) // 2
                     pad_w = (WINDOW - x.shape[3]) // 2
-                    x = F.pad(x, (pad_w, WINDOW - x.shape[3] - pad_w,
-                                  pad_h, WINDOW - x.shape[2] - pad_h))
+                    x = F.pad(x, (pad_w, WINDOW - x.shape[3] - pad_w, pad_h, WINDOW - x.shape[2] - pad_h))
                 views.append(x)
                 inv_tfs.append(logit_inv)
                 p_idxs.append(p_idx)

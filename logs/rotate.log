@@ -366,3 +366,9 @@
 [08/19 23:27:03]   Log archived: /root/autodl-tmp/UavSemanticSegmentation/logs/SF5/stage_B_17_32.log
 [08/19 23:27:03] >>> SF5 Stage B done (exit=0)
 [08/19 23:27:03]     Best mIoU: 74.94%
+[08/21 00:49:16] rotate_train starting: SF5
+[08/21 00:49:16] 
+============================================================
+[08/21 00:49:16]   SF5 | Stage C | epoch 1 -> 16
+[08/21 00:49:16] ============================================================
+[08/21 00:49:16] Loading weights from: /root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_B_17_32.pth
