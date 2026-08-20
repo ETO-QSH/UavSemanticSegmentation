@@ -34,8 +34,8 @@ train_pipeline = [
         contrast_range=(0.5, 1.5), saturation_range=(0.5, 1.5), hue_delta=18
     ),
     dict(type='Albu', transforms=[
-        dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
-        dict(type='GaussNoise', var_limit=(10.0, 50.0), p=noise_p),
+        dict(type='GaussianBlur', blur_limit=(5, 15), p=noise_p),
+        dict(type='GaussNoise', var_limit=(25.0, 75.0), p=noise_p),
     ]),
     dict(type='PackSegInputs')
 ]

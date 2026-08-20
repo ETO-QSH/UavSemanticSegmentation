@@ -35,8 +35,8 @@ train_pipeline = [
     dict(type='Albu', transforms=[dict(type='RandomRotate90', p=1.0)]),
     dict(type='PhotoMetricDistortion'),
     dict(type='Albu', transforms=[
-        dict(type='GaussianBlur', blur_limit=(3,7), p=noise_p),
-        dict(type='GaussNoise', var_limit=(10.0, 50.0), p=noise_p),
+        dict(type='GaussianBlur', blur_limit=(5, 15), p=noise_p),
+        dict(type='GaussNoise', var_limit=(25.0, 75.0), p=noise_p),
     ]),
     dict(type='PackSegInputs')
 ]
