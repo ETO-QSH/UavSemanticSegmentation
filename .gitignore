@@ -10,5 +10,6 @@ wheels/
 .idea/
 .venv/
 
+*.pdf
 *.pth
 *.zip
