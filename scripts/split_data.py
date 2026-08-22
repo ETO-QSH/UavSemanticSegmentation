@@ -86,7 +86,7 @@ def stage_b(config, checkpoint):
     return b_train, b_val
 
 
-def stage_c():
+def stage_c(test):
     metrics = json.load(open(ROOT / "metrics" / "labels.json"))
     target_arr = np.array(metrics["TEST_DIST"]) 
 
@@ -95,9 +95,44 @@ def stage_c():
     mask_dir = str(TRAIN_MASK)
 
     c_val = select_val_closest(mask_dir, target_arr, val_count)
-    c_train = [f for f in all_files if f not in c_val]
+    c_train = list(all_files)
 
     write_format(c_train, c_val, "format", "Stage C")
+    
+    train_img_dir = ROOT / "dataset" / "format" / "img_dir" / "train"
+    train_mask_dir = ROOT / "dataset" / "format" / "ann_dir" / "train"
+            
+    pseudo_img_dir = ROOT / "dataset" / test / "images"
+    pseudo_mask_dir = ROOT / "dataset" / test / "pseudo_masks"
+    
+    if not pseudo_mask_dir.exists():
+        print(f"  [WARN] {pseudo_mask_dir} not found, skipping pseudo merge")
+        return c_train, c_val
+
+    pseudo_merged = 0
+
+    for fn in sorted(os.listdir(pseudo_img_dir)):
+        src_img = pseudo_img_dir / fn
+        src_mask = pseudo_mask_dir / fn
+        dst_img = train_img_dir / fn
+        dst_mask = train_mask_dir / fn
+        
+        if dst_img.exists():
+            dst_img.unlink()
+        if dst_mask.exists():
+            dst_mask.unlink()
+        
+        try:
+            os.symlink(src_img, dst_img)
+            os.symlink(src_mask, dst_mask)
+        except OSError:
+            shutil.copy2(src_img, dst_img)
+            shutil.copy2(src_mask, dst_mask)
+
+        pseudo_merged += 1
+    
+    print(f"  [Stage C] Merged {pseudo_merged} pseudo labels from {test} into training set")
+    
     return c_train, c_val
 
 
@@ -108,6 +143,7 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--config", type=str)
     p.add_argument("--checkpoint", type=str)
+    p.add_argument("--test", type=str, default=None)
     args = p.parse_args()
     
     if not TRAIN_IMG.exists():
@@ -119,4 +155,4 @@ if __name__ == "__main__":
     elif args.stage == "b":
         stage_b(args.config, args.checkpoint)
     elif args.stage == "c":
-        stage_c()
+        stage_c(args.test)

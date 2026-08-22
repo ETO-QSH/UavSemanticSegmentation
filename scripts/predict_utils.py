@@ -88,7 +88,7 @@ def _forward_and_accumulate(model, views, inv_tfs, p_idxs, positions, mean, std,
         cnt[y:y + WINDOW, x:x + WINDOW] += 1
 
 
-def predict_image(model, img_path, num_classes):
+def predict_image(model, img_path, num_classes, conf=None):
     img = Image.open(img_path).convert('RGB')
     arr = np.array(img).astype(np.float32)
     H, W = arr.shape[:2]
@@ -152,7 +152,15 @@ def predict_image(model, img_path, num_classes):
             inv_tfs.clear()
             p_idxs.clear()
 
-    return (acc / cnt).argmax(dim=0).cpu().numpy().astype(np.uint8)
+    prob = acc / cnt
+    pred = prob.argmax(dim=0).cpu().numpy().astype(np.uint8)
+    confidence = prob.max(dim=0).values.cpu().numpy()
+
+    if conf:
+        pred[confidence < conf] = 0
+
+    mean_conf = float(confidence.mean())
+    return pred, mean_conf
 
 
 def validate_submission(result_dir, test_dir):

@@ -202,7 +202,7 @@ def run_predict(config, checkpoint, img_dir, output_dir, seed=42, sample=None, u
 
     for fn in tqdm(fnames, desc="Predicting"):
         img_path = os.path.join(img_dir, fn)
-        pred = predict_image(model, img_path, num_classes)
+        pred, _ = predict_image(model, img_path, num_classes)
         Image.fromarray(pred).save(os.path.join(output_dir, fn))
 
     print(f"  Predictions saved to: {output_dir}")

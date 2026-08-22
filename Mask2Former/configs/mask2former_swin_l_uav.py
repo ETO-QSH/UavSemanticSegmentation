@@ -14,7 +14,7 @@ try:
 except: 
     pass
 
-noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
+noise_p = 0.20 if _miou > 67 else (0.15 if _miou > 50 else 0.10)
 
 custom_imports = dict(
     imports=['mmdet.models'], 
@@ -28,15 +28,15 @@ crop_size = (1024, 1024)
 train_pipeline = [
     dict(type='LoadImageFromFile'), 
     dict(type='LoadAnnotations'),
-    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.75, 1.5), keep_ratio=True),
+    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.75, 1.25), keep_ratio=True),
     dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
     dict(type='Albu', transforms=[dict(type='RandomRotate90', p=1.0)]),
     dict(type='PhotoMetricDistortion'),
     dict(type='Albu', transforms=[
-        dict(type='GaussianBlur', blur_limit=(5, 15), p=noise_p),
-        dict(type='GaussNoise', var_limit=(25.0, 75.0), p=noise_p),
+        dict(type='GaussianBlur', blur_limit=(1, 5), p=noise_p),
+        dict(type='GaussNoise', var_limit=(5, 25), p=noise_p),
     ]),
     dict(type='PackSegInputs')
 ]

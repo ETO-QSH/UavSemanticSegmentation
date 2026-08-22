@@ -116,7 +116,16 @@
                 "weight": true,
                 "train": false
             },
-            "Epochs": {},
+            "Epochs": {
+                "4": {
+                    "miou": 68.24,
+                    "loss": 0.2077
+                },
+                "8": {
+                    "miou": 67.0,
+                    "loss": 0.2728
+                }
+            },
             "Models": {}
         }
     }

@@ -31,10 +31,9 @@ MODELS = {
     }
 }
 
-STAGES = ["A", "B", "C"]
-EPOCHS_PER_STAGE = 32
-VAL_INTERVAL = 4
-TEST = "test-1"
+STAGES = ["A", "B", "C1", "C2", "C3"]
+EPOCHS_PER_STAGE = {"A": 32, "B": 16, "C1": 16, "C2": 16, "C3": 16}
+TEST = {"C1": "test-1", "C2": None, "C3": None} 
 
 
 def load_state():
@@ -119,7 +118,8 @@ def update_state_after_stage(state, model, stage, wd):
     if max_epoch == 0:
         return
 
-    model_epoch = str(EPOCHS_PER_STAGE // 2 if max_epoch <= EPOCHS_PER_STAGE // 2 else EPOCHS_PER_STAGE)
+    total = EPOCHS_PER_STAGE[stage]
+    model_epoch = str(total // 2 if max_epoch <= total // 2 else total)
     if model_epoch not in state[model][stage]["Epochs"]:
         return
 
@@ -194,13 +194,14 @@ def ensure_stage_ready(model, stage):
             subprocess.run(["python", "scripts/analyze_data.py", "--stage", "b"])
             st["weight"] = True
 
-    elif stage == "C":
+    elif stage in ["C1", "C2", "C3"]:
+        test_name = TEST.get(stage) 
         b_ckpt = get_stage_checkpoint(model, "B")
         if not b_ckpt:
             log("ERROR: B checkpoint missing")
             return None
         if not st["weight"]:
-            subprocess.run(["python", "scripts/analyze_data.py", "--stage", "c", "--checkpoint", b_ckpt, "--config", cfg, "--test", TEST])
+            subprocess.run(["python", "scripts/analyze_data.py", "--stage", "c", "--checkpoint", b_ckpt, "--config", cfg, "--test", test_name])
             st["weight"] = True
         if not st["split"]:
             subprocess.run(["python", "scripts/split_data.py", "--stage", "c"])
@@ -232,45 +233,42 @@ def run_stage(model, stage):
     cwd = str(ROOT / m["cwd"])
 
     if stage == "A":
-        if "16" in state[model][stage]["Models"]:
-            epoch_start, epoch_end = 17, 32
+        total = EPOCHS_PER_STAGE[stage]
+        half = total // 2 
+        if str(half) in state[model][stage]["Models"]:
+            epoch_start, epoch_end = half + 1, total
             resume_flag, load_from = True, None
         elif (wd / "last_checkpoint").exists():
-            epoch_start, epoch_end = 1, 16
+            epoch_start, epoch_end = 1, half
             resume_flag, load_from = True, None
         else:
-            epoch_start, epoch_end = 1, 16
+            epoch_start, epoch_end = 1, half
             resume_flag, load_from = False, None
 
     elif stage == "B":
-        if "16" in state[model][stage]["Models"]:
-            epoch_start, epoch_end = 17, 32
-            resume_flag, load_from = True, None
-        elif (wd / "last_checkpoint").exists():
-            epoch_start, epoch_end = 1, 16
+        total = EPOCHS_PER_STAGE[stage]
+        if (wd / "last_checkpoint").exists():
+            epoch_start, epoch_end = 1, total
             resume_flag, load_from = True, None
         else:
-            epoch_start, epoch_end = 1, 16
+            epoch_start, epoch_end = 1, total
             load_from = get_stage_checkpoint(model, "A")
             if not load_from:
                 log(f"ERROR: Stage A checkpoint not found for {short}")
                 return
             resume_flag = False
 
-    elif stage == "C":
-        if "16" in state[model][stage]["Models"]:
-            epoch_start, epoch_end = 17, 32
-            resume_flag, load_from = True, None
-        elif (wd / "last_checkpoint").exists():
-            epoch_start, epoch_end = 1, 16
-            resume_flag, load_from = True, None
-        else:
-            epoch_start, epoch_end = 1, 16
-            load_from = get_stage_checkpoint(model, "B")
-            if not load_from:
-                log(f"ERROR: Stage B checkpoint not found for {short}")
-                return
-            resume_flag = False
+    elif stage in ["C1", "C2", "C3"]:
+        if TEST.get(stage) is None:
+            log(f"SKIP {short} Stage {stage}: test data not available")
+            return
+        total = EPOCHS_PER_STAGE[stage]
+        epoch_start, epoch_end = 1, total
+        load_from = get_stage_checkpoint(model, "B")
+        if not load_from:
+            log(f"ERROR: Stage B checkpoint not found for {short}")
+            return
+        resume_flag = False
 
     log(f"\n{'='*60}")
     log(f"  {short} | Stage {stage} | epoch {epoch_start} -> {epoch_end}")
@@ -307,7 +305,7 @@ def run_stage(model, stage):
     init_model_state(state, model)
     update_state_after_stage(state, model, stage, wd)
 
-    if str(EPOCHS_PER_STAGE) in state[model][stage]["Models"]:
+    if str(EPOCHS_PER_STAGE[stage]) in state[model][stage]["Models"]:
         state[model][stage]["Status"]["train"] = True
         lc = wd / "last_checkpoint"
         if lc.exists():
@@ -318,7 +316,7 @@ def run_stage(model, stage):
     archive_log(model, stage, wd, epoch_start, epoch_end)
 
     log(f">>> {short} Stage {stage} done (exit={rc})")
-    best = state[model][stage]["Models"].get(str(EPOCHS_PER_STAGE), {})
+    best = state[model][stage]["Models"].get(str(EPOCHS_PER_STAGE[stage]), {})
     if best:
         log(f"    Best mIoU: {best.get('miou', '?')}%")
 
@@ -334,6 +332,12 @@ if __name__ == "__main__":
     while True:
         all_done = True
         for stage in STAGES:
+            if TEST.get(stage) is None and stage.startswith("C"):
+                state = load_state()
+                init_model_state(state, model)
+                state[model][stage]["Status"]["train"] = True
+                save_state(state)
+                continue
             if not stage_done(load_state(), model, stage):
                 run_stage(model, stage)
                 all_done = False

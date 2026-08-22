@@ -3,9 +3,54 @@ import json
 class_weight = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/labels.json"))["WEIGHTS"]
 _state = json.load(open("/root/autodl-tmp/UavSemanticSegmentation/metrics/state.json"))
 
+_current_stage = "A"
+for m in ["SF5", "M2F"]:
+    if m in _state:
+        for s in ["C3", "C2", "C1", "B", "A"]:
+            if s in _state[m] and not _state[m][s]["Status"].get("train", False):
+                _current_stage = s
+                break
+        break
+
+lr_sf = 1e-4 / 9
+
+if _current_stage == "A":
+    _lr = lr_sf * 9
+    _eta_min = lr_sf * 3
+    _warmup = 3
+    _max_epochs = 32
+    _paramwise = {
+        'pos_block': dict(decay_mult=0.0),
+        'norm': dict(decay_mult=0.0),
+        'head': dict(lr_mult=10.0),
+    }
+
+elif _current_stage == "B":
+    _lr = lr_sf * 6
+    _eta_min = lr_sf * 2
+    _warmup = 2
+    _max_epochs = 16
+    _paramwise = {
+        'pos_block': dict(decay_mult=0.0),
+        'norm': dict(decay_mult=0.0),
+        'head': dict(lr_mult=10.0),
+    }
+
+elif _current_stage in ["C1", "C2", "C3"]:
+    _lr = lr_sf * 3
+    _eta_min = lr_sf * 1
+    _warmup = 1
+    _max_epochs = 16
+    _paramwise = {
+        'pos_block': dict(decay_mult=0.0),
+        'norm': dict(decay_mult=0.0),
+        'backbone': dict(lr_mult=0.1),
+        'head': dict(lr_mult=1.0),
+    }
+
 try:
     _miou = 0
-    for _s in ["C", "B", "A"]:
+    for _s in ["C3", "C2", "C1", "B", "A"]:
         _models = (_state.get("SF5", {}).get(_s, {}) or {}).get("Models", {}) or {}
         if _models:
             _last_key = max(_models.keys(), key=int)
@@ -14,7 +59,7 @@ try:
 except: 
     pass
 
-noise_p = 0.3 if _miou > 67 else (0.2 if _miou > 50 else 0.15)
+noise_p = 0.20 if _miou > 67 else (0.15 if _miou > 50 else 0.10)
 
 dataset_type = 'UAVDataset'
 data_root = '/root/autodl-tmp/UavSemanticSegmentation/dataset/format/'
@@ -24,7 +69,7 @@ crop_size = (1024, 1024)
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
-    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.75, 1.5), keep_ratio=True),
+    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.75, 1.25), keep_ratio=True),
     dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=0.75),
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
@@ -34,8 +79,8 @@ train_pipeline = [
         contrast_range=(0.5, 1.5), saturation_range=(0.5, 1.5), hue_delta=18
     ),
     dict(type='Albu', transforms=[
-        dict(type='GaussianBlur', blur_limit=(5, 15), p=noise_p),
-        dict(type='GaussNoise', var_limit=(25.0, 75.0), p=noise_p),
+        dict(type='GaussianBlur', blur_limit=(1, 5), p=noise_p),
+        dict(type='GaussNoise', var_limit=(5, 25), p=noise_p),
     ]),
     dict(type='PackSegInputs')
 ]
@@ -58,6 +103,10 @@ tta_pipeline = [
             [
                 dict(type='RandomFlip', prob=0.0, direction='horizontal'),
                 dict(type='RandomFlip', prob=1.0, direction='horizontal')
+            ],
+            [
+                dict(type='RandomFlip', prob=0.0, direction='vertical'),
+                dict(type='RandomFlip', prob=1.0, direction='vertical')
             ]
         ]
     ),
@@ -149,6 +198,7 @@ model = dict(
         num_classes=9,
         norm_cfg=norm_cfg,
         align_corners=False,
+        ignore_index=0, 
         loss_decode=[
             dict(
                 type='CrossEntropyLoss', 
@@ -165,7 +215,8 @@ model = dict(
                 type='SafeFocalLoss',
                 loss_weight=0.05,
                 gamma=2.0,
-                class_weight=None
+                class_weight=None,
+                ignore_index=0
             ),
             dict(
                 type='LovaszLoss', 
@@ -184,35 +235,41 @@ optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(
         type='AdamW',
-        lr=0.0001,
+        lr=_lr,
         betas=(0.9, 0.999),
         weight_decay=0.01,
     ),
-    paramwise_cfg=dict(
-        custom_keys={
-            'pos_block': dict(decay_mult=0.0),
-            'norm': dict(decay_mult=0.0),
-            'head': dict(lr_mult=10.0),
-        },
-    ),
+    paramwise_cfg=dict(custom_keys=_paramwise),
     clip_grad=dict(max_norm=1.0)
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=1e-6, by_epoch=False, begin=0, end=1500),
-    dict(type='CosineAnnealingLR', eta_min=0, begin=1500, end=500000, by_epoch=False),
+    dict(
+        type='LinearLR',
+        start_factor=1/9,
+        by_epoch=True,
+        begin=0,
+        end=_warmup,
+    ),
+    dict(
+        type='CosineAnnealingLR',
+        eta_min=_eta_min,
+        by_epoch=True,
+        begin=_warmup,
+        end=_max_epochs,
+    ),
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=64, 
+    max_epochs=_max_epochs,
     val_interval=4
 )
 
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
-custom_hooks = [
+custom_hooks = [] if _current_stage in ["C1", "C2", "C3"] else [
     dict(
         type='EMAHook', 
         ema_type='ExponentialMovingAverage', 
@@ -235,7 +292,7 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook', 
         interval=1, 
-        max_keep_ckpts=2, 
+        max_keep_ckpts=4, 
         save_best='mIoU', 
         save_last=True
     ),
