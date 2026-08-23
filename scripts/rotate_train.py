@@ -64,6 +64,8 @@ def init_model_state(state, model):
 
 
 def stage_done(state, model, stage):
+    if model not in state or stage not in state[model]:
+        return False
     return state[model][stage]["Status"].get("train", False)
 
 

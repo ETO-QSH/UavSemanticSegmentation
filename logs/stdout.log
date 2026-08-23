@@ -1,6 +1,14 @@
-[08/22 18:58:55] rotate_train starting: SF5
-[08/22 18:58:55] 
+[08/23 04:04:21] rotate_train starting: SF5
+[08/23 04:04:21] 
 ============================================================
-[08/22 18:58:55]   SF5 | Stage C | epoch 1 -> 16
-[08/22 18:58:55] ============================================================
-[08/22 18:58:55] Resuming optimizer state
+[08/23 04:04:21]   SF5 | Stage A | epoch 1 -> 16
+[08/23 04:04:21] ============================================================
+[08/23 04:04:21] Resuming optimizer state
+[08/23 18:08:29]   Checkpoint saved: /root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_1_16.pth
+[08/23 18:08:29]   Log archived: /root/autodl-tmp/UavSemanticSegmentation/logs/SF5/stage_A_1_16.log
+[08/23 18:08:29] >>> SF5 Stage A done (exit=0)
+[08/23 18:08:29] 
+============================================================
+[08/23 18:08:29]   SF5 | Stage A | epoch 17 -> 32
+[08/23 18:08:29] ============================================================
+[08/23 18:08:29] Resuming optimizer state

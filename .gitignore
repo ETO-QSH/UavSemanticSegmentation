@@ -1,14 +1,19 @@
 __pycache__/
 
+test_organized/
+TestOrganized/
 checkpoints/
+submission/
 work_dirs/
 pretrain/
 dataset/
 results/
 wheels/
+res/
 
 .idea/
 .venv/
 
+*.pkl
 *.pth
 *.zip

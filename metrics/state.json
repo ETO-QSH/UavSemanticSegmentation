@@ -4,128 +4,77 @@
             "Status": {
                 "split": true,
                 "weight": true,
-                "train": true
+                "train": false
             },
             "Epochs": {
                 "4": {
-                    "miou": 65.44,
-                    "loss": 0.2984
+                    "miou": 58.05,
+                    "loss": 0.6294
                 },
                 "8": {
-                    "miou": 71.53,
-                    "loss": 0.3175
+                    "miou": 65.08,
+                    "loss": 0.5945
                 },
                 "12": {
-                    "miou": 73.69,
-                    "loss": 0.4049
+                    "miou": 64.85,
+                    "loss": 0.7069
                 },
                 "16": {
-                    "miou": 75.79,
-                    "loss": 0.4717
+                    "miou": 66.49,
+                    "loss": 0.3855
                 },
                 "20": {
-                    "miou": 77.07,
-                    "loss": 0.2584
+                    "miou": 68.11,
+                    "loss": 0.2344
                 },
                 "24": {
-                    "miou": 78.41,
-                    "loss": 0.1527
-                },
-                "28": {
-                    "miou": 79.13,
-                    "loss": 0.1099
-                },
-                "32": {
-                    "miou": 79.56,
-                    "loss": 0.1269
+                    "miou": 66.47,
+                    "loss": 0.36
                 }
             },
             "Models": {
                 "16": {
-                    "loss": 0.4717,
-                    "miou": 75.79,
-                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_1_16.pth",
-                    "time": "2026-08-12 11:39:35"
-                },
-                "32": {
-                    "loss": 0.1269,
-                    "miou": 79.56,
+                    "loss": 0.3855,
+                    "miou": 66.49,
                     "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_17_32.pth",
-                    "time": "2026-08-14 09:25:21"
+                    "time": "2026-08-23 18:08:29"
                 }
             }
         },
         "B": {
             "Status": {
-                "split": true,
-                "weight": true,
-                "train": true
-            },
-            "Epochs": {
-                "4": {
-                    "miou": 75.68,
-                    "loss": 0.2648
-                },
-                "8": {
-                    "miou": 75.86,
-                    "loss": 0.1465
-                },
-                "12": {
-                    "miou": 75.43,
-                    "loss": 0.1822
-                },
-                "16": {
-                    "miou": 75.43,
-                    "loss": 0.1414
-                },
-                "20": {
-                    "miou": 74.85,
-                    "loss": 0.1493
-                },
-                "24": {
-                    "miou": 75.14,
-                    "loss": 0.1986
-                },
-                "28": {
-                    "miou": 74.72,
-                    "loss": 0.0629
-                },
-                "32": {
-                    "miou": 74.94,
-                    "loss": 0.1068
-                }
-            },
-            "Models": {
-                "16": {
-                    "loss": 0.1414,
-                    "miou": 75.43,
-                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_B_1_16.pth",
-                    "time": "2026-08-18 21:10:00"
-                },
-                "32": {
-                    "loss": 0.1068,
-                    "miou": 74.94,
-                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_B_17_32.pth",
-                    "time": "2026-08-19 23:27:03"
-                }
-            }
-        },
-        "C": {
-            "Status": {
-                "split": true,
-                "weight": true,
+                "split": false,
+                "weight": false,
                 "train": false
             },
-            "Epochs": {
-                "4": {
-                    "miou": 68.24,
-                    "loss": 0.2077
-                },
-                "8": {
-                    "miou": 67.0,
-                    "loss": 0.2728
-                }
+            "Epochs": {},
+            "Models": {}
+        },
+        "C1": {
+            "Status": {
+                "split": false,
+                "weight": false,
+                "train": false
             },
+            "Epochs": {},
+            "Models": {}
+        },
+        "C2": {
+            "Status": {
+                "split": false,
+                "weight": false,
+                "train": false
+            },
+            "Epochs": {},
+            "Models": {}
+        },
+        "C3": {
+            "Status": {
+                "split": false,
+                "weight": false,
+                "train": false
+            },
+            "Epochs": {},
             "Models": {}
         }
     }
