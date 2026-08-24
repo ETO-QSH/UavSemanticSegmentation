@@ -19,9 +19,11 @@ from mmengine.runner import Runner
 from mmengine.registry import HOOKS
 from mmengine.registry import MODELS
 
+from mmseg.registry import METRICS
 from mmseg.registry import DATASETS
 from mmseg.datasets import BaseSegDataset
 from mmseg.utils import register_all_modules
+from mmseg.evaluation.metrics.iou_metric import IoUMetric
 
 
 PALETTE = {
@@ -52,6 +54,15 @@ class UAVDataset(BaseSegDataset):
             reduce_zero_label=False,
             **kwargs
         )
+
+
+@METRICS.register_module()
+class UAVIoUMetric(IoUMetric):
+    def total_area_to_metrics(self, *args, **kwargs):
+        ret_metrics = super().total_area_to_metrics(*args, **kwargs)
+        if 'IoU' in ret_metrics:
+            ret_metrics['IoU'][0] = np.nan
+        return ret_metrics
 
 
 @MODELS.register_module()
@@ -154,6 +165,7 @@ class MetricsRecorderHook(Hook):
         if metrics is None:
             metrics = (runner.message_hub.get_info('metrics') or {})
 
+        miou = metrics.get('mIoU', 0.0)
         epoch = runner.epoch
         key = str(epoch)
 
@@ -168,15 +180,6 @@ class MetricsRecorderHook(Hook):
                 self.history["Epochs"][key][k.lower()] = round(float(val), 2)
                 
         self._save()
-
-        miou = metrics.get('mIoU', 0.0)
-        ignore_iou = metrics.get('IoU.ignore', 0.0)
-
-        if ignore_iou == 0.0:
-            miou *= 1.125
-
-        if isinstance(miou, torch.Tensor):
-            miou = miou.item()
 
         ckpt_path = os.path.join(runner.work_dir, f'epoch_{epoch}.pth')
 

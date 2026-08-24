@@ -94,7 +94,7 @@ def pack_submission(output_dir, zip_path, test_dir):
 
 
 def main():
-    checkpoint_path = 'cheater/work_dirs/epoch_7.pth'
+    checkpoint_path = 'cheater/work_dirs/epoch_8.pth'
     mask_dir = 'cheater/TestOrganized/masks'
     config_path = 'cheater/simple_config.py'
     test_dir = 'dataset/test-1/images'
