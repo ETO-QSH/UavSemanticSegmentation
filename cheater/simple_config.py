@@ -1,6 +1,6 @@
+class_weight = None
 crop_size = (1024, 1024)
-
-data_root = 'pretrain/TestOrganized/'
+data_root = 'cheater/TestOrganized/'
 checkpoint_path = 'pretrain/mit_b5_backbone.pth'
 
 train_pipeline = [
@@ -21,6 +21,7 @@ dataset_cfg = dict(
     type='UAVDataset',
     data_root=data_root,
     data_prefix=dict(img_path='images', seg_map_path='masks'),
+    pipeline=train_pipeline
 )
 
 train_dataloader = dict(
@@ -72,7 +73,7 @@ model = dict(
         qkv_bias=True,
         drop_rate=0.0,
         attn_drop_rate=0.0,
-        drop_path_rate=0.1,
+        drop_path_rate=0.15,
     ),
     decode_head=dict(
         type='SegformerHead',
@@ -84,12 +85,31 @@ model = dict(
         norm_cfg=norm_cfg,
         align_corners=False,
         ignore_index=0,
-        loss_decode=dict(
-            type='CrossEntropyLoss',
-            use_sigmoid=False,
-            loss_weight=1.0,
-            ignore_index=0
-        )
+        loss_decode=[
+            dict(
+                type='CrossEntropyLoss',
+                use_sigmoid=False,
+                loss_weight=0.5,
+                class_weight=class_weight
+            ),
+            dict(
+                type='DiceLoss',
+                loss_weight=0.3,
+                ignore_index=0
+            ),
+            dict(
+                type='SafeFocalLoss',
+                loss_weight=0.05,
+                gamma=2.0,
+                class_weight=None,
+                ignore_index=0
+            ),
+            dict(
+                type='LovaszLoss',
+                loss_weight=0.1,
+                reduction='none'
+            )
+        ]
     ),
     train_cfg=dict(),
     test_cfg=dict(mode='whole')
@@ -98,12 +118,19 @@ model = dict(
 optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(type='AdamW', lr=1e-4, betas=(0.9, 0.999), weight_decay=0.01),
+    paramwise_cfg=dict(
+        custom_keys=dict(
+            pos_block=dict(decay_mult=0.0),
+            norm=dict(decay_mult=0.0),
+            head=dict(lr_mult=10.0)
+        )
+    ),
     clip_grad=dict(max_norm=1.0)
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=0.1, by_epoch=True, begin=0, end=1),
-    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=1, end=16)
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
+    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=3, end=16)
 ]
 
 train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=16, val_interval=1)
@@ -112,20 +139,22 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=10),
+    logger=dict(type='LoggerHook', interval=100),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
         max_keep_ckpts=-1,
-        save_last=True
+        save_last=True,
+        save_optimizer=False,
+        save_param_scheduler=False
     ),
     sampler_seed=dict(type='DistSamplerSeedHook'),
     visualization=dict(type='SegVisualizationHook')
 )
 
 custom_hooks = [
-    dict(type='MetricsRecorderHook', json_path='metrics.json', stop_miou=0.9)
+    dict(type='MetricsRecorderHook', json_path='../metrics.json', keep_line=75.0, stop_miou=90.0)
 ]
 
 default_scope = 'mmseg'
@@ -142,7 +171,7 @@ visualizer = dict(
     name='visualizer'
 )
 
+load_from = 'cheater/checkpoints.pth'
 log_processor = dict(by_epoch=True)
 log_level = 'INFO'
-load_from = None
 resume = False

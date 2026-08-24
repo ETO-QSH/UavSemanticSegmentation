@@ -1,4 +1,5 @@
 import os
+import shutil
 import zipfile
 import numpy as np
 
@@ -7,9 +8,42 @@ from tqdm import tqdm
 
 import mmcv
 mmcv.__version__ = '2.0.0'
+import simple_train
 
 from mmseg.apis import init_model, inference_model
 from mmseg.utils import register_all_modules
+
+
+def evaluate_miou(result_dir, mask_dir, num_classes=9, ignore_index=0):
+    confusion = np.zeros((num_classes, num_classes), dtype=np.int64)
+    names = sorted([f for f in os.listdir(mask_dir) if f.endswith('.png')])
+    for name in tqdm(names, desc="计算 mIoU"):
+        gt = np.array(Image.open(os.path.join(mask_dir, name)), dtype=np.uint8)
+        pred = np.array(Image.open(os.path.join(result_dir, name)), dtype=np.uint8)
+        valid = (gt >= 0) & (gt < num_classes) & (gt != ignore_index)
+        gt, pred = gt[valid], pred[valid]
+        confusion += np.bincount(
+            num_classes * gt + pred,
+            minlength=num_classes ** 2
+        ).reshape(num_classes, num_classes)
+    evaluate_ious = []
+    print("\n" + "=" * 50)
+    print("Evaluation Result")
+    print("=" * 50)
+    for c in range(1, num_classes):
+        tp = confusion[c, c]
+        fn = confusion[c, :].sum() - tp
+        fp = confusion[:, c].sum() - tp
+        union = tp + fn + fp
+        iou = tp / union if union > 0 else float('nan')
+        acc = tp / confusion[c, :].sum() if confusion[c, :].sum() > 0 else float('nan')
+        evaluate_ious.append(iou)
+        print(f"{c:2d}: IoU={iou * 100:6.2f}  Acc={acc * 100:6.2f}")
+    miou = np.nanmean(evaluate_ious) * 100
+    print("-" * 50)
+    print(f"\n最终 mIoU: {miou:.2f}")
+    print("=" * 50)
+    return miou
 
 
 def run_inference(config_path, checkpoint_path, test_dir, output_dir, device='cuda:0'):
@@ -34,18 +68,15 @@ def validate_submission(result_dir, test_dir):
             print(f"缺失: {name}")
             validate = False
             continue
-
         img = Image.open(path)
         if img.mode != 'L' or img.size != (1024, 1024):
             print(f"格式错误: {name} (mode={img.mode}, size={img.size})")
             validate = False
             continue
-
         arr = np.array(img)
         if arr.min() < 0 or arr.max() > 8:
             print(f"像素越界: {name} [{arr.min()}, {arr.max()}]")
             validate = False
-
     if validate:
         print(f"PASS: 全部 {len(test_images)} 张格式正确")
     else:
@@ -59,18 +90,22 @@ def pack_submission(output_dir, zip_path, test_dir):
         for name in test_images:
             zf.write(os.path.join(output_dir, name), arcname=name)
     print(f"打包完成: {zip_path}")
+    shutil.rmtree(output_dir)
 
 
 def main():
-    checkpoint_path = 'cheater/epoch_xx.pth'
+    checkpoint_path = 'cheater/work_dirs/epoch_7.pth'
+    mask_dir = 'cheater/TestOrganized/masks'
+    config_path = 'cheater/simple_config.py'
     test_dir = 'dataset/test-1/images'
-    config_path = 'simple_config.py'
-    output_dir = 'submission'
-    zip_path = 'pack.zip'
+    output_dir = 'cheater/submission'
+    zip_path = 'cheater/submit.zip'
 
     run_inference(config_path, checkpoint_path, test_dir, output_dir)
     if not validate_submission(output_dir, test_dir):
         return
+
+    miou = evaluate_miou(output_dir, mask_dir)
     pack_submission(output_dir, zip_path, test_dir)
 
 
