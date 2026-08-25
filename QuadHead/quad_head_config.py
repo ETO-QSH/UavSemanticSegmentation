@@ -32,8 +32,8 @@ val_pipeline = [
 
 # ========== DataLoader ==========
 train_dataloader = dict(
-    batch_size=2,
-    num_workers=4,
+    batch_size=4,
+    num_workers=8,
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=True),
     dataset=dict(
@@ -47,8 +47,8 @@ train_dataloader = dict(
 )
 
 val_dataloader = dict(
-    batch_size=2,
-    num_workers=4,
+    batch_size=4,
+    num_workers=8,
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=False),
     dataset=dict(
@@ -191,7 +191,7 @@ test_cfg = dict(type='TestLoop')
 # ========== Hooks ==========
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=1300),
+    logger=dict(type='LoggerHook', interval=100),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
