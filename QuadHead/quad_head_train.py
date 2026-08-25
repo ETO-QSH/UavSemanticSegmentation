@@ -105,21 +105,34 @@ class UAVDatasetWithDomain(BaseSegDataset):
 class OracleIoUMetric(BaseMetric):
     default_prefix = 'oracle'
 
-    def __init__(self, ignore_index=0, num_classes=NUM_CLASSES, collect_device='cpu', prefix=None):
+    def __init__(self, ignore_index=0, num_classes=NUM_CLASSES, 
+                 class_names=None, collect_device='cpu', prefix=None):
         super().__init__(collect_device=collect_device, prefix=prefix)
         self.ignore_index = ignore_index
         self.num_classes = num_classes
+        self.class_names = class_names or CLASS_NAMES
 
     def process(self, data_batch, data_samples):
         for ds in data_samples:
-            pred = ds.pred_sem_seg.data.squeeze().cpu().numpy()
-            gt = ds.gt_sem_seg.data.squeeze().cpu().numpy()
-            domain = ds.metainfo.get('domain', 0)
+            if isinstance(ds, dict):
+                pred = ds['pred_sem_seg']
+                if not isinstance(pred, torch.Tensor):
+                    pred = pred.data if hasattr(pred, 'data') else pred['data']
+                pred = pred.squeeze().cpu().numpy()
+                gt = ds['gt_sem_seg']
+                if not isinstance(gt, torch.Tensor):
+                    gt = gt.data if hasattr(gt, 'data') else gt['data']
+                gt = gt.squeeze().cpu().numpy()
+                domain = ds.get('domain', 0)
+            else:
+                pred = ds.pred_sem_seg.data.squeeze().cpu().numpy()
+                gt = ds.gt_sem_seg.data.squeeze().cpu().numpy()
+                domain = ds.metainfo.get('domain', 0)
             self.results.append(dict(pred=pred, gt=gt, domain=domain))
 
     def _compute_iou(self, results):
         if not results:
-            return dict(mIoU=0.0, aAcc=0.0)
+            return dict(mIoU=0.0, aAcc=0.0, classwise={})
 
         preds = np.concatenate([r['pred'].flatten() for r in results])
         gts = np.concatenate([r['gt'].flatten() for r in results])
@@ -129,7 +142,7 @@ class OracleIoUMetric(BaseMetric):
         gts = gts[mask]
 
         if len(gts) == 0:
-            return dict(mIoU=0.0, aAcc=0.0)
+            return dict(mIoU=0.0, aAcc=0.0, classwise={})
 
         cm = np.bincount(
             self.num_classes * gts + preds,
@@ -150,10 +163,19 @@ class OracleIoUMetric(BaseMetric):
 
         valid_mask = np.arange(self.num_classes) != self.ignore_index
         valid_iou = iou[valid_mask]
-        miou = float(valid_iou.mean())
-        aacc = float((preds == gts).mean())
 
-        return dict(mIoU=miou, aAcc=aacc)
+        # 收集每个类别的 IoU
+        classwise = {}
+        for c in range(self.num_classes):
+            if c == self.ignore_index:
+                continue
+            classwise[self.class_names[c]] = float(iou[c])
+
+        return dict(
+            mIoU=float(valid_iou.mean()),
+            aAcc=float((preds == gts).mean()),
+            classwise=classwise,
+        )
 
     def compute_metrics(self, results):
         overall = self._compute_iou(results)
@@ -162,11 +184,45 @@ class OracleIoUMetric(BaseMetric):
 
         metrics = {}
         for k, v in overall.items():
-            metrics[f'overall_{k}'] = v
+            if k == 'classwise':
+                for cls_name, iou_val in v.items():
+                    metrics[f'overall_{cls_name}_IoU'] = round(iou_val, 4)
+            else:
+                metrics[f'overall_{k}'] = v
+
         for k, v in uvdd.items():
-            metrics[f'uvdd_{k}'] = v
+            if k == 'classwise':
+                for cls_name, iou_val in v.items():
+                    metrics[f'uvdd_{cls_name}_IoU'] = round(iou_val, 4)
+            else:
+                metrics[f'uvdd_{k}'] = v
+
         for k, v in loveda.items():
-            metrics[f'loveda_{k}'] = v
+            if k == 'classwise':
+                for cls_name, iou_val in v.items():
+                    metrics[f'loveda_{cls_name}_IoU'] = round(iou_val, 4)
+            else:
+                metrics[f'loveda_{k}'] = v
+
+        # 打印类别明细表
+        print('\n' + '='*70)
+        print('  Class-wise IoU (%)')
+        print('='*70)
+        print(f'  {"Class":<15} {"Overall":>10} {"UVDD":>10} {"LoveDA":>10}')
+        print('-'*70)
+        for c in range(self.num_classes):
+            if c == self.ignore_index:
+                continue
+            name = self.class_names[c]
+            o = overall['classwise'].get(name, 0.0) * 100
+            u = uvdd['classwise'].get(name, 0.0) * 100
+            l = loveda['classwise'].get(name, 0.0) * 100
+            print(f'  {name:<15} {o:>10.2f} {u:>10.2f} {l:>10.2f}')
+        print('='*70)
+        print(f'  {"mIoU":<15} {overall["mIoU"]*100:>10.2f} {uvdd["mIoU"]*100:>10.2f} {loveda["mIoU"]*100:>10.2f}')
+        print(f'  {"aAcc":<15} {overall["aAcc"]*100:>10.2f} {uvdd["aAcc"]*100:>10.2f} {loveda["aAcc"]*100:>10.2f}')
+        print('='*70 + '\n')
+
         return metrics
 
 
@@ -304,44 +360,72 @@ class QuadModel(BaseModel):
         return losses
 
     def predict(self, inputs, data_samples):
-        batch_img_metas = [ds.metainfo for ds in data_samples]
-        domains = [ds.metainfo.get('domain', 0) for ds in data_samples]
+        batch_img_metas = [
+            ds['metainfo'] if isinstance(ds, dict) else ds.metainfo
+            for ds in data_samples
+        ]
+        domains = [
+            ds.get('domain', 0) if isinstance(ds, dict) else ds.metainfo.get('domain', 0)
+            for ds in data_samples
+        ]
+
+        def _wrap(preds, src_samples, src_domains):
+            results = []
+            for i, pred in enumerate(preds):
+                item = {}
+                
+                # pred 可能是 Tensor / SegDataSample / dict
+                if isinstance(pred, dict):
+                    item['pred_sem_seg'] = pred.get('pred_sem_seg', pred.get('sem_seg'))
+                elif isinstance(pred, torch.Tensor):
+                    if pred.ndim == 3:
+                        pred = pred.argmax(dim=0)
+                    item['pred_sem_seg'] = pred.unsqueeze(0).long()
+                elif isinstance(pred, SegDataSample):
+                    item['pred_sem_seg'] = pred.pred_sem_seg.data
+                else:
+                    raise TypeError(f"Unexpected pred type: {type(pred)}")
+                
+                src = src_samples[i]
+                if isinstance(src, dict):
+                    if 'gt_sem_seg' in src and src['gt_sem_seg'] is not None:
+                        item['gt_sem_seg'] = src['gt_sem_seg']
+                else:
+                    if hasattr(src, 'gt_sem_seg') and src.gt_sem_seg is not None:
+                        item['gt_sem_seg'] = {'data': src.gt_sem_seg.data}
+                
+                item['domain'] = src_domains[i]
+                results.append(item)
+            return results
 
         if self.eval_mode == 'direct':
             f = self.backbone_direct(inputs)
             preds = self.head_direct.predict(f, batch_img_metas, self.test_cfg)
-            for i, ds in enumerate(data_samples):
-                if hasattr(ds, 'gt_sem_seg') and ds.gt_sem_seg is not None:
-                    preds[i].gt_sem_seg = ds.gt_sem_seg
-                preds[i].set_metainfo(dict(domain=domains[i]))
-            return preds
+            return _wrap(preds, data_samples, domains)
 
         elif self.eval_mode == 'oracle':
-            uvdd_indices  = [i for i, d in enumerate(domains) if d == 0]
-            loveda_indices = [i for i, d in enumerate(domains) if d == 1]
-            all_preds = [None] * len(data_samples)
+            uvdd_idx = [i for i, d in enumerate(domains) if d == 0]
+            loveda_idx = [i for i, d in enumerate(domains) if d == 1]
+            final = [None] * len(data_samples)
 
-            if uvdd_indices:
-                uvdd_inputs = inputs[uvdd_indices]
-                uvdd_metas = [batch_img_metas[i] for i in uvdd_indices]
+            if uvdd_idx:
+                uvdd_inputs = inputs[uvdd_idx]
+                uvdd_metas = [batch_img_metas[i] for i in uvdd_idx]
                 f_uvdd = self.backbone_uvdd(uvdd_inputs)
-                pred_uvdd = self.head_uvdd.predict(f_uvdd, uvdd_metas, self.test_cfg)
-                for idx, p in zip(uvdd_indices, pred_uvdd):
-                    all_preds[idx] = p
+                preds_uvdd = self.head_uvdd.predict(f_uvdd, uvdd_metas, self.test_cfg)
+                for idx, ds in zip(uvdd_idx, _wrap(preds_uvdd, [data_samples[i] for i in uvdd_idx], [0]*len(uvdd_idx))):
+                    final[idx] = ds
 
-            if loveda_indices:
-                loveda_inputs = inputs[loveda_indices]
-                loveda_metas = [batch_img_metas[i] for i in loveda_indices]
+            if loveda_idx:
+                loveda_inputs = inputs[loveda_idx]
+                loveda_metas = [batch_img_metas[i] for i in loveda_idx]
                 f_loveda = self.backbone_loveda(loveda_inputs)
-                pred_loveda = self.head_loveda.predict(f_loveda, loveda_metas, self.test_cfg)
-                for idx, p in zip(loveda_indices, pred_loveda):
-                    all_preds[idx] = p
+                preds_loveda = self.head_loveda.predict(f_loveda, loveda_metas, self.test_cfg)
+                for idx, ds in zip(loveda_idx, _wrap(preds_loveda, [data_samples[i] for i in loveda_idx], [1]*len(loveda_idx))):
+                    final[idx] = ds
 
-            for i, ds in enumerate(data_samples):
-                if hasattr(ds, 'gt_sem_seg') and ds.gt_sem_seg is not None:
-                    all_preds[i].gt_sem_seg = ds.gt_sem_seg
-                all_preds[i].set_metainfo(dict(domain=domains[i]))
-            return all_preds
+            return final
+
         else:
             raise ValueError(f"Unknown eval_mode: {self.eval_mode}")
 
