@@ -4,7 +4,7 @@
             "Status": {
                 "split": true,
                 "weight": true,
-                "train": false
+                "train": true
             },
             "Epochs": {
                 "4": {
@@ -34,6 +34,10 @@
                 "28": {
                     "miou": 67.55,
                     "loss": 0.143
+                },
+                "32": {
+                    "miou": 69.75,
+                    "loss": 0.1543
                 }
             },
             "Models": {
@@ -42,13 +46,19 @@
                     "miou": 66.49,
                     "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_17_32.pth",
                     "time": "2026-08-23 18:08:29"
+                },
+                "32": {
+                    "loss": 0.1543,
+                    "miou": 69.75,
+                    "path": "/root/autodl-tmp/UavSemanticSegmentation/checkpoints/SF5/stage_A_17_32.pth",
+                    "time": "2026-08-25 17:37:28"
                 }
             }
         },
         "B": {
             "Status": {
-                "split": false,
-                "weight": false,
+                "split": true,
+                "weight": true,
                 "train": false
             },
             "Epochs": {},
