@@ -1,18 +1,11 @@
-#!/usr/bin/env python3
-"""
-Quad Head 分割训练入口（4 Independent Backbones）
-用法：
-    python quad_head_train.py --config quad_head_config.py --work-dir work_dirs/quad
-"""
-
 import os
 import json
 import argparse
-from collections import Counter
-
 import numpy as np
+
 from PIL import Image
 from tqdm import tqdm
+from collections import Counter
 
 import torch
 import torch.nn as nn
@@ -21,26 +14,21 @@ import torch.nn.functional as F
 import mmcv
 mmcv.__version__ = '2.0.0'
 
+from mmengine.hooks import Hook
 from mmengine.config import Config
 from mmengine.runner import Runner
 from mmengine.model import BaseModel
-from mmengine.hooks import Hook
-from mmengine.registry import MODELS, HOOKS
 from mmengine.evaluator import BaseMetric
+from mmengine.structures import PixelData
+from mmengine.registry import MODELS, HOOKS
 
-from mmseg.registry import DATASETS, METRICS
+from mmseg.structures import SegDataSample
 from mmseg.datasets import BaseSegDataset
+from mmseg.registry import DATASETS, METRICS
 from mmseg.utils import register_all_modules
 from mmseg.models.decode_heads import SegformerHead
 
-try:
-    from mmseg.structures import SegDataSample
-    from mmengine.structures import PixelData
-except ImportError:
-    from mmengine.structures import SegDataSample, PixelData
 
-
-# ========== 全局配置 ==========
 PALETTE = {
     "ignore": [0, 0, 0],
     "background": [128, 128, 128],
@@ -56,7 +44,6 @@ NUM_CLASSES = len(PALETTE)
 CLASS_NAMES = list(PALETTE.keys())
 
 
-# ========== 1. Dataset ==========
 @DATASETS.register_module()
 class UAVDatasetWithDomain(BaseSegDataset):
     METAINFO = dict(
@@ -100,13 +87,11 @@ class UAVDatasetWithDomain(BaseSegDataset):
         return self.pipeline(data_info)
 
 
-# ========== 2. Metric ==========
 @METRICS.register_module()
 class OracleIoUMetric(BaseMetric):
     default_prefix = 'oracle'
 
-    def __init__(self, ignore_index=0, num_classes=NUM_CLASSES, 
-                 class_names=None, collect_device='cpu', prefix=None):
+    def __init__(self, ignore_index=0, num_classes=NUM_CLASSES, class_names=None, collect_device='cpu', prefix=None):
         super().__init__(collect_device=collect_device, prefix=prefix)
         self.ignore_index = ignore_index
         self.num_classes = num_classes
@@ -164,18 +149,13 @@ class OracleIoUMetric(BaseMetric):
         valid_mask = np.arange(self.num_classes) != self.ignore_index
         valid_iou = iou[valid_mask]
 
-        # 收集每个类别的 IoU
         classwise = {}
         for c in range(self.num_classes):
             if c == self.ignore_index:
                 continue
             classwise[self.class_names[c]] = float(iou[c])
 
-        return dict(
-            mIoU=float(valid_iou.mean()),
-            aAcc=float((preds == gts).mean()),
-            classwise=classwise,
-        )
+        return dict( mIoU=float(valid_iou.mean()), aAcc=float((preds == gts).mean()), classwise=classwise)
 
     def compute_metrics(self, results):
         overall = self._compute_iou(results)
@@ -204,12 +184,12 @@ class OracleIoUMetric(BaseMetric):
             else:
                 metrics[f'loveda_{k}'] = v
 
-        # 打印类别明细表
         print('\n' + '='*70)
         print('  Class-wise IoU (%)')
         print('='*70)
         print(f'  {"Class":<15} {"Overall":>10} {"UVDD":>10} {"LoveDA":>10}')
         print('-'*70)
+
         for c in range(self.num_classes):
             if c == self.ignore_index:
                 continue
@@ -218,6 +198,7 @@ class OracleIoUMetric(BaseMetric):
             u = uvdd['classwise'].get(name, 0.0) * 100
             l = loveda['classwise'].get(name, 0.0) * 100
             print(f'  {name:<15} {o:>10.2f} {u:>10.2f} {l:>10.2f}')
+
         print('='*70)
         print(f'  {"mIoU":<15} {overall["mIoU"]*100:>10.2f} {uvdd["mIoU"]*100:>10.2f} {loveda["mIoU"]*100:>10.2f}')
         print(f'  {"aAcc":<15} {overall["aAcc"]*100:>10.2f} {uvdd["aAcc"]*100:>10.2f} {loveda["aAcc"]*100:>10.2f}')
@@ -226,7 +207,6 @@ class OracleIoUMetric(BaseMetric):
         return metrics
 
 
-# ========== 3. Loss ==========
 @MODELS.register_module()
 class SafeFocalLoss(nn.Module):
     def __init__(self, gamma=2.0, class_weight=None, loss_weight=1.0, ignore_index=0, **kwargs):
@@ -266,7 +246,6 @@ class SafeFocalLoss(nn.Module):
         return self.loss_weight * loss.mean()
 
 
-# ========== 4. Domain Head ==========
 @MODELS.register_module()
 class DomainClsHead(nn.Module):
     def __init__(self, in_channels=512, num_domains=2, dropout_ratio=0.1):
@@ -285,27 +264,25 @@ class DomainClsHead(nn.Module):
         return self.fc(x)
 
 
-# ========== 5. QuadModel ==========
 @MODELS.register_module()
 class QuadModel(BaseModel):
-    def __init__(self,
-                 backbone_direct, backbone_uvdd, backbone_loveda, backbone_domain,
-                 head_direct, head_uvdd, head_loveda, head_domain,
-                 data_preprocessor=None, init_cfg=None,
-                 train_cfg=None, test_cfg=None, eval_mode='direct',
-                 domain_loss_weight=0.1):
+    def __init__(
+        self, backbone_direct, backbone_uvdd, backbone_loveda, backbone_domain,
+        head_direct, head_uvdd, head_loveda, head_domain, data_preprocessor=None,
+        init_cfg=None, train_cfg=None, test_cfg=None, eval_mode='direct', domain_loss_weight=1.0
+    ):
         super().__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)
-        self.backbone_direct = MODELS.build(backbone_direct)
-        self.backbone_uvdd   = MODELS.build(backbone_uvdd)
-        self.backbone_loveda = MODELS.build(backbone_loveda)
-        self.backbone_domain = MODELS.build(backbone_domain)
-        self.head_direct = MODELS.build(head_direct)
-        self.head_uvdd   = MODELS.build(head_uvdd)
-        self.head_loveda = MODELS.build(head_loveda)
-        self.head_domain   = MODELS.build(head_domain)
-        self.train_cfg = train_cfg if train_cfg is not None else {}
-        self.test_cfg  = test_cfg if test_cfg is not None else {}
-        self.eval_mode = eval_mode
+        self.backbone_direct    = MODELS.build(backbone_direct)
+        self.backbone_uvdd      = MODELS.build(backbone_uvdd)
+        self.backbone_loveda    = MODELS.build(backbone_loveda)
+        self.backbone_domain    = MODELS.build(backbone_domain)
+        self.head_direct        = MODELS.build(head_direct)
+        self.head_uvdd          = MODELS.build(head_uvdd)
+        self.head_loveda        = MODELS.build(head_loveda)
+        self.head_domain        = MODELS.build(head_domain)
+        self.train_cfg          = train_cfg if train_cfg is not None else {}
+        self.test_cfg           = test_cfg if test_cfg is not None else {}
+        self.eval_mode          = eval_mode
         self.domain_loss_weight = domain_loss_weight
 
     def forward(self, inputs, data_samples=None, mode='tensor'):
@@ -360,21 +337,14 @@ class QuadModel(BaseModel):
         return losses
 
     def predict(self, inputs, data_samples):
-        batch_img_metas = [
-            ds['metainfo'] if isinstance(ds, dict) else ds.metainfo
-            for ds in data_samples
-        ]
-        domains = [
-            ds.get('domain', 0) if isinstance(ds, dict) else ds.metainfo.get('domain', 0)
-            for ds in data_samples
-        ]
+        batch_img_metas = [ds['metainfo'] if isinstance(ds, dict) else ds.metainfo for ds in data_samples]
+        domains = [ds.get('domain', 0) if isinstance(ds, dict) else ds.metainfo.get('domain', 0) for ds in data_samples]
 
         def _wrap(preds, src_samples, src_domains):
             results = []
             for i, pred in enumerate(preds):
                 item = {}
                 
-                # pred 可能是 Tensor / SegDataSample / dict
                 if isinstance(pred, dict):
                     item['pred_sem_seg'] = pred.get('pred_sem_seg', pred.get('sem_seg'))
                 elif isinstance(pred, torch.Tensor):
@@ -430,7 +400,6 @@ class QuadModel(BaseModel):
             raise ValueError(f"Unknown eval_mode: {self.eval_mode}")
 
 
-# ========== 6. Hook ==========
 @HOOKS.register_module()
 class MetricsRecorderHook(Hook):
     priority = 'VERY_LOW'
@@ -481,7 +450,11 @@ class MetricsRecorderHook(Hook):
         if metrics is None:
             metrics = runner.message_hub.get_info('metrics') or {}
 
-        miou = metrics.get('mIoU', 0.0) or metrics.get('oracle/overall_mIoU', 0.0)
+        raw_miou = metrics.get('mIoU', 0.0) or metrics.get('oracle/overall_mIoU', 0.0)
+        if isinstance(raw_miou, torch.Tensor):
+            raw_miou = raw_miou.item()
+        
+        miou_pct = float(raw_miou) * 100.0
         epoch = runner.epoch
         key = str(epoch)
 
@@ -495,20 +468,29 @@ class MetricsRecorderHook(Hook):
                 if isinstance(val, torch.Tensor):
                     val = val.item()
                 store_key = k.split('/')[-1].lower()
-                self.history["Epochs"][key][store_key] = round(float(val), 2)
+                self.history["Epochs"][key][store_key] = round(float(val) * 100.0, 2)
 
         self._save()
 
         ckpt_path = os.path.join(runner.work_dir, f'epoch_{epoch}.pth')
-        if miou < self.keep_line:
+        if miou_pct < self.keep_line:
             if os.path.exists(ckpt_path):
                 os.remove(ckpt_path)
-                runner.logger.info(f'[Checkpoint] mIoU={miou:.2f}% < {self.keep_line}%, deleted {ckpt_path}')
+                runner.logger.info(
+                    f'[Checkpoint] mIoU={miou_pct:.2f}% < {self.keep_line}%, '
+                    f'deleted {ckpt_path}'
+                )
         else:
-            runner.logger.info(f'[Checkpoint] mIoU={miou:.2f}% >= {self.keep_line}%, keeping {ckpt_path}')
+            runner.logger.info(
+                f'[Checkpoint] mIoU={miou_pct:.2f}% >= {self.keep_line}%, '
+                f'keeping {ckpt_path}'
+            )
 
-        if float(miou) >= self.stop_miou:
-            runner.logger.info(f'[EarlyStop] mIoU={miou:.4f}% >= {self.stop_miou:.4f}%, stopping training.')
+        if miou_pct >= self.stop_miou:
+            runner.logger.info(
+                f'[EarlyStop] mIoU={miou_pct:.4f}% >= {self.stop_miou:.4f}%, '
+                f'stopping training.'
+            )
             runner.train_loop._max_epochs = runner.epoch
 
     def _save(self):
@@ -516,16 +498,7 @@ class MetricsRecorderHook(Hook):
             json.dump(self.history, f, indent=4, ensure_ascii=False)
 
 
-# ========== 7. 工具函数（带缓存） ==========
-def _get_cache_path(json_path):
-    """根据 domain_labels.json 路径生成缓存文件路径。"""
-    base = os.path.splitext(json_path)[0]
-    return base + '_cache.json'
-
-
-def _load_cache(json_path):
-    """尝试加载缓存。"""
-    cache_path = _get_cache_path(json_path)
+def _load_cache(json_path, cache_path):
     if not os.path.exists(cache_path):
         return None
     try:
@@ -537,9 +510,7 @@ def _load_cache(json_path):
         return None
 
 
-def _save_cache(json_path, cache):
-    """保存缓存。"""
-    cache_path = _get_cache_path(json_path)
+def _save_cache(json_path, cache, cache_path):
     with open(cache_path, 'w', encoding='utf-8') as f:
         json.dump(cache, f, indent=4, ensure_ascii=False)
     print(f"[Cache] Saved to {cache_path}")
@@ -573,19 +544,9 @@ def _compute_domain_class_weight(samples, domain_name):
     return [round(float(x), 4) for x in weights], counts.tolist()
 
 
-def compute_all_class_weights(json_path, split='test', do_check=True, force_recompute=False):
-    """
-    计算/加载 class weights 和 mask check。
-
-    Args:
-        json_path: domain_labels.json 路径
-        split: 数据 split
-        do_check: 是否执行 mask 检查（首次建议 True，后续可 False）
-        force_recompute: 是否强制重新计算（忽略缓存）
-    """
-    # 尝试加载缓存
+def compute_all_class_weights(json_path, split='test', do_check=True, force_recompute=False, cache_path=None):
     if not force_recompute:
-        cache = _load_cache(json_path)
+        cache = _load_cache(json_path, cache_path)
         if cache is not None:
             cw = cache.get('class_weights', {})
             if 'direct' in cw and 'uvdd' in cw and 'loveda' in cw:
@@ -594,7 +555,6 @@ def compute_all_class_weights(json_path, split='test', do_check=True, force_reco
                     print(f"[Cache] Mask check previously passed")
                 return cw
 
-    # 没有缓存或强制重算：读取 JSON
     with open(json_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
 
@@ -605,19 +565,16 @@ def compute_all_class_weights(json_path, split='test', do_check=True, force_reco
     print(f"\n=== Class Weight Computation (split='{split}') ===")
     print(f"Total: {len(samples)} | UVDD: {len(uvdd_samples)} | LoveDA: {len(loveda_samples)}")
 
-    # Mask check（可选）
     check_passed = False
     if do_check:
         check_passed = _check_mask_dataset_core(samples)
 
-    # 计算权重
     direct_weight, direct_counts = _compute_domain_class_weight(samples, "DIRECT(ALL)")
     uvdd_weight, uvdd_counts = _compute_domain_class_weight(uvdd_samples, "UVDD")
     loveda_weight, loveda_counts = _compute_domain_class_weight(loveda_samples, "LoveDA")
 
     weights = dict(direct=direct_weight, uvdd=uvdd_weight, loveda=loveda_weight)
 
-    # 保存缓存
     cache = {
         "json_path": json_path,
         "split": split,
@@ -629,12 +586,11 @@ def compute_all_class_weights(json_path, split='test', do_check=True, force_reco
             "loveda": {"total": len(loveda_samples), "class_counts": loveda_counts},
         }
     }
-    _save_cache(json_path, cache)
+    _save_cache(json_path, cache, cache_path)
     return weights
 
 
 def _check_mask_dataset_core(samples):
-    """核心 mask 检查逻辑，返回是否通过。"""
     id_counter = Counter()
     modes = Counter()
 
@@ -667,41 +623,33 @@ def _check_mask_dataset_core(samples):
     return True
 
 
-# ========== 8. 主函数 ==========
 def main():
     parser = argparse.ArgumentParser(description='Quad Head (4 Independent Backbones) Training')
     parser.add_argument('--config', type=str, default='QuadHead/quad_head_config.py')
     parser.add_argument('--work-dir', type=str, default='QuadHead/work_dirs/quad_head')
-    parser.add_argument('--load-from', type=str, default=None, help='加载预训练/断点权重')
+    parser.add_argument('--cache-path', type=str, default='QuadHead/domain_cache.json')
+    parser.add_argument('--eval-mode', type=str, default=None, choices=['direct', 'oracle'])
+    parser.add_argument('--load-from', type=str, default=None)
     parser.add_argument('--max-epochs', type=int, default=None)
+    parser.add_argument('--force-recompute', action='store_true')
+    parser.add_argument('--check-mask', action='store_true')
+    parser.add_argument('--eval-only', action='store_true')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--amp', action='store_true')
-    parser.add_argument('--eval-mode', type=str, default=None,
-                        choices=['direct', 'oracle'],
-                        help='验证/测试时使用的 head 模式')
-    parser.add_argument('--eval-only', action='store_true',
-                        help='只跑验证/测试，不训练（需配合 --load-from）')
-    parser.add_argument('--check-mask', action='store_true',
-                        help='强制执行 mask dataset 检查（默认跳过，依赖缓存）')
-    parser.add_argument('--force-recompute', action='store_true',
-                        help='强制重新计算 class weights（忽略缓存）')
     args = parser.parse_args()
 
     register_all_modules()
 
     cfg = Config.fromfile(args.config)
     cfg.work_dir = args.work_dir
+    cfg.cache_path = args.cache_path
 
-    # 从 JSON 自动计算/加载 class weights
     json_path = cfg.train_dataloader.dataset.json_path
     weights = compute_all_class_weights(
-        json_path,
-        split='test',
-        do_check=args.check_mask,       # 默认 False，只有 --check-mask 才执行
-        force_recompute=args.force_recompute,
+        json_path, split='test', do_check=args.check_mask, 
+        force_recompute=args.force_recompute, cache_path=cfg.cache_path
     )
 
-    # 分别填入 3 个分割 head 的 CrossEntropyLoss
     if cfg.model.head_direct.loss_decode[0].get('class_weight') is None:
         cfg.model.head_direct.loss_decode[0].class_weight = weights['direct']
     if cfg.model.head_uvdd.loss_decode[0].get('class_weight') is None:

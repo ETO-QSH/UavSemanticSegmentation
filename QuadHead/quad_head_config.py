@@ -1,16 +1,10 @@
-# Quad Head Segmentation - 4 Independent Backbones
-# direct / uvdd / loveda / domain，每样本同时激活3个，参数完全隔离
-
-# ========== 路径 ==========
 json_path = 'QuadHead/domain_labels.json'
 
-# ========== 基础设置 ==========
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
-# ========== Pipeline ==========
 _meta_keys = (
     'img_path', 'seg_map_path', 'domain', 'domain_name',
     'ori_shape', 'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
@@ -30,7 +24,6 @@ val_pipeline = [
     dict(type='PackSegInputs', meta_keys=_meta_keys),
 ]
 
-# ========== DataLoader ==========
 train_dataloader = dict(
     batch_size=4,
     num_workers=8,
@@ -63,7 +56,6 @@ val_dataloader = dict(
 
 test_dataloader = val_dataloader
 
-# ========== Evaluator ==========
 val_evaluator = dict(
     type='OracleIoUMetric',
     ignore_index=ignore_index,
@@ -71,7 +63,6 @@ val_evaluator = dict(
 )
 test_evaluator = val_evaluator
 
-# ========== Segmentation Head 配置（3个结构相同） ==========
 _seg_head_cfg = dict(
     type='SegformerHead',
     in_channels=[64, 128, 320, 512],
@@ -109,7 +100,6 @@ _seg_head_cfg = dict(
     ],
 )
 
-# ========== Backbone 配置（4个独立实例，同一份预训练权重初始化） ==========
 _backbone_cfg = dict(
     init_cfg=dict(
         type='Pretrained',
@@ -132,7 +122,6 @@ _backbone_cfg = dict(
     with_cp=True
 )
 
-# ========== Model：4 Independent Backbones + 4 Heads ==========
 model = dict(
     type='QuadModel',
     eval_mode='direct',
@@ -163,7 +152,6 @@ model = dict(
     test_cfg=dict(mode='whole'),
 )
 
-# ========== Optimizer ==========
 optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(type='AdamW', lr=1e-4, betas=(0.9, 0.999), weight_decay=0.01),
@@ -177,18 +165,15 @@ optim_wrapper = dict(
     clip_grad=dict(max_norm=1.0)
 )
 
-# ========== Scheduler ==========
 param_scheduler = [
     dict(type='LinearLR', start_factor=1/9, by_epoch=True, begin=0, end=3),
     dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=3, end=16),
 ]
 
-# ========== Training Loop ==========
 train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=16, val_interval=1)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
-# ========== Hooks ==========
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
     logger=dict(type='LoggerHook', interval=100),
@@ -206,10 +191,9 @@ default_hooks = dict(
 )
 
 custom_hooks = [
-    dict(type='MetricsRecorderHook', json_path='metrics.json', keep_line=75.0, stop_miou=90.0)
+    dict(type='MetricsRecorderHook', json_path='../metrics.json', keep_line=66.7, stop_miou=90.0)
 ]
 
-# ========== Runtime ==========
 default_scope = 'mmseg'
 env_cfg = dict(
     cudnn_benchmark=True,
