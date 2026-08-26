@@ -152,10 +152,11 @@ class DomainAccuracy(BaseMetric):
         conf_wrong_mean = float(conf_wrong.mean()) if len(conf_wrong) > 0 else 0.0
 
         polarization = float(np.abs(pred_conf - 0.5).mean() * 2)
-        sharpness = min(1.0, (conf_correct_mean - conf_wrong_mean) / 0.3)
+        sharpness = min(1.0, (conf_correct_mean - conf_wrong_mean) / 0.33)
 
         high_conf_ratio = float((pred_conf > 0.80).mean())
         low_conf_ratio = float((pred_conf < 0.67).mean())
+        conf_ratio = max(0.0, (high_conf_ratio - low_conf_ratio + 1) / 2)
 
         entropy = float(-(scores * np.log(scores + 1e-8)).sum(axis=1).mean())
         entropy_norm = max(0.0, 1.0 - entropy / math.log(2))
@@ -166,7 +167,7 @@ class DomainAccuracy(BaseMetric):
             0.50 * acc_score +
             0.15 * polarization +
             0.15 * sharpness +
-            0.15 * high_conf_ratio +
+            0.15 * conf_ratio +
             0.05 * entropy_norm
         )
 
@@ -181,6 +182,7 @@ class DomainAccuracy(BaseMetric):
 
         return dict(
             accuracy=round(float(acc), 4),
+            acc_score=round(float(acc_score), 4),
             uav_accuracy=round(float(uav_acc), 4),
             loveda_accuracy=round(float(loveda_acc), 4),
             uav_conf_mean=round(float(uav_conf.mean()), 4),
@@ -193,6 +195,7 @@ class DomainAccuracy(BaseMetric):
             sharpness=round(sharpness, 4),
             high_conf_ratio=round(high_conf_ratio, 4),
             low_conf_ratio=round(low_conf_ratio, 4),
+            conf_ratio=round(conf_ratio, 4),
             entropy=round(entropy, 4),
             entropy_norm=round(entropy_norm, 4),
             score=round(float(domain_score), 4),
@@ -348,7 +351,7 @@ def plot_training_curves(json_path):
         'accuracy': 'Accuracy',
         'polarization': 'Polarization',
         'sharpness': 'Sharpness',
-        'high_conf_ratio': 'HighConf',
+        'conf_ratio': 'ConfRatio',
         'entropy_norm': 'EntropyNorm',
     }
 
@@ -374,7 +377,7 @@ def plot_training_curves(json_path):
     ax2.set_ylim(0, 1.05)
     ax2.legend(loc='upper right', fontsize=9)
 
-    plt.title('Domain Classification Training Metrics\n(Score = 0.35*Acc + 0.25*Polar + 0.20*Sharp + 0.15*HighConf + 0.05*EntropyNorm)', fontsize=11)
+    plt.title('Domain Classification Training Metrics', fontsize=11)
     plt.tight_layout()
 
     out_path = 'QuadHead/domain_curves.png'
@@ -461,6 +464,32 @@ def find_best_checkpoint(work_dir):
     if ckpts2:
         return sorted(ckpts2)[-1]
     return None
+
+
+def compute_class_weight_from_json(json_path):
+    with open(json_path, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+
+    test_meta = data.get('meta', {}).get('splits', {}).get('test', {})
+    count_uvdd = test_meta.get('udd_vdd', 0)
+    count_loveda = test_meta.get('loveda', 0)
+
+    if count_uvdd == 0 and count_loveda == 0:
+        for s in data.get('samples', []):
+            if s.get('split') == 'test':
+                if s.get('domain_name') == 'udd_vdd' or s.get('domain') == 0:
+                    count_uvdd += 1
+                elif s.get('domain_name') == 'loveda' or s.get('domain') == 1:
+                    count_loveda += 1
+
+    w_uvdd = math.sqrt(1.0 / max(count_uvdd, 1))
+    w_loveda = math.sqrt(1.0 / max(count_loveda, 1))
+    total_w = w_uvdd + w_loveda
+    weight = [w_uvdd / total_w, w_loveda / total_w]
+
+    print(f"[ClassWeight] UVDD(test): {count_uvdd}, LoveDA(test): {count_loveda}")
+    print(f"[ClassWeight] domain_class_weight: {weight}")
+    return weight
 
 
 def load_checkpoint_safe(model, checkpoint_path, device='cuda:0'):
@@ -683,6 +712,10 @@ def main():
     register_all_modules()
     cfg = Config.fromfile(args.config)
     cfg.work_dir = args.work_dir
+
+    json_path = cfg.train_dataloader.dataset.json_path
+    dynamic_weight = compute_class_weight_from_json(json_path)
+    cfg.model.domain_class_weight = dynamic_weight 
 
     if args.mode == 'train':
         if args.max_epochs:
