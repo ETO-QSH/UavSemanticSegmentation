@@ -1,23 +1,25 @@
-# Domain Classification Config - ResNet18 Pretrained, 1024x1024, 50 epochs
-# Target: 99.5%+ accuracy on UVDD vs LoveDA domain classification
+import json
+import math
 
-# ========== 路径 ==========
+
 json_path = 'QuadHead/domain_labels.json'
 
-# ========== 基础设置 ==========
+with open(json_path, 'r', encoding='utf-8') as f:
+    count_json_data = json.load(f)
+
 crop_size = (1024, 1024)
 num_domains = 2
 
-# 类别权重：sqrt反比（更温和，避免压制UVDD梯度）
-# UVDD 4474, LoveDA 2522, total 6996
-import math
-w_uvdd = math.sqrt(1.0 / 4474)
-w_loveda = math.sqrt(1.0 / 2522)
+count_test_meta = count_json_data.get('meta', {}).get('splits', {}).get('test', {})
+count_uvdd = count_test_meta.get('udd_vdd', 0)
+count_loveda = count_test_meta.get('loveda', 0)
+
+w_uvdd = math.sqrt(1.0 / count_uvdd)
+w_loveda = math.sqrt(1.0 / count_loveda)
+
 total_w = w_uvdd + w_loveda
 domain_class_weight = [w_uvdd / total_w, w_loveda / total_w]
-# 结果约 [0.428, 0.572]
 
-# ========== 强数据增强（接近完美需要更强的泛化） ==========
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
@@ -25,13 +27,7 @@ train_pipeline = [
     dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=1.0),
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
-    dict(
-        type='PhotoMetricDistortion',
-        brightness_delta=32,
-        contrast_range=(0.3, 1.7),
-        saturation_range=(0.3, 1.7),
-        hue_delta=18,
-    ),
+    dict(type='PhotoMetricDistortion', brightness_delta=32, contrast_range=(0.3, 1.7), saturation_range=(0.3, 1.7), hue_delta=18),
     dict(type='PackSegInputs')
 ]
 
@@ -42,44 +38,27 @@ val_pipeline = [
     dict(type='PackSegInputs')
 ]
 
-# ========== DataLoader ==========
 train_dataloader = dict(
-    batch_size=4,
-    num_workers=8,
-    persistent_workers=True,
+    batch_size=4, num_workers=8, persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=True),
-    dataset=dict(
-        type='DomainDataset',
-        json_path=json_path,
-        split='test',  # 6996张训练
-        pipeline=train_pipeline,
-    )
+    dataset=dict(type='DomainDataset', json_path=json_path, split='test', pipeline=train_pipeline)
 )
 
 val_dataloader = dict(
-    batch_size=4,
-    num_workers=8,
-    persistent_workers=True,
+    batch_size=4, num_workers=8, persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=False),
-    dataset=dict(
-        type='DomainDataset',
-        json_path=json_path,
-        split='val',
-        pipeline=val_pipeline,
-    )
+    dataset=dict(type='DomainDataset', json_path=json_path, split='val', pipeline=val_pipeline)
 )
 
 test_dataloader = val_dataloader
 
-# ========== Evaluator ==========
 val_evaluator = dict(type='DomainAccuracy')
 test_evaluator = val_evaluator
 
-# ========== Model ==========
 model = dict(
     type='LightweightDomainModel',
     domain_class_weight=domain_class_weight,
-    label_smoothing=0.1,  # Label Smoothing
+    label_smoothing=0.1,
     data_preprocessor=dict(
         type='SegDataPreProcessor',
         mean=[123.675, 116.28, 103.53],
@@ -98,35 +77,31 @@ model = dict(
         type='DomainClsHead',
         in_channels=512,
         num_domains=2,
-        dropout_ratio=0.5,  # 更强的正则化
+        dropout_ratio=0.5,
     ),
 )
 
-# ========== Optimizer（分层学习率） ==========
 optim_wrapper = dict(
     type='OptimWrapper',
     optimizer=dict(type='AdamW', lr=1e-3, betas=(0.9, 0.999), weight_decay=0.05),
     paramwise_cfg=dict(
         custom_keys={
-            'backbone': dict(lr_mult=0.1),  # backbone 用 1e-4
-            'decode_head': dict(lr_mult=1.0),  # head 用 1e-3
+            'backbone': dict(lr_mult=0.1),
+            'decode_head': dict(lr_mult=1.0),
         }
     ),
     clip_grad=dict(max_norm=1.0)
 )
 
-# ========== Scheduler ==========
 param_scheduler = [
     dict(type='LinearLR', start_factor=0.1, by_epoch=True, begin=0, end=5),
     dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=3, end=32),
 ]
 
-# ========== Training Loop ==========
 train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=32, val_interval=1)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
-# ========== Hooks ==========
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
     logger=dict(type='LoggerHook', interval=250),
@@ -134,7 +109,7 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=10,
+        max_keep_ckpts=8,
         save_best='domain/score',
         save_last=True,
         rule='greater',
@@ -155,15 +130,15 @@ custom_hooks = [
     ),
 ]
 
-# ========== Runtime ==========
 default_scope = 'mmseg'
+vis_backends = [dict(type='LocalVisBackend')]
+
 env_cfg = dict(
     cudnn_benchmark=True,
     mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0),
     dist_cfg=dict(backend='nccl'),
 )
 
-vis_backends = [dict(type='LocalVisBackend')]
 visualizer = dict(
     type='SegLocalVisualizer',
     vis_backends=vis_backends,

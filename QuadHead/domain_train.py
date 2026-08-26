@@ -1,21 +1,14 @@
-#!/usr/bin/env python3
-"""
-Domain Classification - ResNet18 Pretrained, 1024x1024, 50 epochs
-Target: 99.5%+ accuracy
-
-用法：
-    python domain_classifier_train.py --mode train --work-dir work_dirs/domain_resnet18
-    python domain_classifier_train.py --mode full --work-dir work_dirs/domain_resnet18 --out domain_results.json
-"""
-
 import os
-import json
-import argparse
 import copy
 import glob
+import json
 import math
+import argparse
+import matplotlib
 
 import numpy as np
+import matplotlib.pyplot as plt
+
 from PIL import Image
 from tqdm import tqdm
 
@@ -26,29 +19,25 @@ import torch.nn.functional as F
 import mmcv
 mmcv.__version__ = '2.0.0'
 
+from mmengine.hooks import Hook
 from mmengine.config import Config
 from mmengine.runner import Runner
 from mmengine.model import BaseModel
-from mmengine.registry import MODELS, DATASETS, METRICS, HOOKS
 from mmengine.evaluator import BaseMetric
-from mmengine.hooks import Hook
+from mmengine.registry import MODELS, DATASETS, METRICS, HOOKS
 
 from mmseg.datasets import BaseSegDataset
 from mmseg.utils import register_all_modules
 
 
-# ========== 1. Dataset ==========
 @DATASETS.register_module()
 class DomainDataset(BaseSegDataset):
-    METAINFO = dict(
-        classes=('UAV', 'LoveDA'),
-        palette=[[128, 64, 128], [244, 35, 232]],
-    )
+    METAINFO = dict(classes=('UAV', 'LoveDA'), palette=[[128, 64, 128], [244, 35, 232]])
 
     def __init__(self, json_path=None, split='train', **kwargs):
+        self.domain_map = {'udd_vdd': 0, 'loveda': 1}
         self.json_path = json_path
         self.split = split
-        self.domain_map = {'udd_vdd': 0, 'loveda': 1}
 
         if json_path is not None:
             with open(json_path, 'r', encoding='utf-8') as f:
@@ -89,8 +78,7 @@ class DomainDataset(BaseSegDataset):
     def _load_from_dirs(self):
         data_list = []
         img_root = os.path.join(self.data_root, self.data_prefix['img_path'])
-        subdirs = sorted([d for d in os.listdir(img_root)
-                          if os.path.isdir(os.path.join(img_root, d))])
+        subdirs = sorted([d for d in os.listdir(img_root) if os.path.isdir(os.path.join(img_root, d))])
         for subdir in subdirs:
             domain_label = self.domain_map.get(subdir, len(self.domain_map))
             sub_path = os.path.join(img_root, subdir)
@@ -120,7 +108,6 @@ class DomainDataset(BaseSegDataset):
         return results
 
 
-# ========== 2. Metric（含综合指标 domain_score） ==========
 @METRICS.register_module()
 class DomainAccuracy(BaseMetric):
     default_prefix = 'domain'
@@ -156,7 +143,6 @@ class DomainAccuracy(BaseMetric):
         uav_conf = scores[uav_mask, 0] if uav_mask.any() else np.array([0.0])
         loveda_conf = scores[loveda_mask, 1] if loveda_mask.any() else np.array([0.0])
 
-        # 预测类别的置信度
         pred_conf = scores[np.arange(len(scores)), preds]
 
         conf_correct = pred_conf[correct_mask] if correct_mask.any() else np.array([0.0])
@@ -165,39 +151,29 @@ class DomainAccuracy(BaseMetric):
         conf_wrong = pred_conf[wrong_mask] if wrong_mask.any() else np.array([0.0])
         conf_wrong_mean = float(conf_wrong.mean()) if len(conf_wrong) > 0 else 0.0
 
-        # 两极化指数
         polarization = float(np.abs(pred_conf - 0.5).mean() * 2)
+        sharpness = min(1.0, (conf_correct_mean - conf_wrong_mean) / 0.3)
 
-        # 锐度
-        sharpness = conf_correct_mean - conf_wrong_mean
+        high_conf_ratio = float((pred_conf > 0.80).mean())
+        low_conf_ratio = float((pred_conf < 0.67).mean())
 
-        # 高置信比例
-        high_conf_ratio = float((pred_conf > 0.99).mean())
+        entropy = float(-(scores * np.log(scores + 1e-8)).sum(axis=1).mean())
+        entropy_norm = max(0.0, 1.0 - entropy / math.log(2))
 
-        # 低置信比例
-        low_conf_ratio = float((pred_conf < 0.6).mean())
+        acc_score = max(0.0, ((acc - 0.99) / 0.01) ** 1)
 
-        # 熵（越低越好）
-        eps = 1e-8
-        entropy = float(-(scores * np.log(scores + eps)).sum(axis=1).mean())
-        max_entropy = math.log(2)  # 二分类最大熵
-        entropy_norm = max(0.0, 1.0 - entropy / max_entropy)  # 反转并归一化到[0,1]
-
-        # ========== 综合指标 domain_score ==========
-        # 固定权重：accuracy(35%) + polarization(25%) + sharpness(20%) + high_conf(15%) + entropy_norm(5%)
         domain_score = (
-            0.35 * acc +
-            0.25 * polarization +
-            0.20 * sharpness +
+            0.50 * acc_score +
+            0.15 * polarization +
+            0.15 * sharpness +
             0.15 * high_conf_ratio +
             0.05 * entropy_norm
         )
 
-        # 打印分布
-        bins = [0.0, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99, 1.0]
+        bins = [0.00, 0.50, 0.75, 0.90, 0.95, 0.99, 1.0]
         hist, _ = np.histogram(pred_conf, bins=bins)
-        hist_str = " | ".join([f"{bins[i]:.2f}-{bins[i+1]:.2f}: {hist[i]:4d}" for i in range(len(hist))])
-        print(f"\n[Confidence Distribution] {hist_str}")
+        distribution = " | ".join([f"{bins[i]:.2f}-{bins[i+1]:.2f}: {hist[i]:4d}" for i in range(len(hist))])
+        print(f"\n[Confidence Distribution] {distribution}")
         print(f"[Polarization] {polarization:.4f} | [Sharpness] {sharpness:.4f} | [Score] {domain_score:.4f}")
 
         uav_to_loveda = int(((preds == 1) & uav_mask).sum())
@@ -219,14 +195,13 @@ class DomainAccuracy(BaseMetric):
             low_conf_ratio=round(low_conf_ratio, 4),
             entropy=round(entropy, 4),
             entropy_norm=round(entropy_norm, 4),
-            score=round(float(domain_score), 4),  # 综合指标，用于选best
+            score=round(float(domain_score), 4),
             uav_to_loveda_error=uav_to_loveda,
             loveda_to_uav_error=loveda_to_uav,
             total_samples=len(results),
         )
 
 
-# ========== 3. ResNet18 Backbone ==========
 @MODELS.register_module()
 class ResNet18Backbone(nn.Module):
     def __init__(self, pretrained=True, out_channels=512):
@@ -264,7 +239,6 @@ class ResNet18Backbone(nn.Module):
         return [x]
 
 
-# ========== 4. Domain Head ==========
 @MODELS.register_module()
 class DomainClsHead(nn.Module):
     def __init__(self, in_channels=512, num_domains=2, dropout_ratio=0.5):
@@ -281,7 +255,6 @@ class DomainClsHead(nn.Module):
         return self.fc(x)
 
 
-# ========== 5. Model ==========
 @MODELS.register_module()
 class LightweightDomainModel(BaseModel):
     def __init__(self, backbone, decode_head, data_preprocessor=None, init_cfg=None,
@@ -292,8 +265,7 @@ class LightweightDomainModel(BaseModel):
         self.label_smoothing = label_smoothing
 
         if domain_class_weight is not None:
-            self.register_buffer('domain_class_weight',
-                                 torch.tensor(domain_class_weight, dtype=torch.float32))
+            self.register_buffer('domain_class_weight', torch.tensor(domain_class_weight, dtype=torch.float32))
         else:
             self.domain_class_weight = None
 
@@ -314,10 +286,7 @@ class LightweightDomainModel(BaseModel):
 
     def loss(self, inputs, data_samples):
         logits = self._forward(inputs)
-        targets = torch.tensor(
-            [ds.get('gt_domain', 0) for ds in data_samples],
-            dtype=torch.long, device=logits.device
-        )
+        targets = torch.tensor([ds.get('gt_domain', 0) for ds in data_samples], dtype=torch.long, device=logits.device)
         weight = self.domain_class_weight.to(logits.device) if self.domain_class_weight is not None else None
         loss = F.cross_entropy(logits, targets, weight=weight, label_smoothing=self.label_smoothing)
         return dict(loss=loss)
@@ -336,10 +305,8 @@ class LightweightDomainModel(BaseModel):
         return data_samples
 
 
-# ========== 6. Metrics Logger Hook ==========
 @HOOKS.register_module()
 class DomainMetricsLogger(Hook):
-    """每轮验证后将指标写入 domain_metrics.json"""
     priority = 'VERY_LOW'
 
     def __init__(self, json_path):
@@ -366,13 +333,7 @@ class DomainMetricsLogger(Hook):
         plot_training_curves(self.json_path)
 
 
-# ========== 7. 绘图函数 ==========
 def plot_training_curves(json_path):
-    """读取 domain_metrics.json 绘制训练曲线"""
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-
     with open(json_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
 
@@ -383,23 +344,20 @@ def plot_training_curves(json_path):
 
     epochs = sorted([int(k) for k in epochs_data.keys()])
 
-    # 提取关键指标
     metrics_to_plot = {
         'accuracy': 'Accuracy',
         'polarization': 'Polarization',
         'sharpness': 'Sharpness',
-        'high_conf_ratio': 'HighConf(>0.99)',
+        'high_conf_ratio': 'HighConf',
         'entropy_norm': 'EntropyNorm',
     }
 
     fig, ax1 = plt.subplots(figsize=(14, 7))
 
-    # 左轴：折线图（子指标）
     colors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6']
     for i, (key, label) in enumerate(metrics_to_plot.items()):
         values = [epochs_data[str(e)].get(key, 0) for e in epochs]
-        ax1.plot(epochs, values, marker='o', markersize=4, linewidth=1.5,
-                 label=label, color=colors[i % len(colors)])
+        ax1.plot(epochs, values, marker='o', markersize=4, linewidth=1.5, label=label, color=colors[i % len(colors)])
 
     ax1.set_xlabel('Epoch', fontsize=12)
     ax1.set_ylabel('Sub-metrics', fontsize=12, color='#333')
@@ -408,7 +366,6 @@ def plot_training_curves(json_path):
     ax1.grid(True, alpha=0.3)
     ax1.legend(loc='upper left', fontsize=9)
 
-    # 右轴：半透明柱状图（domain_score 综合指标）
     ax2 = ax1.twinx()
     scores = [epochs_data[str(e)].get('score', 0) for e in epochs]
     bars = ax2.bar(epochs, scores, alpha=0.25, color='#1abc9c', width=0.6, label='Domain Score')
@@ -417,29 +374,22 @@ def plot_training_curves(json_path):
     ax2.set_ylim(0, 1.05)
     ax2.legend(loc='upper right', fontsize=9)
 
-    plt.title('Domain Classification Training Metrics\n(Score = 0.35*Acc + 0.25*Polar + 0.20*Sharp + 0.15*HighConf + 0.05*EntropyNorm)',
-              fontsize=11)
+    plt.title('Domain Classification Training Metrics\n(Score = 0.35*Acc + 0.25*Polar + 0.20*Sharp + 0.15*HighConf + 0.05*EntropyNorm)', fontsize=11)
     plt.tight_layout()
 
-    out_path = 'QuadHead/domain_training_curves.png'
+    out_path = 'QuadHead/domain_curves.png'
     plt.savefig(out_path, dpi=200, bbox_inches='tight')
     plt.close()
     print(f"[Plot] Training curves saved to {out_path}")
 
 
 def plot_confidence_distribution(results, out_path, title='Confidence Distribution'):
-    """绘制置信度分布图（full推理用）"""
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-
     pred_conf = np.array([r['confidence'] for r in results])
     gts = np.array([r['gt_domain'] for r in results])
     correct = np.array([r['correct'] for r in results])
 
     fig, axes = plt.subplots(2, 2, figsize=(14, 10))
 
-    # 1. 总体分布（直方图）
     ax = axes[0, 0]
     ax.hist(pred_conf, bins=50, range=(0, 1), color='steelblue', edgecolor='white', alpha=0.8)
     ax.axvline(x=0.5, color='red', linestyle='--', linewidth=1, label='Decision boundary')
@@ -449,23 +399,24 @@ def plot_confidence_distribution(results, out_path, title='Confidence Distributi
     ax.legend()
     ax.grid(True, alpha=0.3)
 
-    # 2. 正确 vs 错误 的置信度分布
     ax = axes[0, 1]
     conf_correct = pred_conf[correct]
     conf_wrong = pred_conf[~correct]
     ax.hist(conf_correct, bins=40, range=(0, 1), color='green', alpha=0.6, label=f'Correct ({len(conf_correct)})')
+
     if len(conf_wrong) > 0:
         ax.hist(conf_wrong, bins=40, range=(0, 1), color='red', alpha=0.6, label=f'Wrong ({len(conf_wrong)})')
+
     ax.set_xlabel('Predicted Confidence')
     ax.set_ylabel('Count')
     ax.set_title('Correct vs Wrong Confidence')
     ax.legend()
     ax.grid(True, alpha=0.3)
 
-    # 3. UVDD vs LoveDA 的置信度分布
     ax = axes[1, 0]
     uav_conf = pred_conf[gts == 0]
     loveda_conf = pred_conf[gts == 1]
+
     ax.hist(uav_conf, bins=40, range=(0, 1), color='orange', alpha=0.6, label=f'UVDD ({len(uav_conf)})')
     ax.hist(loveda_conf, bins=40, range=(0, 1), color='purple', alpha=0.6, label=f'LoveDA ({len(loveda_conf)})')
     ax.set_xlabel('Predicted Confidence')
@@ -474,7 +425,6 @@ def plot_confidence_distribution(results, out_path, title='Confidence Distributi
     ax.legend()
     ax.grid(True, alpha=0.3)
 
-    # 4. 箱线图
     ax = axes[1, 1]
     data_for_box = [
         pred_conf[correct] if len(pred_conf[correct]) > 0 else [0],
@@ -482,11 +432,14 @@ def plot_confidence_distribution(results, out_path, title='Confidence Distributi
         pred_conf[gts == 0],
         pred_conf[gts == 1],
     ]
+
     labels = ['Correct', 'Wrong', 'UVDD', 'LoveDA']
     bp = ax.boxplot(data_for_box, labels=labels, patch_artist=True)
     colors_box = ['lightgreen', 'lightcoral', 'lightyellow', 'lightblue']
+
     for patch, color in zip(bp['boxes'], colors_box):
         patch.set_facecolor(color)
+
     ax.set_ylabel('Predicted Confidence')
     ax.set_title('Confidence Boxplot')
     ax.grid(True, alpha=0.3)
@@ -498,7 +451,6 @@ def plot_confidence_distribution(results, out_path, title='Confidence Distributi
     print(f"[Plot] Confidence distribution saved to {out_path}")
 
 
-# ========== 8. Checkpoint 加载 ==========
 def find_best_checkpoint(work_dir):
     pattern = os.path.join(work_dir, 'best_domain_score_epoch_*.pth')
     ckpts = glob.glob(pattern)
@@ -550,7 +502,6 @@ def load_checkpoint_safe(model, checkpoint_path, device='cuda:0'):
     return model
 
 
-# ========== 9. Full 推理 ==========
 def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
     print(f"\n{'='*60}")
     print("  Full Inference Mode")
@@ -635,6 +586,43 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
     loveda_acc = loveda_correct / loveda_total if loveda_total > 0 else 0
     errors = [r for r in results if not r['correct']]
 
+    pred_conf_arr = np.array([r['confidence'] for r in results])
+    gts_arr = np.array([r['gt_domain'] for r in results])
+    correct_arr = np.array([r['correct'] for r in results])
+
+    bins = np.linspace(0, 1, 51).tolist()
+    hist_all, _ = np.histogram(pred_conf_arr, bins=bins)
+    hist_correct, _ = np.histogram(pred_conf_arr[correct_arr], bins=bins)
+    hist_wrong, _ = np.histogram(pred_conf_arr[~correct_arr], bins=bins) if (~correct_arr).any() else (np.zeros(50), bins)
+    hist_uav, _ = np.histogram(pred_conf_arr[gts_arr == 0], bins=bins)
+    hist_loveda, _ = np.histogram(pred_conf_arr[gts_arr == 1], bins=bins)
+
+    def _boxplot_data(arr):
+        if len(arr) == 0:
+            return {"min": 0.0, "q1": 0.0, "median": 0.0, "q3": 0.0, "max": 0.0}
+        return {
+            "min": round(float(np.min(arr)), 4),
+            "q1": round(float(np.percentile(arr, 25)), 4),
+            "median": round(float(np.median(arr)), 4),
+            "q3": round(float(np.percentile(arr, 75)), 4),
+            "max": round(float(np.max(arr)), 4),
+        }
+
+    plot_data = {
+        "bins": [round(b, 4) for b in bins],
+        "hist_all": hist_all.tolist(),
+        "hist_correct": hist_correct.tolist(),
+        "hist_wrong": hist_wrong.tolist(),
+        "hist_uav": hist_uav.tolist(),
+        "hist_loveda": hist_loveda.tolist(),
+        "boxplot": {
+            "correct": _boxplot_data(pred_conf_arr[correct_arr]),
+            "wrong": _boxplot_data(pred_conf_arr[~correct_arr]),
+            "uav": _boxplot_data(pred_conf_arr[gts_arr == 0]),
+            "loveda": _boxplot_data(pred_conf_arr[gts_arr == 1]),
+        }
+    }
+
     output = {
         'meta': {
             'checkpoint': checkpoint_path,
@@ -648,12 +636,13 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
             'loveda_accuracy': round(loveda_acc, 6),
             'error_count': len(errors),
         },
+        'plot_data': plot_data,
         'errors': errors,
         'results': results,
     }
 
     with open(out_path, 'w', encoding='utf-8') as f:
-        json.dump(output, f, indent=2, ensure_ascii=False)
+        json.dump(output, f, indent=4, ensure_ascii=False)
 
     print(f"\n{'='*60}")
     print("  Full Inference Results")
@@ -674,12 +663,11 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
             print(f"  ... and {len(errors)-30} more")
 
     plot_confidence_distribution(
-        results, 'QuadHead/domain_confidence_distribution.png', 
+        results, 'QuadHead/domain_confidence.png', 
         title=f'Full Inference Confidence Distribution\nAcc={acc:.4f} | UVDD={uav_acc:.4f} | LoveDA={loveda_acc:.4f}'
     )
 
 
-# ========== 10. 主函数 ==========
 def main():
     parser = argparse.ArgumentParser(description='Lightweight CNN Domain Classification')
     parser.add_argument('--config', type=str, default='QuadHead/domain_config.py')
