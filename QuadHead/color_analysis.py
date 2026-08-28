@@ -14,7 +14,7 @@ from collections import defaultdict
 def parse_args():
     parser = argparse.ArgumentParser(description='Domain Image Color Space Analysis')
     parser.add_argument('--json', type=str, default='QuadHead/domain_labels.json')
-    parser.add_argument('--output-dir', type=str, default='color_analysis')
+    parser.add_argument('--output-dir', type=str, default='QuadHead/color_analysis')
     parser.add_argument('--max-samples', type=int, default=None)
     parser.add_argument('--bins', type=int, default=80)
     parser.add_argument('--no-cache', action='store_true', help='Disable image-level cache')
@@ -364,6 +364,7 @@ def print_recommendations(stats):
     print("  Contrast/Saturation：取两Domain范围的交集。")
     print("  不使用Domain之间的P25/P75间隔限制独立增强。")
     print("=" * 72 + "\n")
+
 
 def main():
     args = parse_args()

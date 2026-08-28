@@ -22,8 +22,8 @@ from mmengine.evaluator import BaseMetric
 from mmengine.structures import PixelData
 from mmengine.registry import MODELS, HOOKS
 
-from mmseg.structures import SegDataSample
 from mmseg.datasets import BaseSegDataset
+from mmseg.structures import SegDataSample
 from mmseg.registry import DATASETS, METRICS
 from mmseg.utils import register_all_modules
 from mmseg.models.decode_heads import SegformerHead
@@ -68,6 +68,7 @@ class UAVDatasetWithDomain(BaseSegDataset):
         with open(self.json_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
         data_list = []
+
         for s in data.get('samples', []):
             if s.get('split') != self.split:
                 continue
@@ -77,6 +78,7 @@ class UAVDatasetWithDomain(BaseSegDataset):
                 domain=s['domain'],
                 domain_name=s['domain_name'],
             ))
+
         print(f"[UAVDatasetWithDomain] split='{self.split}' | {len(data_list)} samples")
         return data_list
 
@@ -93,9 +95,9 @@ class OracleIoUMetric(BaseMetric):
 
     def __init__(self, ignore_index=0, num_classes=NUM_CLASSES, class_names=None, collect_device='cpu', prefix=None):
         super().__init__(collect_device=collect_device, prefix=prefix)
+        self.class_names = class_names or CLASS_NAMES
         self.ignore_index = ignore_index
         self.num_classes = num_classes
-        self.class_names = class_names or CLASS_NAMES
 
     def process(self, data_batch, data_samples):
         for ds in data_samples:
@@ -104,15 +106,18 @@ class OracleIoUMetric(BaseMetric):
                 if not isinstance(pred, torch.Tensor):
                     pred = pred.data if hasattr(pred, 'data') else pred['data']
                 pred = pred.squeeze().cpu().numpy()
+
                 gt = ds['gt_sem_seg']
                 if not isinstance(gt, torch.Tensor):
                     gt = gt.data if hasattr(gt, 'data') else gt['data']
                 gt = gt.squeeze().cpu().numpy()
                 domain = ds.get('domain', 0)
+
             else:
                 pred = ds.pred_sem_seg.data.squeeze().cpu().numpy()
                 gt = ds.gt_sem_seg.data.squeeze().cpu().numpy()
                 domain = ds.metainfo.get('domain', 0)
+            
             self.results.append(dict(pred=pred, gt=gt, domain=domain))
 
     def _compute_iou(self, results):
@@ -140,6 +145,7 @@ class OracleIoUMetric(BaseMetric):
 
         gt_counts = cm.sum(axis=1)
         pred_counts = cm.sum(axis=0)
+        
         for c in range(self.num_classes):
             if c == self.ignore_index:
                 continue
