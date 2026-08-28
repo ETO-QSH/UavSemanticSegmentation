@@ -99,7 +99,7 @@ model = dict(
         with_cp=False,
         init_cfg=dict(
             type='Pretrained',
-            checkpoint='pretrain/swin_base_224_22k_backbone.pth'
+            checkpoint='pretrain/mit_b5_backbone.pth'
         )
     ),
     decode_head=dict(
