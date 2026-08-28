@@ -182,6 +182,15 @@ class LoveDAIoUMetric(BaseMetric):
 
         valid_iou = iou[np.arange(self.num_classes) != self.ignore_index]
 
+        acc = intersect / (gt_counts + 1e-10)
+        for c in range(self.num_classes):
+            if c == self.ignore_index:
+                continue
+            if gt_counts[c] == 0:
+                acc[c] = 1.0 if pred_counts[c] == 0 else 0.0
+
+        valid_acc = acc[np.arange(self.num_classes) != self.ignore_index]
+
         classwise = {}
         metrics = {}
 
