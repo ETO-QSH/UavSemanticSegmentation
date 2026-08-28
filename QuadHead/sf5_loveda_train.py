@@ -192,9 +192,11 @@ class LoveDAIoUMetric(BaseMetric):
             metrics[f'{self.class_names[c]}_IoU'] = round(float(iou[c]), 4)
 
         miou = float(valid_iou.mean())
+        macc = float(valid_acc.mean())
         aacc = float((preds == gts).mean())
 
         metrics['mIoU'] = miou
+        metrics['mAcc'] = macc
         metrics['aAcc'] = aacc
 
         print('\n' + '=' * 70)
