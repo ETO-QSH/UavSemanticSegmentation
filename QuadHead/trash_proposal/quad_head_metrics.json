@@ -1,0 +1,28 @@
+{
+    "Epochs": {
+        "4": {
+            "loss": 238.0,
+            "overall_miou": 63.62,
+            "overall_aacc": 79.88,
+            "uvdd_miou": 70.9,
+            "loveda_miou": 57.24
+        },
+        "5": {
+            "loss": 242.78,
+            "overall_miou": 65.47,
+            "overall_aacc": 80.86,
+            "uvdd_miou": 71.76,
+            "loveda_miou": 46.93
+        },
+        "6": {
+            "loss": 247.56,
+            "overall_miou": 65.73,
+            "overall_aacc": 82.07,
+            "uvdd_miou": 58.69,
+            "loveda_miou": 47.59
+        },
+        "7": {
+            "loss": 252.54
+        }
+    }
+}
