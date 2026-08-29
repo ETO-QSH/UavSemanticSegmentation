@@ -1,9 +1,9 @@
-json_path = 'DDPM-SegFormer/domain_labels.json'
+json_path = 'DDPM-SegFormer/metrics/domain_labels.json'
 
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
-batch_size = 4
+batch_size = 1
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
@@ -75,7 +75,7 @@ val_evaluator = dict(
 test_evaluator = val_evaluator
 
 model = dict(
-    type='EncoderDecoder',
+    type='DDPMSegFormer',
     data_preprocessor=dict(
         type='SegDataPreProcessor',
         mean=[123.675, 116.28, 103.53],
@@ -84,6 +84,17 @@ model = dict(
         bgr_to_rgb=True,
         pad_val=0,
         seg_pad_val=0
+    ),
+    ddpm=dict(
+        in_channel=3,
+        out_channel=3,
+        inner_channel=128,
+        channel_mults=[1, 2, 4, 8, 8],
+        attn_res=[16],
+        res_blocks=2,
+        dropout=0.2,
+        image_size=256,
+        checkpoint='pretrain/ddpm_pretrained.pth'
     ),
     backbone=dict(
         type='MixVisionTransformer',
@@ -105,6 +116,13 @@ model = dict(
             type='Pretrained',
             checkpoint='pretrain/mit_b5_backbone.pth'
         )
+    ),
+    ddpm_projection=dict(
+        type='DDPMProjection'
+    ),
+    cross_attention=dict(
+        heads=[4, 4, 5, 8],
+        dim_head=32
     ),
     decode_head=dict(
         type='SegformerHead',
@@ -207,7 +225,7 @@ custom_hooks = [
     ),
     dict(
         type='MetricsRecorderHook',
-        json_path='../../sf5_loveda_metrics.json',
+        json_path='../../metrics/ddpm_sf5_metrics.json',
         keep_line=60.0,
         stop_miou=90.0
     )

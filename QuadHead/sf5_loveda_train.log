@@ -1627,3 +1627,450 @@ after_run:
 08/29 21:41:50 - mmengine - INFO - Checkpoints will be saved to /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda.
 /root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
   warnings.warn(
+08/29 21:44:17 - mmengine - INFO - Epoch(train)  [1][ 50/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 16:27:23  time: 2.8687  data_time: 0.0120  memory: 6281  grad_norm: 1.3330  loss: 1.2660  decode.loss_ce: 0.7575  decode.loss_dice: 0.1297  decode.loss_safe_focal: 0.1253  decode.loss_lovasz: 0.2535  decode.acc_seg: 55.8186
+08/29 21:46:25 - mmengine - INFO - Epoch(train)  [1][100/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 15:21:33  time: 2.4842  data_time: 0.0116  memory: 6281  grad_norm: 1.6853  loss: 1.0293  decode.loss_ce: 0.5987  decode.loss_dice: 0.1235  decode.loss_safe_focal: 0.0833  decode.loss_lovasz: 0.2238  decode.acc_seg: 56.0500
+08/29 21:48:44 - mmengine - INFO - Epoch(train)  [1][150/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 15:21:50  time: 2.7845  data_time: 0.0129  memory: 6281  grad_norm: 1.8732  loss: 0.8963  decode.loss_ce: 0.5143  decode.loss_dice: 0.1168  decode.loss_safe_focal: 0.0687  decode.loss_lovasz: 0.1965  decode.acc_seg: 49.2358
+08/29 21:50:50 - mmengine - INFO - Epoch(train)  [1][200/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:59:30  time: 2.6446  data_time: 0.0126  memory: 6281  grad_norm: 2.1828  loss: 0.7633  decode.loss_ce: 0.4258  decode.loss_dice: 0.1065  decode.loss_safe_focal: 0.0523  decode.loss_lovasz: 0.1787  decode.acc_seg: 49.7473
+08/29 21:53:02 - mmengine - INFO - Epoch(train)  [1][250/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:54:02  time: 2.7620  data_time: 0.0134  memory: 6281  grad_norm: 3.9421  loss: 0.7452  decode.loss_ce: 0.4089  decode.loss_dice: 0.1049  decode.loss_safe_focal: 0.0538  decode.loss_lovasz: 0.1776  decode.acc_seg: 66.9952
+08/29 21:55:11 - mmengine - INFO - Epoch(train)  [1][300/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:45:35  time: 2.7685  data_time: 0.0125  memory: 6281  grad_norm: 2.0451  loss: 0.7202  decode.loss_ce: 0.3968  decode.loss_dice: 0.1004  decode.loss_safe_focal: 0.0476  decode.loss_lovasz: 0.1754  decode.acc_seg: 64.3353
+08/29 21:57:19 - mmengine - INFO - Epoch(train)  [1][350/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:38:12  time: 2.7932  data_time: 0.0138  memory: 6281  grad_norm: 2.6152  loss: 0.6873  decode.loss_ce: 0.3694  decode.loss_dice: 0.0995  decode.loss_safe_focal: 0.0471  decode.loss_lovasz: 0.1713  decode.acc_seg: 59.9126
+08/29 21:59:37 - mmengine - INFO - Epoch(train)  [1][400/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:40:16  time: 2.4636  data_time: 0.0131  memory: 6281  grad_norm: 2.4147  loss: 0.6824  decode.loss_ce: 0.3638  decode.loss_dice: 0.1009  decode.loss_safe_focal: 0.0457  decode.loss_lovasz: 0.1721  decode.acc_seg: 63.9153
+08/29 22:01:51 - mmengine - INFO - Epoch(train)  [1][450/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:38:01  time: 2.5206  data_time: 0.0118  memory: 6281  grad_norm: 2.5418  loss: 0.6051  decode.loss_ce: 0.3173  decode.loss_dice: 0.0921  decode.loss_safe_focal: 0.0399  decode.loss_lovasz: 0.1558  decode.acc_seg: 77.4734
+08/29 22:04:03 - mmengine - INFO - Epoch(train)  [1][500/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:34:45  time: 2.4547  data_time: 0.0117  memory: 6277  grad_norm: 2.8243  loss: 0.6023  decode.loss_ce: 0.3120  decode.loss_dice: 0.0907  decode.loss_safe_focal: 0.0405  decode.loss_lovasz: 0.1592  decode.acc_seg: 68.9872
+08/29 22:06:18 - mmengine - INFO - Epoch(train)  [1][550/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:34:06  time: 2.7598  data_time: 0.0113  memory: 6281  grad_norm: 2.3574  loss: 0.5853  decode.loss_ce: 0.3044  decode.loss_dice: 0.0875  decode.loss_safe_focal: 0.0373  decode.loss_lovasz: 0.1562  decode.acc_seg: 75.6550
+08/29 22:08:25 - mmengine - INFO - Epoch(train)  [1][600/631]  base_lr: 1.1111e-05 lr: 1.1111e-05  eta: 14:28:21  time: 2.5239  data_time: 0.0106  memory: 6281  grad_norm: 1.9787  loss: 0.5666  decode.loss_ce: 0.2906  decode.loss_dice: 0.0857  decode.loss_safe_focal: 0.0351  decode.loss_lovasz: 0.1552  decode.acc_seg: 66.0458
+08/29 22:09:48 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/29 22:09:48 - mmengine - INFO - Saving checkpoint at 1 epochs
+08/29 22:10:30 - mmengine - INFO - Epoch(val)  [1][50/53]    eta: 0:00:02  time: 0.7254  data_time: 0.0096  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           28.38
+  building             54.70
+  road                 56.59
+  water                38.63
+  barren               37.16
+  vegetation           40.24
+  agricultural         49.52
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 50.65
+  aAcc                 57.70
+======================================================================
+
+08/29 22:10:40 - mmengine - INFO - Epoch(val) [1][53/53]    loveda/background_IoU: 0.2838  loveda/building_IoU: 0.5470  loveda/road_IoU: 0.5659  loveda/water_IoU: 0.3863  loveda/barren_IoU: 0.3716  loveda/vegetation_IoU: 0.4024  loveda/agricultural_IoU: 0.4952  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.5065  loveda/mAcc: 0.7139  loveda/aAcc: 0.5770  data_time: 0.0183  time: 0.7690
+08/29 22:10:41 - mmengine - INFO - The best checkpoint with 0.5065 loveda/mIoU at 1 epoch is saved to best_loveda_mIoU_epoch_1.pth.
+08/29 22:10:44 - mmengine - INFO - [Checkpoint] mIoU=50.65% < 60.0%, deleted /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_1.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/29 22:12:50 - mmengine - INFO - Epoch(train)  [2][ 50/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 14:21:13  time: 2.6111  data_time: 0.0116  memory: 6275  grad_norm: 2.9602  loss: 0.5582  decode.loss_ce: 0.2894  decode.loss_dice: 0.0759  decode.loss_safe_focal: 0.0369  decode.loss_lovasz: 0.1559  decode.acc_seg: 63.7329
+08/29 22:14:58 - mmengine - INFO - Epoch(train)  [2][100/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 14:17:02  time: 2.6092  data_time: 0.0113  memory: 6281  grad_norm: 2.2124  loss: 0.5114  decode.loss_ce: 0.2595  decode.loss_dice: 0.0711  decode.loss_safe_focal: 0.0357  decode.loss_lovasz: 0.1450  decode.acc_seg: 77.4413
+08/29 22:17:02 - mmengine - INFO - Epoch(train)  [2][150/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 14:11:31  time: 2.4730  data_time: 0.0104  memory: 6281  grad_norm: 3.2265  loss: 0.5727  decode.loss_ce: 0.3126  decode.loss_dice: 0.0690  decode.loss_safe_focal: 0.0467  decode.loss_lovasz: 0.1444  decode.acc_seg: 76.9642
+08/29 22:19:11 - mmengine - INFO - Epoch(train)  [2][200/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 14:08:12  time: 2.4872  data_time: 0.0112  memory: 6281  grad_norm: 4.8921  loss: 0.5609  decode.loss_ce: 0.2957  decode.loss_dice: 0.0682  decode.loss_safe_focal: 0.0401  decode.loss_lovasz: 0.1570  decode.acc_seg: 68.8067
+08/29 22:21:26 - mmengine - INFO - Epoch(train)  [2][250/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 14:07:19  time: 2.6217  data_time: 0.0106  memory: 6281  grad_norm: 2.4857  loss: 0.5275  decode.loss_ce: 0.2796  decode.loss_dice: 0.0639  decode.loss_safe_focal: 0.0311  decode.loss_lovasz: 0.1528  decode.acc_seg: 53.0308
+08/29 22:23:38 - mmengine - INFO - Epoch(train)  [2][300/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 14:05:25  time: 2.4992  data_time: 0.0106  memory: 6281  grad_norm: 2.5574  loss: 0.5263  decode.loss_ce: 0.2800  decode.loss_dice: 0.0616  decode.loss_safe_focal: 0.0360  decode.loss_lovasz: 0.1488  decode.acc_seg: 83.9390
+08/29 22:25:48 - mmengine - INFO - Epoch(train)  [2][350/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 14:02:29  time: 2.4981  data_time: 0.0115  memory: 6281  grad_norm: 2.9587  loss: 0.4768  decode.loss_ce: 0.2455  decode.loss_dice: 0.0567  decode.loss_safe_focal: 0.0293  decode.loss_lovasz: 0.1453  decode.acc_seg: 73.8877
+08/29 22:26:36 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/29 22:27:54 - mmengine - INFO - Epoch(train)  [2][400/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 13:58:31  time: 2.4914  data_time: 0.0110  memory: 6281  grad_norm: 2.4618  loss: 0.4212  decode.loss_ce: 0.2092  decode.loss_dice: 0.0523  decode.loss_safe_focal: 0.0242  decode.loss_lovasz: 0.1354  decode.acc_seg: 76.1273
+08/29 22:30:03 - mmengine - INFO - Epoch(train)  [2][450/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 13:55:40  time: 2.4551  data_time: 0.0114  memory: 6281  grad_norm: 2.4034  loss: 0.5162  decode.loss_ce: 0.2757  decode.loss_dice: 0.0577  decode.loss_safe_focal: 0.0354  decode.loss_lovasz: 0.1473  decode.acc_seg: 71.3830
+08/29 22:32:10 - mmengine - INFO - Epoch(train)  [2][500/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 13:52:25  time: 2.8052  data_time: 0.0115  memory: 6281  grad_norm: 1.4658  loss: 0.4183  decode.loss_ce: 0.2123  decode.loss_dice: 0.0496  decode.loss_safe_focal: 0.0235  decode.loss_lovasz: 0.1330  decode.acc_seg: 75.0562
+08/29 22:34:24 - mmengine - INFO - Epoch(train)  [2][550/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 13:50:54  time: 2.7005  data_time: 0.0116  memory: 6281  grad_norm: 2.0857  loss: 0.4922  decode.loss_ce: 0.2614  decode.loss_dice: 0.0532  decode.loss_safe_focal: 0.0336  decode.loss_lovasz: 0.1439  decode.acc_seg: 71.8604
+08/29 22:36:33 - mmengine - INFO - Epoch(train)  [2][600/631]  base_lr: 3.3333e-05 lr: 3.3333e-05  eta: 13:48:22  time: 2.8311  data_time: 0.0111  memory: 6281  grad_norm: 2.5530  loss: 0.4458  decode.loss_ce: 0.2271  decode.loss_dice: 0.0500  decode.loss_safe_focal: 0.0298  decode.loss_lovasz: 0.1389  decode.acc_seg: 75.3799
+08/29 22:37:52 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/29 22:37:52 - mmengine - INFO - Saving checkpoint at 2 epochs
+08/29 22:38:29 - mmengine - INFO - Epoch(val)  [2][50/53]    eta: 0:00:02  time: 0.7154  data_time: 0.0094  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           36.91
+  building             60.77
+  road                 59.19
+  water                64.77
+  barren               19.11
+  vegetation           42.15
+  agricultural         61.23
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 55.52
+  aAcc                 64.43
+======================================================================
+
+08/29 22:38:40 - mmengine - INFO - Epoch(val) [2][53/53]    loveda/background_IoU: 0.3691  loveda/building_IoU: 0.6077  loveda/road_IoU: 0.5919  loveda/water_IoU: 0.6477  loveda/barren_IoU: 0.1911  loveda/vegetation_IoU: 0.4215  loveda/agricultural_IoU: 0.6123  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.5552  loveda/mAcc: 0.7516  loveda/aAcc: 0.6443  data_time: 0.0159  time: 0.6942
+08/29 22:38:40 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/best_loveda_mIoU_epoch_1.pth is removed
+08/29 22:38:41 - mmengine - INFO - The best checkpoint with 0.5552 loveda/mIoU at 2 epoch is saved to best_loveda_mIoU_epoch_2.pth.
+08/29 22:38:44 - mmengine - INFO - [Checkpoint] mIoU=55.52% < 60.0%, deleted /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_2.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/29 22:41:00 - mmengine - INFO - Epoch(train)  [3][ 50/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:45:25  time: 2.6629  data_time: 0.0112  memory: 6281  grad_norm: 2.2096  loss: 0.4550  decode.loss_ce: 0.2334  decode.loss_dice: 0.0503  decode.loss_safe_focal: 0.0310  decode.loss_lovasz: 0.1404  decode.acc_seg: 77.0539
+08/29 22:43:11 - mmengine - INFO - Epoch(train)  [3][100/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:43:19  time: 2.7225  data_time: 0.0118  memory: 6278  grad_norm: 1.9267  loss: 0.4386  decode.loss_ce: 0.2264  decode.loss_dice: 0.0493  decode.loss_safe_focal: 0.0290  decode.loss_lovasz: 0.1338  decode.acc_seg: 65.1355
+08/29 22:45:30 - mmengine - INFO - Epoch(train)  [3][150/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:42:46  time: 2.8229  data_time: 0.0133  memory: 6281  grad_norm: 2.3997  loss: 0.4712  decode.loss_ce: 0.2488  decode.loss_dice: 0.0483  decode.loss_safe_focal: 0.0352  decode.loss_lovasz: 0.1390  decode.acc_seg: 67.5572
+08/29 22:47:46 - mmengine - INFO - Epoch(train)  [3][200/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:41:27  time: 2.9490  data_time: 0.0137  memory: 6281  grad_norm: 1.9471  loss: 0.4477  decode.loss_ce: 0.2358  decode.loss_dice: 0.0439  decode.loss_safe_focal: 0.0340  decode.loss_lovasz: 0.1340  decode.acc_seg: 71.0251
+08/29 22:49:53 - mmengine - INFO - Epoch(train)  [3][250/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:38:25  time: 2.5039  data_time: 0.0107  memory: 6281  grad_norm: 2.3024  loss: 0.5197  decode.loss_ce: 0.2726  decode.loss_dice: 0.0547  decode.loss_safe_focal: 0.0363  decode.loss_lovasz: 0.1561  decode.acc_seg: 70.8876
+08/29 22:52:08 - mmengine - INFO - Epoch(train)  [3][300/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:36:50  time: 2.9414  data_time: 0.0116  memory: 6280  grad_norm: 2.8746  loss: 0.4865  decode.loss_ce: 0.2573  decode.loss_dice: 0.0501  decode.loss_safe_focal: 0.0364  decode.loss_lovasz: 0.1427  decode.acc_seg: 64.1458
+08/29 22:54:24 - mmengine - INFO - Epoch(train)  [3][350/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:35:38  time: 2.9099  data_time: 0.0111  memory: 6281  grad_norm: 2.1081  loss: 0.4135  decode.loss_ce: 0.2113  decode.loss_dice: 0.0427  decode.loss_safe_focal: 0.0291  decode.loss_lovasz: 0.1304  decode.acc_seg: 74.5957
+08/29 22:56:30 - mmengine - INFO - Epoch(train)  [3][400/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:32:25  time: 2.6035  data_time: 0.0115  memory: 6281  grad_norm: 1.9796  loss: 0.4905  decode.loss_ce: 0.2545  decode.loss_dice: 0.0528  decode.loss_safe_focal: 0.0360  decode.loss_lovasz: 0.1471  decode.acc_seg: 50.0877
+08/29 22:58:47 - mmengine - INFO - Epoch(train)  [3][450/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:31:10  time: 2.9210  data_time: 0.0115  memory: 6281  grad_norm: 1.3838  loss: 0.4161  decode.loss_ce: 0.2167  decode.loss_dice: 0.0446  decode.loss_safe_focal: 0.0265  decode.loss_lovasz: 0.1283  decode.acc_seg: 62.8378
+08/29 23:00:53 - mmengine - INFO - Epoch(train)  [3][500/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:28:01  time: 2.6694  data_time: 0.0119  memory: 6281  grad_norm: 2.3227  loss: 0.5145  decode.loss_ce: 0.2790  decode.loss_dice: 0.0497  decode.loss_safe_focal: 0.0423  decode.loss_lovasz: 0.1435  decode.acc_seg: 75.8630
+08/29 23:03:06 - mmengine - INFO - Epoch(train)  [3][550/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:25:59  time: 2.5630  data_time: 0.0114  memory: 6281  grad_norm: 1.8826  loss: 0.4746  decode.loss_ce: 0.2450  decode.loss_dice: 0.0524  decode.loss_safe_focal: 0.0319  decode.loss_lovasz: 0.1454  decode.acc_seg: 57.0475
+08/29 23:05:10 - mmengine - INFO - Epoch(train)  [3][600/631]  base_lr: 5.5556e-05 lr: 5.5556e-05  eta: 13:22:37  time: 2.4796  data_time: 0.0111  memory: 6281  grad_norm: 1.7929  loss: 0.4099  decode.loss_ce: 0.2096  decode.loss_dice: 0.0391  decode.loss_safe_focal: 0.0271  decode.loss_lovasz: 0.1342  decode.acc_seg: 84.4208
+08/29 23:06:26 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/29 23:06:26 - mmengine - INFO - Saving checkpoint at 3 epochs
+08/29 23:07:04 - mmengine - INFO - Epoch(val)  [3][50/53]    eta: 0:00:02  time: 0.6776  data_time: 0.0093  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           44.24
+  building             62.46
+  road                 58.79
+  water                69.98
+  barren               37.96
+  vegetation           42.14
+  agricultural         62.45
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 59.75
+  aAcc                 70.06
+======================================================================
+
+08/29 23:07:15 - mmengine - INFO - Epoch(val) [3][53/53]    loveda/background_IoU: 0.4424  loveda/building_IoU: 0.6246  loveda/road_IoU: 0.5879  loveda/water_IoU: 0.6998  loveda/barren_IoU: 0.3796  loveda/vegetation_IoU: 0.4214  loveda/agricultural_IoU: 0.6245  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.5975  loveda/mAcc: 0.7805  loveda/aAcc: 0.7006  data_time: 0.0156  time: 0.6808
+08/29 23:07:15 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/best_loveda_mIoU_epoch_2.pth is removed
+08/29 23:07:16 - mmengine - INFO - The best checkpoint with 0.5975 loveda/mIoU at 3 epoch is saved to best_loveda_mIoU_epoch_3.pth.
+08/29 23:07:20 - mmengine - INFO - [Checkpoint] mIoU=59.75% < 60.0%, deleted /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_3.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/29 23:09:33 - mmengine - INFO - Epoch(train)  [4][ 50/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:18:32  time: 2.4865  data_time: 0.0114  memory: 6281  grad_norm: 1.9360  loss: 0.4209  decode.loss_ce: 0.2150  decode.loss_dice: 0.0439  decode.loss_safe_focal: 0.0267  decode.loss_lovasz: 0.1353  decode.acc_seg: 66.6165
+08/29 23:11:40 - mmengine - INFO - Epoch(train)  [4][100/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:15:36  time: 2.4644  data_time: 0.0112  memory: 6281  grad_norm: 1.8858  loss: 0.3830  decode.loss_ce: 0.1905  decode.loss_dice: 0.0421  decode.loss_safe_focal: 0.0230  decode.loss_lovasz: 0.1273  decode.acc_seg: 75.6044
+08/29 23:11:57 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/29 23:13:49 - mmengine - INFO - Epoch(train)  [4][150/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:13:07  time: 2.5228  data_time: 0.0115  memory: 6281  grad_norm: 1.5872  loss: 0.3801  decode.loss_ce: 0.1908  decode.loss_dice: 0.0389  decode.loss_safe_focal: 0.0245  decode.loss_lovasz: 0.1259  decode.acc_seg: 78.3992
+08/29 23:16:07 - mmengine - INFO - Epoch(train)  [4][200/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:11:54  time: 2.6441  data_time: 0.0117  memory: 6281  grad_norm: 2.0196  loss: 0.4431  decode.loss_ce: 0.2276  decode.loss_dice: 0.0471  decode.loss_safe_focal: 0.0319  decode.loss_lovasz: 0.1365  decode.acc_seg: 79.9892
+08/29 23:18:26 - mmengine - INFO - Epoch(train)  [4][250/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:10:51  time: 2.6461  data_time: 0.0106  memory: 6281  grad_norm: 1.5893  loss: 0.4316  decode.loss_ce: 0.2198  decode.loss_dice: 0.0467  decode.loss_safe_focal: 0.0277  decode.loss_lovasz: 0.1374  decode.acc_seg: 70.5699
+08/29 23:20:36 - mmengine - INFO - Epoch(train)  [4][300/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:08:25  time: 2.6370  data_time: 0.0115  memory: 6281  grad_norm: 1.2575  loss: 0.3862  decode.loss_ce: 0.1955  decode.loss_dice: 0.0412  decode.loss_safe_focal: 0.0239  decode.loss_lovasz: 0.1255  decode.acc_seg: 68.6907
+08/29 23:22:55 - mmengine - INFO - Epoch(train)  [4][350/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:07:19  time: 2.9182  data_time: 0.0115  memory: 6281  grad_norm: 1.4661  loss: 0.4220  decode.loss_ce: 0.2093  decode.loss_dice: 0.0476  decode.loss_safe_focal: 0.0276  decode.loss_lovasz: 0.1374  decode.acc_seg: 70.7656
+08/29 23:25:05 - mmengine - INFO - Epoch(train)  [4][400/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:04:56  time: 2.7461  data_time: 0.0121  memory: 6281  grad_norm: 3.1358  loss: 0.4326  decode.loss_ce: 0.2250  decode.loss_dice: 0.0401  decode.loss_safe_focal: 0.0359  decode.loss_lovasz: 0.1316  decode.acc_seg: 75.8211
+08/29 23:27:11 - mmengine - INFO - Epoch(train)  [4][450/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 13:02:01  time: 2.5163  data_time: 0.0112  memory: 6281  grad_norm: 1.9595  loss: 0.4539  decode.loss_ce: 0.2412  decode.loss_dice: 0.0462  decode.loss_safe_focal: 0.0324  decode.loss_lovasz: 0.1341  decode.acc_seg: 63.3857
+08/29 23:29:14 - mmengine - INFO - Epoch(train)  [4][500/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 12:58:45  time: 2.4565  data_time: 0.0119  memory: 6281  grad_norm: 1.7823  loss: 0.4278  decode.loss_ce: 0.2186  decode.loss_dice: 0.0448  decode.loss_safe_focal: 0.0246  decode.loss_lovasz: 0.1399  decode.acc_seg: 67.3436
+08/29 23:31:26 - mmengine - INFO - Epoch(train)  [4][550/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 12:56:37  time: 2.7360  data_time: 0.0117  memory: 6281  grad_norm: 1.2564  loss: 0.4089  decode.loss_ce: 0.2088  decode.loss_dice: 0.0418  decode.loss_safe_focal: 0.0248  decode.loss_lovasz: 0.1336  decode.acc_seg: 76.6015
+08/29 23:33:33 - mmengine - INFO - Epoch(train)  [4][600/631]  base_lr: 7.7778e-05 lr: 7.7778e-05  eta: 12:53:58  time: 2.5423  data_time: 0.0112  memory: 6281  grad_norm: 1.5882  loss: 0.3897  decode.loss_ce: 0.1970  decode.loss_dice: 0.0422  decode.loss_safe_focal: 0.0246  decode.loss_lovasz: 0.1259  decode.acc_seg: 72.6917
+08/29 23:34:49 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/29 23:34:49 - mmengine - INFO - Saving checkpoint at 4 epochs
+08/29 23:35:27 - mmengine - INFO - Epoch(val)  [4][50/53]    eta: 0:00:02  time: 0.6952  data_time: 0.0099  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           51.37
+  building             49.87
+  road                 62.88
+  water                72.16
+  barren               34.16
+  vegetation           42.42
+  agricultural         45.76
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 57.33
+  aAcc                 67.33
+======================================================================
+
+08/29 23:35:37 - mmengine - INFO - Epoch(val) [4][53/53]    loveda/background_IoU: 0.5137  loveda/building_IoU: 0.4987  loveda/road_IoU: 0.6288  loveda/water_IoU: 0.7216  loveda/barren_IoU: 0.3416  loveda/vegetation_IoU: 0.4242  loveda/agricultural_IoU: 0.4576  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.5733  loveda/mAcc: 0.7399  loveda/aAcc: 0.6733  data_time: 0.0159  time: 0.7018
+08/29 23:35:37 - mmengine - INFO - [Checkpoint] mIoU=57.33% < 60.0%, deleted /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_4.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/29 23:37:46 - mmengine - INFO - Epoch(train)  [5][ 50/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:49:30  time: 2.5578  data_time: 0.0114  memory: 6281  grad_norm: 2.2640  loss: 0.4422  decode.loss_ce: 0.2339  decode.loss_dice: 0.0424  decode.loss_safe_focal: 0.0305  decode.loss_lovasz: 0.1354  decode.acc_seg: 66.3873
+08/29 23:39:51 - mmengine - INFO - Epoch(train)  [5][100/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:46:41  time: 2.5034  data_time: 0.0108  memory: 6281  grad_norm: 1.3907  loss: 0.3534  decode.loss_ce: 0.1730  decode.loss_dice: 0.0372  decode.loss_safe_focal: 0.0213  decode.loss_lovasz: 0.1220  decode.acc_seg: 72.5203
+08/29 23:41:55 - mmengine - INFO - Epoch(train)  [5][150/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:43:44  time: 2.5233  data_time: 0.0111  memory: 6277  grad_norm: 2.2409  loss: 0.4000  decode.loss_ce: 0.2021  decode.loss_dice: 0.0413  decode.loss_safe_focal: 0.0295  decode.loss_lovasz: 0.1271  decode.acc_seg: 74.5476
+08/29 23:44:00 - mmengine - INFO - Epoch(train)  [5][200/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:40:55  time: 2.4658  data_time: 0.0118  memory: 6281  grad_norm: 1.6036  loss: 0.3899  decode.loss_ce: 0.1989  decode.loss_dice: 0.0404  decode.loss_safe_focal: 0.0242  decode.loss_lovasz: 0.1264  decode.acc_seg: 84.7750
+08/29 23:46:09 - mmengine - INFO - Epoch(train)  [5][250/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:38:37  time: 2.5167  data_time: 0.0118  memory: 6281  grad_norm: 1.5334  loss: 0.3821  decode.loss_ce: 0.1915  decode.loss_dice: 0.0406  decode.loss_safe_focal: 0.0242  decode.loss_lovasz: 0.1258  decode.acc_seg: 81.2001
+08/29 23:48:27 - mmengine - INFO - Epoch(train)  [5][300/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:37:09  time: 2.8351  data_time: 0.0120  memory: 6281  grad_norm: 1.3490  loss: 0.3994  decode.loss_ce: 0.1990  decode.loss_dice: 0.0406  decode.loss_safe_focal: 0.0275  decode.loss_lovasz: 0.1324  decode.acc_seg: 66.6507
+08/29 23:50:46 - mmengine - INFO - Epoch(train)  [5][350/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:35:48  time: 2.9444  data_time: 0.0114  memory: 6281  grad_norm: 2.2703  loss: 0.4248  decode.loss_ce: 0.2170  decode.loss_dice: 0.0457  decode.loss_safe_focal: 0.0275  decode.loss_lovasz: 0.1346  decode.acc_seg: 67.0865
+08/29 23:53:09 - mmengine - INFO - Epoch(train)  [5][400/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:34:50  time: 2.7655  data_time: 0.0110  memory: 6281  grad_norm: 1.7199  loss: 0.4452  decode.loss_ce: 0.2297  decode.loss_dice: 0.0463  decode.loss_safe_focal: 0.0287  decode.loss_lovasz: 0.1405  decode.acc_seg: 79.4240
+08/29 23:55:13 - mmengine - INFO - Epoch(train)  [5][450/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:31:58  time: 2.4422  data_time: 0.0116  memory: 6281  grad_norm: 1.5211  loss: 0.3895  decode.loss_ce: 0.1912  decode.loss_dice: 0.0434  decode.loss_safe_focal: 0.0223  decode.loss_lovasz: 0.1326  decode.acc_seg: 75.9932
+08/29 23:56:24 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/29 23:57:26 - mmengine - INFO - Epoch(train)  [5][500/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:29:59  time: 2.4924  data_time: 0.0117  memory: 6281  grad_norm: 1.5627  loss: 0.3825  decode.loss_ce: 0.1895  decode.loss_dice: 0.0379  decode.loss_safe_focal: 0.0239  decode.loss_lovasz: 0.1311  decode.acc_seg: 79.0192
+08/29 23:59:40 - mmengine - INFO - Epoch(train)  [5][550/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:28:01  time: 2.6357  data_time: 0.0110  memory: 6281  grad_norm: 1.2456  loss: 0.3819  decode.loss_ce: 0.1911  decode.loss_dice: 0.0425  decode.loss_safe_focal: 0.0241  decode.loss_lovasz: 0.1242  decode.acc_seg: 80.9064
+08/30 00:01:54 - mmengine - INFO - Epoch(train)  [5][600/631]  base_lr: 9.6464e-05 lr: 9.6464e-05  eta: 12:26:08  time: 2.5158  data_time: 0.0111  memory: 6281  grad_norm: 1.6276  loss: 0.3784  decode.loss_ce: 0.1894  decode.loss_dice: 0.0389  decode.loss_safe_focal: 0.0245  decode.loss_lovasz: 0.1256  decode.acc_seg: 81.2866
+08/30 00:03:15 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 00:03:15 - mmengine - INFO - Saving checkpoint at 5 epochs
+08/30 00:03:52 - mmengine - INFO - Epoch(val)  [5][50/53]    eta: 0:00:02  time: 0.6969  data_time: 0.0100  memory: 6280  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           53.38
+  building             63.45
+  road                 62.64
+  water                71.73
+  barren               29.95
+  vegetation           45.48
+  agricultural         60.06
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 60.84
+  aAcc                 72.34
+======================================================================
+
+08/30 00:04:03 - mmengine - INFO - Epoch(val) [5][53/53]    loveda/background_IoU: 0.5338  loveda/building_IoU: 0.6345  loveda/road_IoU: 0.6264  loveda/water_IoU: 0.7173  loveda/barren_IoU: 0.2995  loveda/vegetation_IoU: 0.4548  loveda/agricultural_IoU: 0.6006  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.6084  loveda/mAcc: 0.7433  loveda/aAcc: 0.7234  data_time: 0.0159  time: 0.6977
+08/30 00:04:04 - mmengine - INFO - The best checkpoint with 0.6084 loveda/mIoU at 5 epoch is saved to best_loveda_mIoU_epoch_5.pth.
+08/30 00:04:07 - mmengine - INFO - [Checkpoint] mIoU=60.84% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_5.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/30 00:06:18 - mmengine - INFO - Epoch(train)  [6][ 50/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:22:29  time: 2.6029  data_time: 0.0111  memory: 6281  grad_norm: 1.7892  loss: 0.3943  decode.loss_ce: 0.1992  decode.loss_dice: 0.0418  decode.loss_safe_focal: 0.0256  decode.loss_lovasz: 0.1278  decode.acc_seg: 51.8870
+08/30 00:08:23 - mmengine - INFO - Epoch(train)  [6][100/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:19:48  time: 2.5109  data_time: 0.0104  memory: 6273  grad_norm: 1.2679  loss: 0.3445  decode.loss_ce: 0.1656  decode.loss_dice: 0.0379  decode.loss_safe_focal: 0.0198  decode.loss_lovasz: 0.1213  decode.acc_seg: 68.7999
+08/30 00:10:28 - mmengine - INFO - Epoch(train)  [6][150/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:17:04  time: 2.4503  data_time: 0.0102  memory: 6281  grad_norm: 1.3427  loss: 0.3863  decode.loss_ce: 0.1929  decode.loss_dice: 0.0423  decode.loss_safe_focal: 0.0229  decode.loss_lovasz: 0.1282  decode.acc_seg: 75.4608
+08/30 00:12:33 - mmengine - INFO - Epoch(train)  [6][200/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:14:22  time: 2.4453  data_time: 0.0112  memory: 6281  grad_norm: 1.3141  loss: 0.3495  decode.loss_ce: 0.1723  decode.loss_dice: 0.0368  decode.loss_safe_focal: 0.0222  decode.loss_lovasz: 0.1182  decode.acc_seg: 85.7720
+08/30 00:14:37 - mmengine - INFO - Epoch(train)  [6][250/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:11:42  time: 2.5149  data_time: 0.0103  memory: 6281  grad_norm: 4.3971  loss: 0.4425  decode.loss_ce: 0.2423  decode.loss_dice: 0.0395  decode.loss_safe_focal: 0.0397  decode.loss_lovasz: 0.1210  decode.acc_seg: 85.9464
+08/30 00:16:41 - mmengine - INFO - Epoch(train)  [6][300/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:08:58  time: 2.5097  data_time: 0.0115  memory: 6281  grad_norm: 1.6390  loss: 0.3565  decode.loss_ce: 0.1782  decode.loss_dice: 0.0358  decode.loss_safe_focal: 0.0231  decode.loss_lovasz: 0.1194  decode.acc_seg: 78.0698
+08/30 00:18:45 - mmengine - INFO - Epoch(train)  [6][350/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:06:15  time: 2.5100  data_time: 0.0108  memory: 6281  grad_norm: 1.1959  loss: 0.3687  decode.loss_ce: 0.1791  decode.loss_dice: 0.0390  decode.loss_safe_focal: 0.0229  decode.loss_lovasz: 0.1276  decode.acc_seg: 74.1169
+08/30 00:20:49 - mmengine - INFO - Epoch(train)  [6][400/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:03:33  time: 2.4770  data_time: 0.0116  memory: 6280  grad_norm: 1.4965  loss: 0.3627  decode.loss_ce: 0.1793  decode.loss_dice: 0.0388  decode.loss_safe_focal: 0.0243  decode.loss_lovasz: 0.1203  decode.acc_seg: 60.6863
+08/30 00:23:08 - mmengine - INFO - Epoch(train)  [6][450/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 12:02:02  time: 2.6601  data_time: 0.0115  memory: 6281  grad_norm: 2.1066  loss: 0.3452  decode.loss_ce: 0.1678  decode.loss_dice: 0.0365  decode.loss_safe_focal: 0.0183  decode.loss_lovasz: 0.1226  decode.acc_seg: 82.3235
+08/30 00:25:14 - mmengine - INFO - Epoch(train)  [6][500/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 11:59:32  time: 2.6497  data_time: 0.0118  memory: 6281  grad_norm: 1.0626  loss: 0.3251  decode.loss_ce: 0.1568  decode.loss_dice: 0.0341  decode.loss_safe_focal: 0.0181  decode.loss_lovasz: 0.1160  decode.acc_seg: 86.9865
+08/30 00:27:27 - mmengine - INFO - Epoch(train)  [6][550/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 11:57:28  time: 2.4633  data_time: 0.0114  memory: 6281  grad_norm: 1.2849  loss: 0.3211  decode.loss_ce: 0.1537  decode.loss_dice: 0.0344  decode.loss_safe_focal: 0.0189  decode.loss_lovasz: 0.1141  decode.acc_seg: 88.6140
+08/30 00:29:43 - mmengine - INFO - Epoch(train)  [6][600/631]  base_lr: 9.2929e-05 lr: 9.2929e-05  eta: 11:55:43  time: 2.5010  data_time: 0.0113  memory: 6281  grad_norm: 1.3035  loss: 0.3722  decode.loss_ce: 0.1838  decode.loss_dice: 0.0386  decode.loss_safe_focal: 0.0219  decode.loss_lovasz: 0.1278  decode.acc_seg: 68.5833
+08/30 00:30:59 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 00:30:59 - mmengine - INFO - Saving checkpoint at 6 epochs
+08/30 00:31:37 - mmengine - INFO - Epoch(val)  [6][50/53]    eta: 0:00:02  time: 0.7138  data_time: 0.0091  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           52.69
+  building             64.72
+  road                 60.25
+  water                67.48
+  barren               36.12
+  vegetation           47.35
+  agricultural         61.43
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 61.26
+  aAcc                 72.46
+======================================================================
+
+08/30 00:31:47 - mmengine - INFO - Epoch(val) [6][53/53]    loveda/background_IoU: 0.5269  loveda/building_IoU: 0.6472  loveda/road_IoU: 0.6025  loveda/water_IoU: 0.6748  loveda/barren_IoU: 0.3612  loveda/vegetation_IoU: 0.4735  loveda/agricultural_IoU: 0.6143  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.6126  loveda/mAcc: 0.7503  loveda/aAcc: 0.7246  data_time: 0.0160  time: 0.6892
+08/30 00:31:47 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/best_loveda_mIoU_epoch_5.pth is removed
+08/30 00:31:49 - mmengine - INFO - The best checkpoint with 0.6126 loveda/mIoU at 6 epoch is saved to best_loveda_mIoU_epoch_6.pth.
+08/30 00:31:52 - mmengine - INFO - [Checkpoint] mIoU=61.26% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_6.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/30 00:34:00 - mmengine - INFO - Epoch(train)  [7][ 50/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:51:37  time: 2.5220  data_time: 0.0101  memory: 6280  grad_norm: 1.2529  loss: 0.3249  decode.loss_ce: 0.1551  decode.loss_dice: 0.0347  decode.loss_safe_focal: 0.0171  decode.loss_lovasz: 0.1179  decode.acc_seg: 80.1842
+08/30 00:36:03 - mmengine - INFO - Epoch(train)  [7][100/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:48:58  time: 2.4461  data_time: 0.0108  memory: 6281  grad_norm: 0.8822  loss: 0.3292  decode.loss_ce: 0.1541  decode.loss_dice: 0.0355  decode.loss_safe_focal: 0.0190  decode.loss_lovasz: 0.1207  decode.acc_seg: 84.5074
+08/30 00:38:09 - mmengine - INFO - Epoch(train)  [7][150/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:46:26  time: 2.4514  data_time: 0.0108  memory: 6281  grad_norm: 2.4371  loss: 0.3514  decode.loss_ce: 0.1784  decode.loss_dice: 0.0355  decode.loss_safe_focal: 0.0227  decode.loss_lovasz: 0.1148  decode.acc_seg: 86.8189
+08/30 00:40:20 - mmengine - INFO - Epoch(train)  [7][200/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:44:19  time: 2.4577  data_time: 0.0106  memory: 6281  grad_norm: 1.9166  loss: 0.3142  decode.loss_ce: 0.1401  decode.loss_dice: 0.0350  decode.loss_safe_focal: 0.0194  decode.loss_lovasz: 0.1198  decode.acc_seg: 69.2295
+08/30 00:40:55 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 00:42:24 - mmengine - INFO - Epoch(train)  [7][250/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:41:44  time: 2.4837  data_time: 0.0114  memory: 6280  grad_norm: 1.0906  loss: 0.2982  decode.loss_ce: 0.1406  decode.loss_dice: 0.0334  decode.loss_safe_focal: 0.0173  decode.loss_lovasz: 0.1069  decode.acc_seg: 75.8772
+08/30 00:44:34 - mmengine - INFO - Epoch(train)  [7][300/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:39:32  time: 2.4815  data_time: 0.0115  memory: 6281  grad_norm: 0.8558  loss: 0.3357  decode.loss_ce: 0.1636  decode.loss_dice: 0.0369  decode.loss_safe_focal: 0.0215  decode.loss_lovasz: 0.1136  decode.acc_seg: 82.2611
+08/30 00:46:40 - mmengine - INFO - Epoch(train)  [7][350/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:37:03  time: 2.5302  data_time: 0.0112  memory: 6281  grad_norm: 0.8336  loss: 0.3460  decode.loss_ce: 0.1674  decode.loss_dice: 0.0378  decode.loss_safe_focal: 0.0220  decode.loss_lovasz: 0.1189  decode.acc_seg: 83.1236
+08/30 00:48:43 - mmengine - INFO - Epoch(train)  [7][400/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:34:27  time: 2.4752  data_time: 0.0117  memory: 6280  grad_norm: 1.6732  loss: 0.3945  decode.loss_ce: 0.1966  decode.loss_dice: 0.0388  decode.loss_safe_focal: 0.0272  decode.loss_lovasz: 0.1318  decode.acc_seg: 67.3208
+08/30 00:50:50 - mmengine - INFO - Epoch(train)  [7][450/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:32:03  time: 2.4717  data_time: 0.0115  memory: 6281  grad_norm: 0.9958  loss: 0.3607  decode.loss_ce: 0.1799  decode.loss_dice: 0.0373  decode.loss_safe_focal: 0.0191  decode.loss_lovasz: 0.1244  decode.acc_seg: 85.4356
+08/30 00:52:55 - mmengine - INFO - Epoch(train)  [7][500/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:29:35  time: 2.6512  data_time: 0.0113  memory: 6281  grad_norm: 1.7017  loss: 0.4118  decode.loss_ce: 0.2158  decode.loss_dice: 0.0432  decode.loss_safe_focal: 0.0317  decode.loss_lovasz: 0.1210  decode.acc_seg: 71.9507
+08/30 00:55:03 - mmengine - INFO - Epoch(train)  [7][550/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:27:19  time: 2.4497  data_time: 0.0112  memory: 6273  grad_norm: 1.2378  loss: 0.3538  decode.loss_ce: 0.1771  decode.loss_dice: 0.0373  decode.loss_safe_focal: 0.0211  decode.loss_lovasz: 0.1183  decode.acc_seg: 73.4208
+08/30 00:57:08 - mmengine - INFO - Epoch(train)  [7][600/631]  base_lr: 8.9393e-05 lr: 8.9393e-05  eta: 11:24:51  time: 2.5192  data_time: 0.0106  memory: 6281  grad_norm: 1.8743  loss: 0.3789  decode.loss_ce: 0.1960  decode.loss_dice: 0.0361  decode.loss_safe_focal: 0.0256  decode.loss_lovasz: 0.1212  decode.acc_seg: 86.6303
+08/30 00:58:29 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 00:58:29 - mmengine - INFO - Saving checkpoint at 7 epochs
+08/30 00:59:05 - mmengine - INFO - Epoch(val)  [7][50/53]    eta: 0:00:02  time: 0.6636  data_time: 0.0091  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           52.30
+  building             63.78
+  road                 58.25
+  water                68.56
+  barren               40.17
+  vegetation           41.52
+  agricultural         59.44
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 60.50
+  aAcc                 71.51
+======================================================================
+
+08/30 00:59:16 - mmengine - INFO - Epoch(val) [7][53/53]    loveda/background_IoU: 0.5230  loveda/building_IoU: 0.6378  loveda/road_IoU: 0.5825  loveda/water_IoU: 0.6856  loveda/barren_IoU: 0.4017  loveda/vegetation_IoU: 0.4152  loveda/agricultural_IoU: 0.5944  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.6050  loveda/mAcc: 0.7508  loveda/aAcc: 0.7151  data_time: 0.0146  time: 0.6922
+08/30 00:59:16 - mmengine - INFO - [Checkpoint] mIoU=60.50% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_7.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/30 01:01:24 - mmengine - INFO - Epoch(train)  [8][ 50/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 11:21:12  time: 2.5133  data_time: 0.0118  memory: 6281  grad_norm: 1.1253  loss: 0.3393  decode.loss_ce: 0.1669  decode.loss_dice: 0.0347  decode.loss_safe_focal: 0.0213  decode.loss_lovasz: 0.1163  decode.acc_seg: 86.7109
+08/30 01:03:03 - mmengine - INFO - Epoch(train)  [8][100/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 11:17:12  time: 1.9173  data_time: 0.0106  memory: 6278  grad_norm: 1.4013  loss: 0.3256  decode.loss_ce: 0.1530  decode.loss_dice: 0.0340  decode.loss_safe_focal: 0.0169  decode.loss_lovasz: 0.1216  decode.acc_seg: 87.5434
+08/30 01:04:39 - mmengine - INFO - Epoch(train)  [8][150/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 11:13:10  time: 1.9144  data_time: 0.0105  memory: 6281  grad_norm: 1.0115  loss: 0.3277  decode.loss_ce: 0.1560  decode.loss_dice: 0.0350  decode.loss_safe_focal: 0.0176  decode.loss_lovasz: 0.1192  decode.acc_seg: 74.5720
+08/30 01:06:15 - mmengine - INFO - Epoch(train)  [8][200/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 11:09:07  time: 1.9214  data_time: 0.0104  memory: 6281  grad_norm: 1.4195  loss: 0.3035  decode.loss_ce: 0.1443  decode.loss_dice: 0.0337  decode.loss_safe_focal: 0.0167  decode.loss_lovasz: 0.1089  decode.acc_seg: 76.9016
+08/30 01:07:50 - mmengine - INFO - Epoch(train)  [8][250/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 11:05:06  time: 1.9187  data_time: 0.0106  memory: 6281  grad_norm: 1.1260  loss: 0.3667  decode.loss_ce: 0.1853  decode.loss_dice: 0.0370  decode.loss_safe_focal: 0.0252  decode.loss_lovasz: 0.1193  decode.acc_seg: 78.5130
+08/30 01:09:26 - mmengine - INFO - Epoch(train)  [8][300/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 11:01:11  time: 1.9116  data_time: 0.0105  memory: 6278  grad_norm: 1.1657  loss: 0.2887  decode.loss_ce: 0.1328  decode.loss_dice: 0.0328  decode.loss_safe_focal: 0.0159  decode.loss_lovasz: 0.1072  decode.acc_seg: 69.5666
+08/30 01:11:02 - mmengine - INFO - Epoch(train)  [8][350/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 10:57:18  time: 1.9177  data_time: 0.0102  memory: 6281  grad_norm: 1.3029  loss: 0.3257  decode.loss_ce: 0.1545  decode.loss_dice: 0.0345  decode.loss_safe_focal: 0.0186  decode.loss_lovasz: 0.1182  decode.acc_seg: 82.7064
+08/30 01:12:37 - mmengine - INFO - Epoch(train)  [8][400/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 10:53:24  time: 1.8843  data_time: 0.0104  memory: 6281  grad_norm: 1.4108  loss: 0.3397  decode.loss_ce: 0.1649  decode.loss_dice: 0.0342  decode.loss_safe_focal: 0.0207  decode.loss_lovasz: 0.1199  decode.acc_seg: 85.4518
+08/30 01:14:11 - mmengine - INFO - Epoch(train)  [8][450/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 10:49:34  time: 1.9325  data_time: 0.0106  memory: 6281  grad_norm: 1.2909  loss: 0.3218  decode.loss_ce: 0.1564  decode.loss_dice: 0.0334  decode.loss_safe_focal: 0.0209  decode.loss_lovasz: 0.1111  decode.acc_seg: 81.1390
+08/30 01:15:47 - mmengine - INFO - Epoch(train)  [8][500/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 10:45:48  time: 1.8536  data_time: 0.0100  memory: 6281  grad_norm: 1.3089  loss: 0.3259  decode.loss_ce: 0.1618  decode.loss_dice: 0.0329  decode.loss_safe_focal: 0.0214  decode.loss_lovasz: 0.1098  decode.acc_seg: 75.6379
+08/30 01:17:22 - mmengine - INFO - Epoch(train)  [8][550/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 10:42:05  time: 1.9130  data_time: 0.0102  memory: 6281  grad_norm: 1.1045  loss: 0.3019  decode.loss_ce: 0.1423  decode.loss_dice: 0.0329  decode.loss_safe_focal: 0.0161  decode.loss_lovasz: 0.1106  decode.acc_seg: 69.9701
+08/30 01:18:24 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 01:18:57 - mmengine - INFO - Epoch(train)  [8][600/631]  base_lr: 8.5857e-05 lr: 8.5857e-05  eta: 10:38:21  time: 1.9320  data_time: 0.0105  memory: 6279  grad_norm: 1.1457  loss: 0.3328  decode.loss_ce: 0.1632  decode.loss_dice: 0.0376  decode.loss_safe_focal: 0.0211  decode.loss_lovasz: 0.1110  decode.acc_seg: 73.6264
+08/30 01:19:55 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 01:19:55 - mmengine - INFO - Saving checkpoint at 8 epochs
+08/30 01:20:18 - mmengine - INFO - Epoch(val)  [8][50/53]    eta: 0:00:01  time: 0.4242  data_time: 0.0093  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           45.23
+  building             64.85
+  road                 61.32
+  water                69.84
+  barren               36.63
+  vegetation           48.80
+  agricultural         62.44
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 61.14
+  aAcc                 71.06
+======================================================================
+
+08/30 01:20:27 - mmengine - INFO - Epoch(val) [8][53/53]    loveda/background_IoU: 0.4523  loveda/building_IoU: 0.6485  loveda/road_IoU: 0.6132  loveda/water_IoU: 0.6984  loveda/barren_IoU: 0.3663  loveda/vegetation_IoU: 0.4880  loveda/agricultural_IoU: 0.6244  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.6114  loveda/mAcc: 0.7793  loveda/aAcc: 0.7106  data_time: 0.0160  time: 0.4321
+08/30 01:20:27 - mmengine - INFO - [Checkpoint] mIoU=61.14% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_8.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/30 01:22:03 - mmengine - INFO - Epoch(train)  [9][ 50/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:32:26  time: 1.9090  data_time: 0.0101  memory: 6281  grad_norm: 0.7624  loss: 0.2670  decode.loss_ce: 0.1208  decode.loss_dice: 0.0286  decode.loss_safe_focal: 0.0146  decode.loss_lovasz: 0.1029  decode.acc_seg: 86.6495
+08/30 01:23:39 - mmengine - INFO - Epoch(train)  [9][100/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:28:53  time: 1.9295  data_time: 0.0108  memory: 6281  grad_norm: 2.1098  loss: 0.3285  decode.loss_ce: 0.1662  decode.loss_dice: 0.0332  decode.loss_safe_focal: 0.0231  decode.loss_lovasz: 0.1059  decode.acc_seg: 87.2245
+08/30 01:25:13 - mmengine - INFO - Epoch(train)  [9][150/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:25:19  time: 1.8797  data_time: 0.0102  memory: 6281  grad_norm: 1.1128  loss: 0.3190  decode.loss_ce: 0.1489  decode.loss_dice: 0.0345  decode.loss_safe_focal: 0.0165  decode.loss_lovasz: 0.1191  decode.acc_seg: 80.9041
+08/30 01:26:49 - mmengine - INFO - Epoch(train)  [9][200/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:21:50  time: 1.9090  data_time: 0.0101  memory: 6281  grad_norm: 1.2583  loss: 0.3234  decode.loss_ce: 0.1521  decode.loss_dice: 0.0352  decode.loss_safe_focal: 0.0190  decode.loss_lovasz: 0.1172  decode.acc_seg: 78.1862
+08/30 01:28:24 - mmengine - INFO - Epoch(train)  [9][250/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:18:23  time: 1.8635  data_time: 0.0100  memory: 6281  grad_norm: 1.0523  loss: 0.3174  decode.loss_ce: 0.1534  decode.loss_dice: 0.0333  decode.loss_safe_focal: 0.0212  decode.loss_lovasz: 0.1095  decode.acc_seg: 65.4517
+08/30 01:30:01 - mmengine - INFO - Epoch(train)  [9][300/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:15:01  time: 1.9521  data_time: 0.0103  memory: 6281  grad_norm: 1.6593  loss: 0.3266  decode.loss_ce: 0.1575  decode.loss_dice: 0.0344  decode.loss_safe_focal: 0.0236  decode.loss_lovasz: 0.1111  decode.acc_seg: 81.0316
+08/30 01:31:36 - mmengine - INFO - Epoch(train)  [9][350/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:11:35  time: 1.8988  data_time: 0.0099  memory: 6271  grad_norm: 1.0594  loss: 0.2916  decode.loss_ce: 0.1339  decode.loss_dice: 0.0313  decode.loss_safe_focal: 0.0184  decode.loss_lovasz: 0.1080  decode.acc_seg: 79.8187
+08/30 01:33:10 - mmengine - INFO - Epoch(train)  [9][400/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:08:11  time: 1.9057  data_time: 0.0101  memory: 6281  grad_norm: 2.0486  loss: 0.3458  decode.loss_ce: 0.1647  decode.loss_dice: 0.0380  decode.loss_safe_focal: 0.0212  decode.loss_lovasz: 0.1219  decode.acc_seg: 76.7160
+08/30 01:34:46 - mmengine - INFO - Epoch(train)  [9][450/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:04:53  time: 1.9077  data_time: 0.0104  memory: 6271  grad_norm: 1.4742  loss: 0.3445  decode.loss_ce: 0.1719  decode.loss_dice: 0.0348  decode.loss_safe_focal: 0.0218  decode.loss_lovasz: 0.1160  decode.acc_seg: 85.4710
+08/30 01:36:22 - mmengine - INFO - Epoch(train)  [9][500/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 10:01:36  time: 1.9160  data_time: 0.0101  memory: 6281  grad_norm: 0.9953  loss: 0.3181  decode.loss_ce: 0.1529  decode.loss_dice: 0.0327  decode.loss_safe_focal: 0.0190  decode.loss_lovasz: 0.1135  decode.acc_seg: 76.7740
+08/30 01:37:58 - mmengine - INFO - Epoch(train)  [9][550/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 9:58:23  time: 1.9158  data_time: 0.0102  memory: 6281  grad_norm: 1.0881  loss: 0.3326  decode.loss_ce: 0.1615  decode.loss_dice: 0.0363  decode.loss_safe_focal: 0.0196  decode.loss_lovasz: 0.1151  decode.acc_seg: 72.9780
+08/30 01:39:35 - mmengine - INFO - Epoch(train)  [9][600/631]  base_lr: 8.2321e-05 lr: 8.2321e-05  eta: 9:55:11  time: 1.9164  data_time: 0.0101  memory: 6281  grad_norm: 1.2774  loss: 0.2634  decode.loss_ce: 0.1199  decode.loss_dice: 0.0278  decode.loss_safe_focal: 0.0148  decode.loss_lovasz: 0.1009  decode.acc_seg: 81.2372
+08/30 01:40:34 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 01:40:34 - mmengine - INFO - Saving checkpoint at 9 epochs
+08/30 01:40:58 - mmengine - INFO - Epoch(val)  [9][50/53]    eta: 0:00:01  time: 0.4258  data_time: 0.0091  memory: 6262  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           42.06
+  building             65.79
+  road                 62.13
+  water                68.57
+  barren               34.44
+  vegetation           44.65
+  agricultural         59.57
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 59.65
+  aAcc                 69.28
+======================================================================
+
+08/30 01:41:08 - mmengine - INFO - Epoch(val) [9][53/53]    loveda/background_IoU: 0.4206  loveda/building_IoU: 0.6579  loveda/road_IoU: 0.6213  loveda/water_IoU: 0.6857  loveda/barren_IoU: 0.3444  loveda/vegetation_IoU: 0.4465  loveda/agricultural_IoU: 0.5957  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.5965  loveda/mAcc: 0.7400  loveda/aAcc: 0.6928  data_time: 0.0154  time: 0.4239
+08/30 01:41:08 - mmengine - INFO - [Checkpoint] mIoU=59.65% < 60.0%, deleted /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_9.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/30 01:42:44 - mmengine - INFO - Epoch(train) [10][ 50/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:50:04  time: 1.9722  data_time: 0.0116  memory: 6281  grad_norm: 0.8547  loss: 0.2950  decode.loss_ce: 0.1389  decode.loss_dice: 0.0312  decode.loss_safe_focal: 0.0154  decode.loss_lovasz: 0.1096  decode.acc_seg: 78.2841
+08/30 01:44:21 - mmengine - INFO - Epoch(train) [10][100/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:46:58  time: 1.9718  data_time: 0.0109  memory: 6281  grad_norm: 0.8545  loss: 0.2633  decode.loss_ce: 0.1167  decode.loss_dice: 0.0284  decode.loss_safe_focal: 0.0133  decode.loss_lovasz: 0.1048  decode.acc_seg: 83.1677
+08/30 01:45:56 - mmengine - INFO - Epoch(train) [10][150/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:43:49  time: 1.8856  data_time: 0.0101  memory: 6281  grad_norm: 1.1672  loss: 0.3108  decode.loss_ce: 0.1525  decode.loss_dice: 0.0334  decode.loss_safe_focal: 0.0192  decode.loss_lovasz: 0.1057  decode.acc_seg: 83.5687
+08/30 01:47:32 - mmengine - INFO - Epoch(train) [10][200/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:40:44  time: 1.8994  data_time: 0.0102  memory: 6281  grad_norm: 0.8602  loss: 0.2868  decode.loss_ce: 0.1260  decode.loss_dice: 0.0314  decode.loss_safe_focal: 0.0139  decode.loss_lovasz: 0.1155  decode.acc_seg: 81.7179
+08/30 01:49:06 - mmengine - INFO - Epoch(train) [10][250/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:37:36  time: 1.8736  data_time: 0.0100  memory: 6281  grad_norm: 0.9164  loss: 0.2699  decode.loss_ce: 0.1247  decode.loss_dice: 0.0289  decode.loss_safe_focal: 0.0153  decode.loss_lovasz: 0.1010  decode.acc_seg: 83.0267
+08/30 01:50:40 - mmengine - INFO - Epoch(train) [10][300/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:34:30  time: 1.9096  data_time: 0.0102  memory: 6281  grad_norm: 0.9329  loss: 0.2844  decode.loss_ce: 0.1377  decode.loss_dice: 0.0286  decode.loss_safe_focal: 0.0181  decode.loss_lovasz: 0.1001  decode.acc_seg: 84.4964
+08/30 01:51:20 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 01:52:16 - mmengine - INFO - Epoch(train) [10][350/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:31:27  time: 1.9078  data_time: 0.0105  memory: 6280  grad_norm: 1.1568  loss: 0.2988  decode.loss_ce: 0.1438  decode.loss_dice: 0.0305  decode.loss_safe_focal: 0.0174  decode.loss_lovasz: 0.1072  decode.acc_seg: 85.9068
+08/30 01:53:50 - mmengine - INFO - Epoch(train) [10][400/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:28:24  time: 1.8797  data_time: 0.0107  memory: 6281  grad_norm: 0.8833  loss: 0.2829  decode.loss_ce: 0.1347  decode.loss_dice: 0.0286  decode.loss_safe_focal: 0.0147  decode.loss_lovasz: 0.1048  decode.acc_seg: 81.7294
+08/30 01:55:26 - mmengine - INFO - Epoch(train) [10][450/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:25:27  time: 1.8947  data_time: 0.0104  memory: 6281  grad_norm: 1.3787  loss: 0.3212  decode.loss_ce: 0.1524  decode.loss_dice: 0.0344  decode.loss_safe_focal: 0.0202  decode.loss_lovasz: 0.1143  decode.acc_seg: 77.1870
+08/30 01:57:03 - mmengine - INFO - Epoch(train) [10][500/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:22:32  time: 1.9081  data_time: 0.0107  memory: 6281  grad_norm: 1.2272  loss: 0.3188  decode.loss_ce: 0.1536  decode.loss_dice: 0.0338  decode.loss_safe_focal: 0.0202  decode.loss_lovasz: 0.1112  decode.acc_seg: 86.0662
+08/30 01:58:40 - mmengine - INFO - Epoch(train) [10][550/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:19:39  time: 1.8763  data_time: 0.0102  memory: 6281  grad_norm: 0.7985  loss: 0.2608  decode.loss_ce: 0.1132  decode.loss_dice: 0.0290  decode.loss_safe_focal: 0.0133  decode.loss_lovasz: 0.1053  decode.acc_seg: 79.2015
+08/30 02:00:15 - mmengine - INFO - Epoch(train) [10][600/631]  base_lr: 7.8786e-05 lr: 7.8786e-05  eta: 9:16:42  time: 1.8528  data_time: 0.0103  memory: 6281  grad_norm: 1.9762  loss: 0.3425  decode.loss_ce: 0.1646  decode.loss_dice: 0.0355  decode.loss_safe_focal: 0.0232  decode.loss_lovasz: 0.1191  decode.acc_seg: 86.6887
+08/30 02:01:12 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 02:01:12 - mmengine - INFO - Saving checkpoint at 10 epochs
+08/30 02:01:35 - mmengine - INFO - Epoch(val) [10][50/53]    eta: 0:00:01  time: 0.4243  data_time: 0.0092  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           53.95
+  building             65.68
+  road                 60.54
+  water                69.83
+  barren               36.16
+  vegetation           44.03
+  agricultural         57.55
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 60.97
+  aAcc                 71.64
+======================================================================
+
+08/30 02:01:44 - mmengine - INFO - Epoch(val) [10][53/53]    loveda/background_IoU: 0.5395  loveda/building_IoU: 0.6568  loveda/road_IoU: 0.6054  loveda/water_IoU: 0.6983  loveda/barren_IoU: 0.3616  loveda/vegetation_IoU: 0.4403  loveda/agricultural_IoU: 0.5755  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.6097  loveda/mAcc: 0.7681  loveda/aAcc: 0.7164  data_time: 0.0154  time: 0.4234
+08/30 02:01:44 - mmengine - INFO - [Checkpoint] mIoU=60.97% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_10.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/30 02:03:20 - mmengine - INFO - Epoch(train) [11][ 50/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 9:11:57  time: 1.8968  data_time: 0.0099  memory: 6281  grad_norm: 0.9505  loss: 0.2641  decode.loss_ce: 0.1226  decode.loss_dice: 0.0264  decode.loss_safe_focal: 0.0168  decode.loss_lovasz: 0.0982  decode.acc_seg: 85.9936
+08/30 02:04:55 - mmengine - INFO - Epoch(train) [11][100/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 9:09:04  time: 1.8969  data_time: 0.0101  memory: 6281  grad_norm: 0.7846  loss: 0.2923  decode.loss_ce: 0.1338  decode.loss_dice: 0.0318  decode.loss_safe_focal: 0.0154  decode.loss_lovasz: 0.1114  decode.acc_seg: 90.0923
+08/30 02:06:31 - mmengine - INFO - Epoch(train) [11][150/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 9:06:14  time: 1.9292  data_time: 0.0111  memory: 6274  grad_norm: 1.8907  loss: 0.3222  decode.loss_ce: 0.1505  decode.loss_dice: 0.0342  decode.loss_safe_focal: 0.0199  decode.loss_lovasz: 0.1176  decode.acc_seg: 82.2160
+08/30 02:08:11 - mmengine - INFO - Epoch(train) [11][200/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 9:03:35  time: 1.9930  data_time: 0.0103  memory: 6281  grad_norm: 1.3321  loss: 0.2713  decode.loss_ce: 0.1255  decode.loss_dice: 0.0287  decode.loss_safe_focal: 0.0155  decode.loss_lovasz: 0.1017  decode.acc_seg: 82.6145
+08/30 02:09:48 - mmengine - INFO - Epoch(train) [11][250/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 9:00:49  time: 1.9491  data_time: 0.0107  memory: 6281  grad_norm: 0.7820  loss: 0.2790  decode.loss_ce: 0.1258  decode.loss_dice: 0.0308  decode.loss_safe_focal: 0.0154  decode.loss_lovasz: 0.1071  decode.acc_seg: 88.1017
+08/30 02:11:24 - mmengine - INFO - Epoch(train) [11][300/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 8:58:02  time: 1.8843  data_time: 0.0100  memory: 6281  grad_norm: 0.9596  loss: 0.2547  decode.loss_ce: 0.1183  decode.loss_dice: 0.0249  decode.loss_safe_focal: 0.0146  decode.loss_lovasz: 0.0969  decode.acc_seg: 84.9166
+08/30 02:13:03 - mmengine - INFO - Epoch(train) [11][350/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 8:55:23  time: 1.9192  data_time: 0.0100  memory: 6281  grad_norm: 1.0477  loss: 0.2930  decode.loss_ce: 0.1339  decode.loss_dice: 0.0311  decode.loss_safe_focal: 0.0162  decode.loss_lovasz: 0.1117  decode.acc_seg: 76.7271
+08/30 02:14:39 - mmengine - INFO - Epoch(train) [11][400/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 8:52:40  time: 1.9618  data_time: 0.0109  memory: 6281  grad_norm: 0.9795  loss: 0.2390  decode.loss_ce: 0.1052  decode.loss_dice: 0.0255  decode.loss_safe_focal: 0.0122  decode.loss_lovasz: 0.0961  decode.acc_seg: 83.3160
+08/30 02:16:16 - mmengine - INFO - Epoch(train) [11][450/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 8:49:59  time: 1.9971  data_time: 0.0118  memory: 6281  grad_norm: 1.8359  loss: 0.3132  decode.loss_ce: 0.1458  decode.loss_dice: 0.0337  decode.loss_safe_focal: 0.0189  decode.loss_lovasz: 0.1147  decode.acc_seg: 79.6375
+08/30 02:17:54 - mmengine - INFO - Epoch(train) [11][500/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 8:47:21  time: 1.9658  data_time: 0.0104  memory: 6281  grad_norm: 0.9083  loss: 0.2503  decode.loss_ce: 0.1127  decode.loss_dice: 0.0250  decode.loss_safe_focal: 0.0138  decode.loss_lovasz: 0.0988  decode.acc_seg: 89.6974
+08/30 02:19:31 - mmengine - INFO - Epoch(train) [11][550/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 8:44:41  time: 1.9162  data_time: 0.0108  memory: 6281  grad_norm: 0.8297  loss: 0.2638  decode.loss_ce: 0.1194  decode.loss_dice: 0.0276  decode.loss_safe_focal: 0.0148  decode.loss_lovasz: 0.1019  decode.acc_seg: 80.8820
+08/30 02:21:07 - mmengine - INFO - Epoch(train) [11][600/631]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 8:42:01  time: 1.8869  data_time: 0.0099  memory: 6281  grad_norm: 1.0437  loss: 0.2682  decode.loss_ce: 0.1194  decode.loss_dice: 0.0278  decode.loss_safe_focal: 0.0127  decode.loss_lovasz: 0.1082  decode.acc_seg: 86.2745
+08/30 02:22:07 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 02:22:07 - mmengine - INFO - Saving checkpoint at 11 epochs
+08/30 02:22:30 - mmengine - INFO - Epoch(val) [11][50/53]    eta: 0:00:01  time: 0.4236  data_time: 0.0090  memory: 6270  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           51.50
+  building             64.28
+  road                 61.47
+  water                69.90
+  barren               34.38
+  vegetation           45.77
+  agricultural         52.82
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 60.01
+  aAcc                 69.80
+======================================================================
+
+08/30 02:22:40 - mmengine - INFO - Epoch(val) [11][53/53]    loveda/background_IoU: 0.5150  loveda/building_IoU: 0.6428  loveda/road_IoU: 0.6147  loveda/water_IoU: 0.6990  loveda/barren_IoU: 0.3438  loveda/vegetation_IoU: 0.4577  loveda/agricultural_IoU: 0.5282  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.6001  loveda/mAcc: 0.7472  loveda/aAcc: 0.6980  data_time: 0.0156  time: 0.4241
+08/30 02:22:40 - mmengine - INFO - [Checkpoint] mIoU=60.01% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_11.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+08/30 02:24:15 - mmengine - INFO - Epoch(train) [12][ 50/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:37:42  time: 1.9073  data_time: 0.0100  memory: 6281  grad_norm: 1.0549  loss: 0.2427  decode.loss_ce: 0.1137  decode.loss_dice: 0.0246  decode.loss_safe_focal: 0.0140  decode.loss_lovasz: 0.0904  decode.acc_seg: 84.3708
+08/30 02:24:33 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 02:25:51 - mmengine - INFO - Epoch(train) [12][100/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:35:03  time: 1.9135  data_time: 0.0103  memory: 6281  grad_norm: 1.1568  loss: 0.2680  decode.loss_ce: 0.1183  decode.loss_dice: 0.0277  decode.loss_safe_focal: 0.0158  decode.loss_lovasz: 0.1062  decode.acc_seg: 78.7245
+08/30 02:27:28 - mmengine - INFO - Epoch(train) [12][150/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:32:27  time: 1.9592  data_time: 0.0117  memory: 6281  grad_norm: 1.1077  loss: 0.2809  decode.loss_ce: 0.1334  decode.loss_dice: 0.0291  decode.loss_safe_focal: 0.0156  decode.loss_lovasz: 0.1029  decode.acc_seg: 82.0555
+08/30 02:29:04 - mmengine - INFO - Epoch(train) [12][200/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:29:52  time: 1.9110  data_time: 0.0101  memory: 6281  grad_norm: 1.3288  loss: 0.3008  decode.loss_ce: 0.1415  decode.loss_dice: 0.0319  decode.loss_safe_focal: 0.0175  decode.loss_lovasz: 0.1100  decode.acc_seg: 79.9470
+08/30 02:30:39 - mmengine - INFO - Epoch(train) [12][250/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:27:15  time: 1.8957  data_time: 0.0098  memory: 6281  grad_norm: 1.4855  loss: 0.3044  decode.loss_ce: 0.1446  decode.loss_dice: 0.0314  decode.loss_safe_focal: 0.0210  decode.loss_lovasz: 0.1074  decode.acc_seg: 82.2661
+08/30 02:32:15 - mmengine - INFO - Epoch(train) [12][300/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:24:40  time: 1.8922  data_time: 0.0100  memory: 6281  grad_norm: 1.3217  loss: 0.2801  decode.loss_ce: 0.1274  decode.loss_dice: 0.0307  decode.loss_safe_focal: 0.0164  decode.loss_lovasz: 0.1055  decode.acc_seg: 84.9290
+08/30 02:33:50 - mmengine - INFO - Epoch(train) [12][350/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:22:04  time: 1.8683  data_time: 0.0101  memory: 6281  grad_norm: 0.9874  loss: 0.2607  decode.loss_ce: 0.1168  decode.loss_dice: 0.0289  decode.loss_safe_focal: 0.0144  decode.loss_lovasz: 0.1006  decode.acc_seg: 85.0520
+08/30 02:35:26 - mmengine - INFO - Epoch(train) [12][400/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:19:30  time: 1.9293  data_time: 0.0104  memory: 6281  grad_norm: 1.2981  loss: 0.3152  decode.loss_ce: 0.1515  decode.loss_dice: 0.0298  decode.loss_safe_focal: 0.0191  decode.loss_lovasz: 0.1148  decode.acc_seg: 83.0447
+08/30 02:37:00 - mmengine - INFO - Epoch(train) [12][450/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:16:55  time: 1.9301  data_time: 0.0103  memory: 6281  grad_norm: 1.4240  loss: 0.2708  decode.loss_ce: 0.1278  decode.loss_dice: 0.0279  decode.loss_safe_focal: 0.0159  decode.loss_lovasz: 0.0992  decode.acc_seg: 80.9691
+08/30 02:38:36 - mmengine - INFO - Epoch(train) [12][500/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:14:23  time: 1.8808  data_time: 0.0098  memory: 6281  grad_norm: 1.2697  loss: 0.2827  decode.loss_ce: 0.1325  decode.loss_dice: 0.0285  decode.loss_safe_focal: 0.0177  decode.loss_lovasz: 0.1040  decode.acc_seg: 73.7317
+08/30 02:40:12 - mmengine - INFO - Epoch(train) [12][550/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:11:51  time: 1.8863  data_time: 0.0101  memory: 6281  grad_norm: 0.8919  loss: 0.2303  decode.loss_ce: 0.0991  decode.loss_dice: 0.0245  decode.loss_safe_focal: 0.0117  decode.loss_lovasz: 0.0951  decode.acc_seg: 92.3605
+08/30 02:41:46 - mmengine - INFO - Epoch(train) [12][600/631]  base_lr: 7.1714e-05 lr: 7.1714e-05  eta: 8:09:19  time: 1.8661  data_time: 0.0100  memory: 6281  grad_norm: 0.9990  loss: 0.2675  decode.loss_ce: 0.1231  decode.loss_dice: 0.0281  decode.loss_safe_focal: 0.0167  decode.loss_lovasz: 0.0996  decode.acc_seg: 89.0028
+08/30 02:42:46 - mmengine - INFO - Exp name: sf5_loveda_config_20260829_214145
+08/30 02:42:46 - mmengine - INFO - Saving checkpoint at 12 epochs
+08/30 02:43:11 - mmengine - INFO - Epoch(val) [12][50/53]    eta: 0:00:01  time: 0.4337  data_time: 0.0119  memory: 6281  
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           48.48
+  building             65.17
+  road                 60.00
+  water                70.21
+  barren               35.12
+  vegetation           44.64
+  agricultural         60.73
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 60.54
+  aAcc                 70.81
+======================================================================
+
+08/30 02:43:21 - mmengine - INFO - Epoch(val) [12][53/53]    loveda/background_IoU: 0.4848  loveda/building_IoU: 0.6517  loveda/road_IoU: 0.6000  loveda/water_IoU: 0.7021  loveda/barren_IoU: 0.3512  loveda/vegetation_IoU: 0.4464  loveda/agricultural_IoU: 0.6073  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.6054  loveda/mAcc: 0.7628  loveda/aAcc: 0.7081  data_time: 0.0158  time: 0.4321
+08/30 02:43:21 - mmengine - INFO - [Checkpoint] mIoU=60.54% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_12.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(

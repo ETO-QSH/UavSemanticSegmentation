@@ -387,10 +387,13 @@ def main():
 
     if args.load_from:
         cfg.load_from = args.load_from
+
     if args.max_epochs:
         cfg.train_cfg.max_epochs = args.max_epochs
+
     if args.resume:
         cfg.resume = True
+        
     if args.amp:
         cfg.optim_wrapper.type = 'AmpOptimWrapper'
         cfg.optim_wrapper.loss_scale = 'dynamic'

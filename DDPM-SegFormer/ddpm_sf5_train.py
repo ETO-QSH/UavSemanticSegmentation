@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import argparse
 import numpy as np
@@ -12,6 +13,8 @@ import torch.nn.functional as F
 
 import mmcv
 mmcv.__version__ = '2.0.0'
+sys.path.insert(0, 'DDPM-SegFormer')
+from ddpm.unet import UNet
 
 from mmengine.hooks import Hook
 from mmengine.config import Config
@@ -23,6 +26,7 @@ from mmengine.registry import MODELS, HOOKS
 from mmseg.datasets import BaseSegDataset
 from mmseg.registry import DATASETS, METRICS
 from mmseg.utils import register_all_modules
+
 
 
 PALETTE = {
@@ -144,7 +148,6 @@ class OhemCELoss(nn.Module):
 
         logp = F.log_softmax(pred, dim=1)
         logp = logp.permute(0, 2, 3, 1).reshape(-1, C)
-
         target = target.reshape(-1).long()
 
         if self.ignore_index is not None:
@@ -333,10 +336,6 @@ class MetricsRecorderHook(Hook):
                 val = val.item()
             return val
 
-        raw_miou = metrics.get('mIoU', 0.0)
-        if isinstance(raw_miou, torch.Tensor):
-            raw_miou = raw_miou.item()
-
         raw_miou = get_metric('mIoU', 0.0)
         miou_pct = float(raw_miou) * 100.0
 
@@ -368,10 +367,248 @@ class MetricsRecorderHook(Hook):
             json.dump(self.history, f, indent=4, ensure_ascii=False)
 
 
+class DDPMFeatureExtractor(nn.Module):
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+        self.features = {}
+        self.handles = []
+
+        self.target_layers = {
+            'downs.0': 'D1',
+            'downs.2': 'D2',
+            'downs.4': 'D3',
+            'downs.6': 'D4',
+            'downs.8': 'D5',
+        }
+
+        modules = dict(self.model.named_modules())
+
+        for module_name, feature_name in self.target_layers.items():
+            if module_name not in modules:
+                raise RuntimeError(f'Cannot find DDPM layer: {module_name}')
+            self.handles.append(
+                modules[module_name].register_forward_hook(
+                    self._make_hook(feature_name)
+                )
+            )
+
+    def _make_hook(self, feature_name):
+        def hook(module, inputs, output):
+            if isinstance(output, torch.Tensor):
+                self.features[feature_name] = output
+            elif isinstance(output, (tuple, list)):
+                for item in output:
+                    if isinstance(item, torch.Tensor):
+                        self.features[feature_name] = item
+                        break
+        return hook
+
+    def clear(self):
+        self.features.clear()
+
+    def remove_hooks(self):
+        for handle in self.handles:
+            handle.remove()
+        self.handles.clear()
+
+    def forward(self, image, timestep):
+        self.clear()
+        self.model(image, timestep)
+
+        features = {
+            'D1': self.features['D1'],
+            'D2': self.features['D2'],
+            'D3': self.features['D3'],
+            'D4': self.features['D4'],
+            'D5': self.features['D5'],
+        }
+
+        self.clear()
+        return features
+
+
+class DDPMProjection(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+        self.d12 = nn.Sequential(
+            nn.Conv2d(128, 64, 1),
+            nn.Conv2d(64, 64, 3, stride=2, padding=1)
+        )
+
+        self.d3 = nn.Conv2d(512, 128, 1)
+        self.d4 = nn.Conv2d(1024, 320, 1)
+        self.d5 = nn.Sequential(
+            nn.Conv2d(1024, 512, 1),
+            nn.Conv2d(512, 512, 3, stride=2, padding=1)
+        )
+
+    def forward(self, features):
+        d1 = features['D1']
+        d2 = features['D2']
+        d3 = features['D3']
+        d4 = features['D4']
+        d5 = features['D5']
+
+        d1 = F.avg_pool2d(d1, kernel_size=2, stride=2)
+        d2 = F.avg_pool2d(d2, kernel_size=2, stride=2)
+
+        d12 = torch.cat([d1, d2], dim=1)
+        d12 = self.d12(d12)
+
+        d3 = self.d3(d3)
+        d4 = self.d4(d4)
+        d5 = self.d5(d5)
+
+        d3 = F.avg_pool2d(d3, kernel_size=2, stride=2)
+        d4 = F.avg_pool2d(d4, kernel_size=2, stride=2)
+
+        return {'D12': d12, 'D3': d3, 'D4': d4, 'D5': d5}
+
+
+class CrossAttention(nn.Module):
+    def __init__(self, query_dim, context_dim, heads=8, dim_head=32):
+        super().__init__()
+
+        inner_dim = heads * dim_head
+
+        self.heads = heads
+        self.dim_head = dim_head
+        self.scale = dim_head ** -0.5
+
+        self.to_q = nn.Linear(query_dim, inner_dim, bias=False)
+        self.to_k = nn.Linear(context_dim, inner_dim, bias=False)
+        self.to_v = nn.Linear(context_dim, inner_dim, bias=False)
+        self.to_out = nn.Linear(inner_dim, query_dim, bias=False)
+
+    def forward(self, query, context):
+        b, c, h, w = query.shape
+
+        q = query.flatten(2).transpose(1, 2)
+        k = context.flatten(2).transpose(1, 2)
+        v = context.flatten(2).transpose(1, 2)
+
+        q = self.to_q(q)
+        k = self.to_k(k)
+        v = self.to_v(v)
+
+        q = q.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
+        k = k.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
+        v = v.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
+
+        out = F.scaled_dot_product_attention(q, k, v)
+
+        out = out.transpose(1, 2).contiguous()
+        out = out.view(b, h * w, self.heads * self.dim_head)
+
+        out = self.to_out(out)
+        out = out.transpose(1, 2).reshape(b, c, h, w)
+
+        return out
+
+
+@MODELS.register_module()
+class DDPM_SF5(BaseModel):
+    def __init__(self, data_preprocessor, backbone, decode_head, train_cfg=None, test_cfg=None, init_cfg=None):
+        super().__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)
+
+        self.backbone = MODELS.build(backbone)
+        self.decode_head = MODELS.build(decode_head)
+
+        self.train_cfg = train_cfg
+        self.test_cfg = test_cfg
+
+        ddpm = UNet(
+            in_channel=3,
+            out_channel=3,
+            inner_channel=128,
+            channel_mults=[1, 2, 4, 8, 8],
+            attn_res=[16],
+            res_blocks=2,
+            dropout=0.2,
+            image_size=256
+        )
+
+        checkpoint = torch.load('pretrain/ddpm_pretrained.pth', map_location='cpu')
+
+        state_dict = checkpoint
+        if 'params' in checkpoint:
+            state_dict = checkpoint['params']
+        elif 'state_dict' in checkpoint:
+            state_dict = checkpoint['state_dict']
+
+        unet_state = {}
+        for key, value in state_dict.items():
+            if key.startswith('denoise_fn.'):
+                unet_state[key[len('denoise_fn.'):]] = value
+
+        result = ddpm.load_state_dict(unet_state, strict=True)
+        print(f'DDPM weight loading: {result}')
+
+        self.ddpm = DDPMFeatureExtractor(ddpm)
+
+        for p in self.ddpm.parameters():
+            p.requires_grad = False
+            
+        self.projection = DDPMProjection()
+
+        self.attn1 = CrossAttention(64, 64, heads=4, dim_head=32)
+        self.attn2 = CrossAttention(128, 128, heads=4, dim_head=32)
+        self.attn3 = CrossAttention(320, 320, heads=5, dim_head=32)
+        self.attn4 = CrossAttention(512, 512, heads=8, dim_head=32)
+
+        self.fusion_norm1 = nn.BatchNorm2d(64)
+        self.fusion_norm2 = nn.BatchNorm2d(128)
+        self.fusion_norm3 = nn.BatchNorm2d(320)
+        self.fusion_norm4 = nn.BatchNorm2d(512)
+
+    def extract_feat(self, inputs):
+        transformer_features = self.backbone(inputs)
+
+        with torch.no_grad():
+            ddpm_inputs = inputs.float()
+            timestep = torch.zeros(inputs.shape[0], dtype=torch.long, device=inputs.device)
+            ddpm_features = self.ddpm(ddpm_inputs, timestep)
+
+        projected = self.projection(ddpm_features)
+
+        t1, t2, t3, t4 = transformer_features
+        d12 = projected['D12']
+        d3 = projected['D3']
+        d4 = projected['D4']
+        d5 = projected['D5']
+
+        m1 = self.attn1(t1, d12)
+        m2 = self.attn2(t2, d3)
+        m3 = self.attn3(t3, d4)
+        m4 = self.attn4(t4, d5)
+
+        return (
+            self.fusion_norm1(t1 + m1),
+            self.fusion_norm2(t2 + m2),
+            self.fusion_norm3(t3 + m3),
+            self.fusion_norm4(t4 + m4),
+        )
+
+    def loss(self, inputs, data_samples):
+        x = self.extract_feat(inputs)
+        losses = self.decode_head.loss(x, data_samples, self.train_cfg)
+        return losses
+
+    def predict(self, inputs, data_samples):
+        x = self.extract_feat(inputs)
+        return self.decode_head.predict(x, data_samples, self.test_cfg)
+
+    def _forward(self, inputs, data_samples=None):
+        x = self.extract_feat(inputs)
+        return self.decode_head.forward(x)
+
+
 def main():
-    parser = argparse.ArgumentParser(description='SegFormer-B5 LoveDA Training')
-    parser.add_argument('--config', type=str, default='DDPM-SegFormer/sf5_loveda_config.py')
-    parser.add_argument('--work-dir', type=str, default='DDPM-SegFormer/work_dirs/sf5_loveda')
+    parser = argparse.ArgumentParser(description='DDPM-SegFormer-B5 LoveDA Training')
+    parser.add_argument('--config', type=str, default='DDPM-SegFormer/ddpm_sf5_config.py')
+    parser.add_argument('--work-dir', type=str, default='DDPM-SegFormer/work_dirs/ddpm_sf5_loveda')
     parser.add_argument('--load-from', type=str, default=None)
     parser.add_argument('--max-epochs', type=int, default=None)
     parser.add_argument('--eval-only', action='store_true')
@@ -385,18 +622,23 @@ def main():
     cfg = Config.fromfile(args.config)
     cfg.work_dir = args.work_dir
 
+    cfg.model.type = 'DDPM_SF5'
+
     if args.load_from:
         cfg.load_from = args.load_from
+
     if args.max_epochs:
         cfg.train_cfg.max_epochs = args.max_epochs
+
     if args.resume:
         cfg.resume = True
+
     if args.amp:
         cfg.optim_wrapper.type = 'AmpOptimWrapper'
         cfg.optim_wrapper.loss_scale = 'dynamic'
 
     print('=' * 60)
-    print('  SegFormer-B5 - LoveDA Only')
+    print('  DDPM-SegFormer-B5 - LoveDA Only')
     print('  Train: domain=LoveDA, split=test')
     print('  Val:   domain=LoveDA, split=val')
     print('=' * 60)
@@ -409,7 +651,7 @@ def main():
     print('=' * 60)
 
     runner = Runner.from_cfg(cfg)
-    
+
     if args.eval_only:
         if args.tta:
             cfg.test_dataloader.dataset.pipeline = cfg.tta_pipeline
