@@ -32,3 +32,4 @@ albumentations==2.0.8
 safetensors==0.8.0
 einops==0.8.2
 timm==1.0.28
+transformers==4.56.2

@@ -10,6 +10,8 @@ _meta_keys = (
     'ori_shape', 'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
 
+class_weight = [0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0]
+
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
@@ -96,7 +98,7 @@ model = dict(
         drop_rate=0.0,
         attn_drop_rate=0.0,
         drop_path_rate=0.15,
-        with_cp=False,
+        with_cp=True,
         init_cfg=dict(
             type='Pretrained',
             checkpoint='pretrain/mit_b5_backbone.pth'
@@ -117,7 +119,7 @@ model = dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
                 loss_weight=0.5,
-                class_weight=[0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0],
+                class_weight=class_weight,
             ),
             dict(
                 type='DiceLoss',
@@ -126,7 +128,7 @@ model = dict(
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.05,
+                loss_weight=0.1,
                 gamma=2.0,
                 class_weight=None,
                 ignore_index=ignore_index,
@@ -135,12 +137,12 @@ model = dict(
                 type='LovaszLoss',
                 loss_weight=0.1,
                 reduction='none',
-            ),
-        ],
+            )
+        ]
     ),
     auxiliary_head=None,
     train_cfg=dict(),
-    test_cfg=dict(mode='whole'),
+    test_cfg=dict(mode='whole')
 )
 
 optim_wrapper = dict(
@@ -158,17 +160,17 @@ optim_wrapper = dict(
             head=dict(lr_mult=10.0),
         )
     ),
-    clip_grad=dict(max_norm=1.0),
+    clip_grad=dict(max_norm=1.0)
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
-    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=3, end=16),
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
+    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=5, end=48),
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=16,
+    max_epochs=48,
     val_interval=1,
 )
 

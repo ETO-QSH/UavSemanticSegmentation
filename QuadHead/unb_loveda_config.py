@@ -10,6 +10,8 @@ _meta_keys = (
     'ori_shape', 'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
 
+class_weight = [0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0]
+
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
@@ -123,8 +125,8 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.5,
-                class_weight=[0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0],
+                loss_weight=0.6,
+                class_weight=class_weight,
             ),
             dict(
                 type='DiceLoss',
@@ -140,10 +142,10 @@ model = dict(
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.1,
+                loss_weight=0.05,
                 reduction='none',
-            ),
-        ],
+            )
+        ]
     ),
     auxiliary_head=dict(
         type='FCNHead',
@@ -161,11 +163,11 @@ model = dict(
             type='CrossEntropyLoss',
             use_sigmoid=False,
             loss_weight=0.4,
-            class_weight=[0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0],
+            class_weight=class_weight,
         ),
     ),
     train_cfg=dict(),
-    test_cfg=dict(mode='whole'),
+    test_cfg=dict(mode='whole')
 )
 
 optim_wrapper = dict(
@@ -184,17 +186,17 @@ optim_wrapper = dict(
             head=dict(lr_mult=10.0),
         )
     ),
-    clip_grad=dict(max_norm=1.0),
+    clip_grad=dict(max_norm=1.0)
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
-    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=3, end=16),
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
+    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=5, end=48),
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=16,
+    max_epochs=48,
     val_interval=1,
 )
 
@@ -208,7 +210,7 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=4,
+        max_keep_ckpts=6,
         save_last=True,
         save_optimizer=True,
         save_param_scheduler=True,
@@ -221,8 +223,8 @@ custom_hooks = [
     dict(
         type='MetricsRecorderHook',
         json_path='../../unb_loveda_metrics.json',
-        keep_line=60.0,
-        stop_miou=90.0,
+        keep_line=50.0,
+        stop_miou=75.0,
     )
 ]
 
