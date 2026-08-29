@@ -1,992 +1,648 @@
+import gc
 import os
 import sys
 import json
 import argparse
-from collections import OrderedDict
-
 import numpy as np
+
 from PIL import Image
 from tqdm import tqdm
+from pathlib import Path
 
 import torch
-import torch.nn.functional as F
-from torch.utils.data import Dataset, DataLoader
+import torch.nn as nn
+
+import mmcv
+mmcv.__version__ = '2.0.0'
+
+from mmengine.config import Config
+from mmseg.datasets import BaseSegDataset
+from mmseg.registry import DATASETS
+from mmseg.utils import register_all_modules
 
 
-# =============================================================================
-# PATH
-# =============================================================================
-
-ROOT = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(ROOT)
-DDPM_ROOT = os.path.join(ROOT, "ddpm")
-
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
-
-if DDPM_ROOT not in sys.path:
-    sys.path.insert(0, DDPM_ROOT)
-
-
-# =============================================================================
-# DDPM-CD SR3 UNET
-# =============================================================================
-
-from model.sr3_modules.unet import UNet
-
-
-# =============================================================================
-# CONFIG
-# =============================================================================
-
-JSON_PATH = os.path.join(ROOT, "domain_labels.json")
-
-CKPT_PATH = "/root/autodl-tmp/UavSemanticSegmentation/pretrain/ddpm_pretrained.pth"
-
-OUTPUT_ROOT = os.path.join(ROOT, "ddpm_features")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+JSON_PATH = PROJECT_ROOT / 'DDPM-SegFormer/domain_labels.json'
+CHECKPOINT = PROJECT_ROOT / 'pretrain/ddpm_pretrained.pth'
+OUTPUT_DIR = PROJECT_ROOT / 'DDPM-SegFormer/ddpm_features'
 
 IMAGE_SIZE = 1024
+NUM_CLASSES = 9
+IGNORE_INDEX = 0
 
-# 与 sf5_loveda_config.py 的 SegDataPreProcessor 完全一致
-MEAN = torch.tensor(
-    [123.675, 116.28, 103.53],
-    dtype=torch.float32
-).view(3, 1, 1)
+PALETTE = {
+    "ignore": [0, 0, 0],
+    "background": [128, 128, 128],
+    "building": [0, 0, 255],
+    "road": [128, 0, 128],
+    "water": [0, 255, 255],
+    "barren": [128, 128, 0],
+    "vegetation": [0, 128, 0],
+    "agricultural": [255, 255, 0],
+    "vehicle": [255, 0, 0],
+}
 
-STD = torch.tensor(
-    [58.395, 57.12, 57.375],
-    dtype=torch.float32
-).view(3, 1, 1)
-
-# domain_labels.json 中：
-# domain=1 -> LoveDA
-DOMAIN_FILTER = 1
-SPLIT = "test"
-
-# DDPM-SR3 配置
-IN_CHANNEL = 3
-OUT_CHANNEL = 3
-INNER_CHANNEL = 128
-CHANNEL_MULTS = [1, 2, 4, 8, 8]
-ATTN_RES = [16]
-RES_BLOCKS = 2
-DROPOUT = 0.2
-DDPM_IMAGE_SIZE = 256
+CLASS_NAMES = list(PALETTE.keys())
 
 
-# =============================================================================
-# PRINT
-# =============================================================================
+@DATASETS.register_module()
+class UAVDatasetWithDomain(BaseSegDataset):
+    METAINFO = dict(
+        classes=tuple(CLASS_NAMES),
+        palette=list(PALETTE.values()),
+        label_map={i: i for i in range(NUM_CLASSES)},
+        reduce_zero_label=False,
+    )
 
-def title(text):
-    print("\n" + "=" * 100)
-    print(text)
-    print("=" * 100)
-
-
-def sub_title(text):
-    print("\n" + "-" * 100)
-    print(text)
-    print("-" * 100)
-
-
-# =============================================================================
-# DATASET
-# =============================================================================
-
-class LoveDADDPMDataset(Dataset):
-
-    def __init__(
-        self,
-        json_path,
-        split="test",
-        domain_filter=1,
-        image_size=1024,
-        max_samples=None,
-    ):
+    def __init__(self, json_path=None, split='train', domain_filter=None, **kwargs):
+        self.reduce_zero_label = kwargs.get('reduce_zero_label', False)
+        self.domain_filter = domain_filter
         self.json_path = json_path
         self.split = split
-        self.domain_filter = domain_filter
-        self.image_size = image_size
+        super().__init__(
+            img_suffix='.png',
+            seg_map_suffix='.png',
+            reduce_zero_label=False,
+            **kwargs
+        )
 
-        with open(json_path, "r", encoding="utf-8") as f:
+    def load_data_list(self):
+        with open(self.json_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
-        self.samples = []
+        data_list = []
 
-        for s in data.get("samples", []):
-
-            if s.get("split") != split:
+        for s in data.get('samples', []):
+            if s.get('split') != self.split:
+                continue
+            if self.domain_filter is not None and s.get('domain') != self.domain_filter:
                 continue
 
-            if domain_filter is not None and s.get("domain") != domain_filter:
-                continue
+            data_list.append(dict(
+                img_path=s['img_path'],
+                seg_map_path=s.get('mask_path', ''),
+                domain=s['domain'],
+                domain_name=s['domain_name'],
+            ))
 
-            self.samples.append(
-                {
-                    "img_path": s["img_path"],
-                    "mask_path": s.get("mask_path"),
-                    "domain": s.get("domain"),
-                    "domain_name": s.get("domain_name"),
-                }
-            )
+        print(f"[UAVDatasetWithDomain] split='{self.split}' domain='{self.domain_filter}' | {len(data_list)} samples")
+        return data_list
 
-        if max_samples is not None:
-            self.samples = self.samples[:max_samples]
-
-        print(
-            f"[LoveDADDPMDataset] "
-            f"split='{split}' "
-            f"domain='{domain_filter}' "
-            f"| {len(self.samples)} samples"
-        )
-
-    def __len__(self):
-        return len(self.samples)
-
-    def _resolve_path(self, path):
-
-        if os.path.isabs(path):
-            return path
-
-        # 与 SF5 中 data_root='.' 的逻辑一致：
-        # JSON 中的路径直接相对于当前项目根目录解析。
-        candidates = [
-            os.path.join(PROJECT_ROOT, path),
-            os.path.join(os.getcwd(), path),
-            path,
-        ]
-
-        for p in candidates:
-            if os.path.isfile(p):
-                return os.path.abspath(p)
-
-        return os.path.abspath(
-            os.path.join(PROJECT_ROOT, path)
-        )
-
-    def __getitem__(self, idx):
-
-        sample = self.samples[idx]
-
-        img_path = self._resolve_path(sample["img_path"])
-
-        if not os.path.isfile(img_path):
-            raise FileNotFoundError(
-                f"Image not found:\n"
-                f"  JSON path : {sample['img_path']}\n"
-                f"  resolved  : {img_path}"
-            )
-
-        # ---------------------------------------------------------------------
-        # Load
-        # ---------------------------------------------------------------------
-
-        img = Image.open(img_path).convert("RGB")
-
-        ori_w, ori_h = img.size
-
-        # ---------------------------------------------------------------------
-        # 与 SF5 val_pipeline 的 Resize 保持一致：
-        #
-        # Resize(scale=(1024,1024), keep_ratio=False)
-        # ---------------------------------------------------------------------
-
-        img = img.resize(
-            (self.image_size, self.image_size),
-            Image.BILINEAR
-        )
-
-        img = np.asarray(img, dtype=np.float32)
-
-        # HWC -> CHW
-        img = torch.from_numpy(
-            img.transpose(2, 0, 1)
-        )
-
-        # ---------------------------------------------------------------------
-        # 与 SF5 SegDataPreProcessor 完全一致
-        # bgr_to_rgb=True
-        #
-        # 这里 PIL 已经是 RGB，所以无需再次交换。
-        # ---------------------------------------------------------------------
-
-        img = (img - MEAN) / STD
-
-        return {
-            "image": img,
-            "img_path": img_path,
-            "relative_path": sample["img_path"],
-            "mask_path": sample["mask_path"],
-            "domain": sample["domain"],
-            "domain_name": sample["domain_name"],
-            "ori_shape": (ori_h, ori_w),
-        }
+    def prepare_data(self, idx):
+        data_info = self.get_data_info(idx)
+        data_info['seg_fields'] = []
+        data_info['reduce_zero_label'] = self.reduce_zero_label
+        return self.pipeline(data_info)
 
 
-# =============================================================================
-# CHECKPOINT
-# =============================================================================
-
-def load_checkpoint(path):
-
-    title("1. LOAD DDPM CHECKPOINT")
-
-    print("Checkpoint:", path)
-
-    if not os.path.isfile(path):
-        raise FileNotFoundError(
-            f"Checkpoint not found:\n{path}"
-        )
-
-    ckpt = torch.load(
-        path,
-        map_location="cpu"
-    )
-
-    print("Type:", type(ckpt))
-
-    if isinstance(ckpt, dict):
-        print(
-            "Top-level keys:",
-            list(ckpt.keys())[:20]
-        )
-
-    if isinstance(ckpt, OrderedDict):
-        state = ckpt
-
-    elif isinstance(ckpt, dict):
-
-        if "state_dict" in ckpt:
-            state = ckpt["state_dict"]
-
-        elif "model" in ckpt:
-            state = ckpt["model"]
-
-        elif "denoise_fn" in ckpt:
-            state = ckpt["denoise_fn"]
-
-        else:
-            state = ckpt
-
-    else:
-        raise TypeError(
-            f"Unsupported checkpoint type: {type(ckpt)}"
-        )
-
-    print("State dict keys:", len(state))
-
-    return state
+def load_sr3_class():
+    from ddpm.model.sr3_modules.unet import UNet
+    return UNet
 
 
-# =============================================================================
-# BUILD SR3
-# =============================================================================
-
-def build_unet():
-
-    title("2. BUILD SR3 UNET")
-
-    print("Configuration:")
-    print("  in_channel      =", IN_CHANNEL)
-    print("  out_channel     =", OUT_CHANNEL)
-    print("  inner_channel   =", INNER_CHANNEL)
-    print("  channel_mults   =", CHANNEL_MULTS)
-    print("  attn_res        =", ATTN_RES)
-    print("  res_blocks      =", RES_BLOCKS)
-    print("  dropout         =", DROPOUT)
-    print("  image_size      =", DDPM_IMAGE_SIZE)
+def build_sr3_unet():
+    UNet = load_sr3_class()
 
     model = UNet(
-        in_channel=IN_CHANNEL,
-        out_channel=OUT_CHANNEL,
-        inner_channel=INNER_CHANNEL,
-        channel_mults=CHANNEL_MULTS,
-        attn_res=ATTN_RES,
-        res_blocks=RES_BLOCKS,
-        dropout=DROPOUT,
-        image_size=DDPM_IMAGE_SIZE,
-    )
-
-    print(
-        "Local parameters:",
-        f"{sum(p.numel() for p in model.parameters()):,}"
+        in_channel=3,
+        out_channel=3,
+        inner_channel=128,
+        channel_mults=[1, 2, 4, 8, 8],
+        attn_res=[16],
+        res_blocks=2,
+        dropout=0.2,
+        image_size=256,
     )
 
     return model
 
 
-# =============================================================================
-# LOAD UNET WEIGHTS
-# =============================================================================
+def load_checkpoint(model, checkpoint_path):
+    print('=' * 100)
+    print('1. LOAD DDPM CHECKPOINT')
+    print('=' * 100)
+    print(f'Checkpoint: {checkpoint_path}')
 
-def load_unet_weights(model, state):
+    ckpt = torch.load(checkpoint_path, map_location='cpu')
 
-    title("3. LOAD SR3 UNET WEIGHTS")
+    if not isinstance(ckpt, dict):
+        raise TypeError(f'Unexpected checkpoint type: {type(ckpt)}')
 
-    unet_state = OrderedDict()
+    print(f'Type: {type(ckpt)}')
 
-    for k, v in state.items():
+    if 'params' in ckpt:
+        state_dict = ckpt['params']
+    elif 'state_dict' in ckpt:
+        state_dict = ckpt['state_dict']
+    else:
+        state_dict = ckpt
 
-        if k.startswith("denoise_fn."):
-            new_k = k[len("denoise_fn."):]
-            unet_state[new_k] = v
+    print(f'Top-level keys: {list(state_dict.keys())[:20]}')
+    print(f'State dict keys: {len(state_dict)}')
 
-    model_state = model.state_dict()
+    unet_state = {}
+    for key, value in state_dict.items():
+        if key.startswith('denoise_fn.'):
+            unet_state[key[len('denoise_fn.'):]] = value
 
-    print("Checkpoint UNet keys:", len(unet_state))
-    print("Local UNet keys     :", len(model_state))
+    if not unet_state:
+        raise RuntimeError('No denoise_fn.* weights found in DDPM checkpoint.')
 
-    if set(unet_state.keys()) != set(model_state.keys()):
+    print()
+    print('=' * 100)
+    print('2. BUILD SR3 UNET')
+    print('=' * 100)
+    print('Configuration:')
+    print('  in_channel      = 3')
+    print('  out_channel     = 3')
+    print('  inner_channel   = 128')
+    print('  channel_mults   = [1, 2, 4, 8, 8]')
+    print('  attn_res        = [16]')
+    print('  res_blocks      = 2')
+    print('  dropout         = 0.2')
+    print('  image_size      = 256')
 
-        missing = sorted(
-            set(model_state.keys()) -
-            set(unet_state.keys())
-        )
+    model_param_count = sum(p.numel() for p in model.parameters())
+    print(f'Local parameters: {model_param_count:,}')
 
-        unexpected = sorted(
-            set(unet_state.keys()) -
-            set(model_state.keys())
-        )
+    print()
+    print('=' * 100)
+    print('3. LOAD SR3 UNET WEIGHTS')
+    print('=' * 100)
+    print(f'Checkpoint UNet keys: {len(unet_state)}')
+    print(f'Local UNet keys     : {len(model.state_dict())}')
 
-        print("\nMissing:", len(missing))
-        print("\nUnexpected:", len(unexpected))
+    result = model.load_state_dict(unet_state, strict=True)
+    print(f'strict=True: {result}')
+    print('SR3 UNet weight loading: PASS')
 
-        if missing:
-            print("\nFirst missing keys:")
-            for k in missing[:20]:
-                print(" ", k)
-
-        if unexpected:
-            print("\nFirst unexpected keys:")
-            for k in unexpected[:20]:
-                print(" ", k)
-
-        raise RuntimeError(
-            "DDPM SR3 UNet key structure does not match."
-        )
-
-    shape_mismatch = []
-
-    for k in model_state:
-
-        if tuple(model_state[k].shape) != tuple(unet_state[k].shape):
-
-            shape_mismatch.append(
-                (
-                    k,
-                    tuple(unet_state[k].shape),
-                    tuple(model_state[k].shape)
-                )
-            )
-
-    if shape_mismatch:
-
-        print("\nShape mismatch:", len(shape_mismatch))
-
-        for k, ckpt_shape, model_shape in shape_mismatch[:20]:
-            print(
-                f"  {k}: "
-                f"checkpoint={ckpt_shape}, "
-                f"model={model_shape}"
-            )
-
-        raise RuntimeError(
-            "DDPM SR3 UNet shape mismatch."
-        )
-
-    result = model.load_state_dict(
-        unet_state,
-        strict=True
-    )
-
-    print("\nstrict=True:", result)
-    print("SR3 UNet weight loading: PASS")
+    return model
 
 
-# =============================================================================
-# FEATURE EXTRACTOR
-# =============================================================================
-
-class SR3FeatureExtractor:
-
-    """
-    不修改 DDPM-CD 原始 UNet。
-
-    通过 forward hook 获取：
-
-        downs:
-            0
-            1
-            ...
-            13
-
-        mid:
-            0
-            1
-
-        ups:
-            0
-            ...
-            18
-
-    这里重点保存真正有代表性的多尺度特征。
-
-    对 1024 输入，理论上：
-        1024
-        512
-        256
-        128
-        64
-
-    最深层为 16x16。
-    """
-
-    def __init__(self, model):
-
+class DDPMFeatureExtractor:
+    def __init__(self, model, device, fp16=True):
         self.model = model
+        self.device = device
+        self.fp16 = fp16
 
-        self.features = OrderedDict()
+        self.features = {}
         self.handles = []
 
-        # ---------------------------------------------------------------------
-        # downsample stage 的输出
-        # ---------------------------------------------------------------------
+        self.target_layers = {
+            'downs.3': 'down_3',
+            'downs.5': 'down_5',
+            'downs.9': 'down_9',
+            'downs.11': 'down_11',
+            'mid.1': 'mid_1',
+        }
 
-        down_indices = [
-            1,
-            3,
-            5,
-            7,
-            9,
-            11,
-            13,
-        ]
+        self._register_hooks()
 
-        for idx in down_indices:
+    def _register_hooks(self):
+        modules = dict(self.model.named_modules())
 
-            module = model.downs[idx]
+        for module_name, feature_name in self.target_layers.items():
+            if module_name not in modules:
+                raise RuntimeError(f'Cannot find DDPM layer: {module_name}')
+
+            module = modules[module_name]
 
             handle = module.register_forward_hook(
-                self._make_hook(f"down_{idx}")
+                self._make_hook(feature_name)
             )
 
             self.handles.append(handle)
 
-        # ---------------------------------------------------------------------
-        # mid
-        # ---------------------------------------------------------------------
-
-        for idx, module in enumerate(model.mid):
-
-            handle = module.register_forward_hook(
-                self._make_hook(f"mid_{idx}")
-            )
-
-            self.handles.append(handle)
-
-        # ---------------------------------------------------------------------
-        # up
-        # ---------------------------------------------------------------------
-
-        up_indices = [
-            0,
-            3,
-            7,
-            11,
-            15,
-            18,
-        ]
-
-        for idx in up_indices:
-
-            module = model.ups[idx]
-
-            handle = module.register_forward_hook(
-                self._make_hook(f"up_{idx}")
-            )
-
-            self.handles.append(handle)
-
-    def _make_hook(self, name):
-
+    def _make_hook(self, feature_name):
         def hook(module, inputs, output):
-
             if isinstance(output, torch.Tensor):
-                self.features[name] = output.detach()
-
+                self.features[feature_name] = output.detach()
             elif isinstance(output, (tuple, list)):
-
                 for item in output:
-
                     if isinstance(item, torch.Tensor):
-                        self.features[name] = item.detach()
+                        self.features[feature_name] = item.detach()
                         break
 
         return hook
 
-    @torch.no_grad()
-    def forward(self, x, timestep):
-
+    def clear_features(self):
         self.features.clear()
 
-        b = x.shape[0]
-
-        t = torch.full(
-            (b,),
-            int(timestep),
-            dtype=torch.long,
-            device=x.device
-        )
-
-        output = self.model(
-            x,
-            t
-        )
-
-        return output, OrderedDict(self.features)
-
-    def close(self):
-
+    def remove_hooks(self):
         for handle in self.handles:
             handle.remove()
+        self.handles.clear()
 
-        self.handles = []
+    @torch.no_grad()
+    def forward(self, image, timestep):
+        self.clear_features()
+
+        image = image.to(self.device, non_blocking=True)
+
+        if self.fp16:
+            image = image.half()
+
+        timestep = timestep.to(self.device)
+
+        with torch.autocast(
+            device_type='cuda',
+            dtype=torch.float16,
+            enabled=self.fp16
+        ):
+            output = self.model(image, timestep)
+
+        saved_features = {}
+
+        for name in self.target_layers.values():
+            if name not in self.features:
+                raise RuntimeError(f'Feature {name} was not captured.')
+
+            feature = self.features[name]
+
+            if self.fp16:
+                feature = feature.half()
+            else:
+                feature = feature.float()
+
+            saved_features[name] = feature.cpu()
+
+        output = output.detach().cpu()
+
+        del image
+        del timestep
+        del output
+
+        self.clear_features()
+        torch.cuda.empty_cache()
+
+        return saved_features
 
 
-# =============================================================================
-# FEATURE SUMMARY
-# =============================================================================
+def load_image(image_path):
+    image = Image.open(image_path).convert('RGB')
+    image = image.resize((IMAGE_SIZE, IMAGE_SIZE), Image.BILINEAR)
 
-def print_feature_summary(features):
+    image = np.asarray(image).astype(np.float32)
+    image = image / 255.0
 
-    print("\nFeature structure:")
+    image = image.transpose(2, 0, 1)
+    image = torch.from_numpy(image).unsqueeze(0)
 
-    for name, feat in features.items():
-
-        print(
-            f"  {name:<15} "
-            f"shape={tuple(feat.shape)} "
-            f"dtype={feat.dtype}"
-        )
+    return image
 
 
-# =============================================================================
-# SAVE
-# =============================================================================
+def resolve_image_path(img_path):
+    path = Path(img_path)
 
-def save_features(
-    features,
+    if path.is_absolute():
+        return path
+
+    return PROJECT_ROOT / path
+
+
+def build_dataset(json_path, split='test', domain_filter=1):
+    return UAVDatasetWithDomain(
+        json_path=str(json_path),
+        split=split,
+        domain_filter=domain_filter,
+        data_root='.',
+        data_prefix=dict(
+            img_path='.',
+            seg_map_path='.'
+        ),
+        pipeline=[],
+    )
+
+
+def get_relative_path(image_path):
+    try:
+        return str(Path(image_path).resolve().relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(image_path)
+
+
+def save_feature_file(
     output_path,
+    features,
     image_path,
     relative_path,
     timestep,
-    ori_shape,
 ):
+    os.makedirs(output_path.parent, exist_ok=True)
 
-    payload = {
-        "features": {
-            k: v.cpu()
-            for k, v in features.items()
-        },
-        "image_path": image_path,
-        "relative_path": relative_path,
-        "timestep": int(timestep),
-        "ori_shape": tuple(ori_shape),
-        "input_size": IMAGE_SIZE,
-        "ddpm_config": {
-            "in_channel": IN_CHANNEL,
-            "out_channel": OUT_CHANNEL,
-            "inner_channel": INNER_CHANNEL,
-            "channel_mults": CHANNEL_MULTS,
-            "attn_res": ATTN_RES,
-            "res_blocks": RES_BLOCKS,
-            "dropout": DROPOUT,
-        },
+    save_dict = {
+        'features': features,
+        'image_path': str(image_path),
+        'relative_path': relative_path,
+        'timestep': int(timestep),
+        'ori_shape': (IMAGE_SIZE, IMAGE_SIZE),
+        'input_size': IMAGE_SIZE,
+        'feature_dtype': 'float16',
+        'feature_layers': list(features.keys()),
     }
 
-    os.makedirs(
-        os.path.dirname(output_path),
-        exist_ok=True
-    )
-
-    torch.save(
-        payload,
-        output_path
-    )
+    torch.save(save_dict, output_path)
 
 
-# =============================================================================
-# OUTPUT NAME
-# =============================================================================
+def print_feature_structure(features):
+    print()
+    print('Feature structure:')
 
-def make_output_path(
-    output_root,
-    relative_path,
-    timestep,
-):
+    for name, feature in features.items():
+        print(f'  {name:<15} shape={tuple(feature.shape)} dtype={feature.dtype}')
 
-    rel = relative_path
-
-    # 防止 Windows 路径
-    rel = rel.replace("\\", "/")
-
-    stem = os.path.splitext(rel)[0]
-
-    return os.path.join(
-        output_root,
-        f"t{timestep}",
-        stem + ".pt"
-    )
-
-
-# =============================================================================
-# MAIN EXTRACTION
-# =============================================================================
 
 def extract(
-    args,
-    model,
     dataset,
+    extractor,
+    output_dir,
+    timesteps,
+    max_samples=None,
 ):
-
-    title("4. EXTRACT DDPM FEATURES")
-
-    device = torch.device(
-        "cuda" if torch.cuda.is_available() else "cpu"
-    )
-
-    print("Device:", device)
-    print("Input size:", IMAGE_SIZE)
-    print("Timestep:", args.timestep)
-    print("Output:", args.output)
-
-    model = model.to(device)
-    model.eval()
-
-    extractor = SR3FeatureExtractor(model)
-
-    loader = DataLoader(
-        dataset,
-        batch_size=args.batch_size,
-        shuffle=False,
-        num_workers=args.num_workers,
-        pin_memory=torch.cuda.is_available(),
-    )
-
     total = len(dataset)
 
-    print("Total samples:", total)
+    if max_samples is not None:
+        total = min(total, max_samples)
 
-    first_batch = True
+    print()
+    print('=' * 100)
+    print('4. EXTRACT DDPM FEATURES')
+    print('=' * 100)
+    print(f'Device: {extractor.device}')
+    print(f'Input size: {IMAGE_SIZE}')
+    print(f'Timesteps: {timesteps}')
+    print(f'Output: {output_dir}')
+    print(f'Total samples: {total}')
+    print('Saved layers: down_3, down_5, down_9, down_11, mid_1')
+    print('Save dtype: float16')
+    print('Save mode: one image per file')
 
-    for batch in tqdm(
-        loader,
-        desc="Extracting",
-        total=len(loader)
-    ):
+    for index in tqdm(range(total), desc='Extracting'):
+        data_info = dataset.get_data_info(index)
 
-        images = batch["image"].to(
-            device,
-            non_blocking=True
+        image_path = resolve_image_path(data_info['img_path'])
+
+        if not image_path.exists():
+            raise FileNotFoundError(
+                f'Image from JSON does not exist:\n{image_path}'
+            )
+
+        image = load_image(image_path)
+
+        relative_path = get_relative_path(image_path)
+
+        for timestep in timesteps:
+            timestep_tensor = torch.tensor(
+                [timestep],
+                dtype=torch.long
+            )
+
+            try:
+                features = extractor.forward(
+                    image,
+                    timestep_tensor
+                )
+
+                if index == 0 and timestep == timesteps[0]:
+                    print()
+                    print('-' * 100)
+                    print('FIRST SAMPLE CHECK')
+                    print('-' * 100)
+                    print(f'Input: {tuple(image.shape)}')
+                    print_feature_structure(features)
+
+                output_subdir = output_dir / f't{timestep}'
+
+                stem = Path(data_info['img_path']).stem
+                output_path = output_subdir / f'{stem}.pt'
+
+                save_feature_file(
+                    output_path=output_path,
+                    features=features,
+                    image_path=image_path,
+                    relative_path=relative_path,
+                    timestep=timestep,
+                )
+
+                del features
+                del timestep_tensor
+                gc.collect()
+                torch.cuda.empty_cache()
+
+            except RuntimeError as e:
+                if 'out of memory' in str(e).lower():
+                    torch.cuda.empty_cache()
+                    gc.collect()
+
+                    print()
+                    print(f'[OOM] sample={index} image={image_path}')
+                    print('[OOM] Try reducing IMAGE_SIZE or extracting fewer layers.')
+                    raise
+
+                raise
+
+        del image
+        gc.collect()
+        torch.cuda.empty_cache()
+
+
+def verify_saved_feature(output_dir, dataset, timestep=0, index=0):
+    print()
+    print('=' * 100)
+    print('5. VERIFY SAVED FEATURE')
+    print('=' * 100)
+
+    if index >= len(dataset):
+        print('No sample available for verification.')
+        return
+
+    data_info = dataset.get_data_info(index)
+
+    stem = Path(data_info['img_path']).stem
+    feature_path = output_dir / f't{timestep}' / f'{stem}.pt'
+
+    print(f'Checking:')
+    print(feature_path)
+
+    if not feature_path.exists():
+        raise FileNotFoundError(
+            f'Feature file not found: {feature_path}'
         )
 
-        for timestep in args.timestep:
-
-            output, features = extractor.forward(
-                images,
-                timestep
-            )
-
-            if first_batch:
-
-                print("\n" + "-" * 100)
-                print("FIRST BATCH CHECK")
-                print("-" * 100)
-
-                print("Input:", tuple(images.shape))
-                print("Output:", tuple(output.shape))
-
-                print_feature_summary(features)
-
-                first_batch = False
-
-            batch_size = images.shape[0]
-
-            for i in range(batch_size):
-
-                relative_path = batch["relative_path"][i]
-
-                image_path = batch["img_path"][i]
-
-                ori_shape = batch["ori_shape"]
-
-                if isinstance(ori_shape, (list, tuple)):
-
-                    if len(ori_shape) == 2:
-                        sample_ori_shape = (
-                            int(ori_shape[0][i]),
-                            int(ori_shape[1][i]),
-                        )
-                    else:
-                        sample_ori_shape = ori_shape[i]
-
-                else:
-                    sample_ori_shape = ori_shape
-
-                sample_features = OrderedDict()
-
-                for name, feat in features.items():
-
-                    sample_features[name] = (
-                        feat[i:i + 1].cpu()
-                    )
-
-                output_path = make_output_path(
-                    args.output,
-                    relative_path,
-                    timestep
-                )
-
-                save_features(
-                    sample_features,
-                    output_path,
-                    image_path,
-                    relative_path,
-                    timestep,
-                    sample_ori_shape,
-                )
-
-    extractor.close()
-
-    title("5. EXTRACTION FINISHED")
-
-    print("Output directory:")
-    print(" ", args.output)
-
-
-# =============================================================================
-# VERIFY SAVED FEATURES
-# =============================================================================
-
-def verify_one_file(output_root, timestep):
-
-    title("6. VERIFY SAVED FEATURE")
-
-    root = os.path.join(
-        output_root,
-        f"t{timestep}"
-    )
-
-    if not os.path.isdir(root):
-
-        print("No output directory:")
-        print(root)
-
-        return
-
-    pt_files = []
-
-    for dirpath, _, filenames in os.walk(root):
-
-        for filename in filenames:
-
-            if filename.endswith(".pt"):
-
-                pt_files.append(
-                    os.path.join(dirpath, filename)
-                )
-
-    if not pt_files:
-
-        print("No .pt feature files found.")
-
-        return
-
-    path = pt_files[0]
-
-    print("Checking:")
-    print(path)
-
     data = torch.load(
-        path,
-        map_location="cpu"
+        feature_path,
+        map_location='cpu'
     )
 
-    print("\nKeys:")
+    print()
+    print('Keys:')
 
-    for k in data.keys():
+    features = data['features']
 
-        if k == "features":
+    for name, feature in features.items():
+        print(f'  {name:<15} {tuple(feature.shape)} {feature.dtype}')
 
-            print("  features:")
+    print(f"  image_path: {data['image_path']}")
+    print(f"  relative_path: {data['relative_path']}")
+    print(f"  timestep: {data['timestep']}")
+    print(f"  ori_shape: {data['ori_shape']}")
+    print(f"  input_size: {data['input_size']}")
+    print(f"  feature_dtype: {data['feature_dtype']}")
 
-            for name, feat in data["features"].items():
-
-                print(
-                    f"    {name:<15}",
-                    tuple(feat.shape),
-                    feat.dtype
-                )
-
-        else:
-
-            print(
-                f"  {k}:",
-                data[k]
-            )
-
-    print("\nVERIFY: PASS")
+    print()
+    print('VERIFY: PASS')
 
 
-# =============================================================================
-# ARGUMENTS
-# =============================================================================
-
-def parse_args():
-
+def main():
     parser = argparse.ArgumentParser(
-        description="Extract DDPM/SR3 features for LoveDA"
+        description='Low-memory DDPM feature extraction for SF5-compatible LoveDA data'
     )
 
     parser.add_argument(
-        "--json-path",
+        '--json',
         type=str,
-        default=JSON_PATH
+        default=str(JSON_PATH)
     )
 
     parser.add_argument(
-        "--checkpoint",
+        '--checkpoint',
         type=str,
-        default=CKPT_PATH
+        default=str(CHECKPOINT)
     )
 
     parser.add_argument(
-        "--output",
+        '--output-dir',
         type=str,
-        default=OUTPUT_ROOT
+        default=str(OUTPUT_DIR)
     )
 
     parser.add_argument(
-        "--split",
+        '--split',
         type=str,
-        default=SPLIT
+        default='test'
     )
 
     parser.add_argument(
-        "--domain",
-        type=int,
-        default=DOMAIN_FILTER
-    )
-
-    parser.add_argument(
-        "--batch-size",
+        '--domain',
         type=int,
         default=1
     )
 
     parser.add_argument(
-        "--num-workers",
+        '--timesteps',
         type=int,
-        default=2
-    )
-
-    parser.add_argument(
-        "--timestep",
-        type=int,
-        nargs="+",
+        nargs='+',
         default=[0]
     )
 
     parser.add_argument(
-        "--max-samples",
+        '--max-samples',
         type=int,
         default=None
     )
 
-    return parser.parse_args()
+    parser.add_argument(
+        '--fp32',
+        action='store_true'
+    )
 
+    args = parser.parse_args()
 
-# =============================================================================
-# MAIN
-# =============================================================================
+    register_all_modules()
 
-def main():
+    project_root = PROJECT_ROOT
+    json_path = Path(args.json)
+    checkpoint_path = Path(args.checkpoint)
+    output_dir = Path(args.output_dir)
 
-    args = parse_args()
+    if not json_path.is_absolute():
+        json_path = project_root / json_path
 
-    title("DDPM-SegFormer FEATURE EXTRACTION")
+    if not checkpoint_path.is_absolute():
+        checkpoint_path = project_root / checkpoint_path
 
-    print("Project root :", PROJECT_ROOT)
-    print("JSON         :", args.json_path)
-    print("Checkpoint   :", args.checkpoint)
-    print("Output       :", args.output)
-    print("Split        :", args.split)
-    print("Domain       :", args.domain)
-    print("Image size   :", IMAGE_SIZE)
-    print("Timesteps    :", args.timestep)
+    if not output_dir.is_absolute():
+        output_dir = project_root / output_dir
 
-    # -------------------------------------------------------------------------
-    # Dataset
-    # -------------------------------------------------------------------------
+    print()
+    print('=' * 100)
+    print('DDPM-SegFormer LOW-MEMORY FEATURE EXTRACTION')
+    print('=' * 100)
+    print(f'Project root : {project_root}')
+    print(f'JSON         : {json_path}')
+    print(f'Checkpoint   : {checkpoint_path}')
+    print(f'Output       : {output_dir}')
+    print(f'Split        : {args.split}')
+    print(f'Domain       : {args.domain}')
+    print(f'Image size   : {IMAGE_SIZE}')
+    print(f'Timesteps    : {args.timesteps}')
+    print(f'Precision    : {"FP32" if args.fp32 else "FP16"}')
 
-    dataset = LoveDADDPMDataset(
-        json_path=args.json_path,
+    dataset = build_dataset(
+        json_path=json_path,
         split=args.split,
         domain_filter=args.domain,
-        image_size=IMAGE_SIZE,
-        max_samples=args.max_samples,
     )
 
     if len(dataset) == 0:
-
         raise RuntimeError(
-            "No samples found. "
-            "Please check domain_labels.json / split / domain."
+            f'No samples found for split={args.split}, domain={args.domain}'
         )
 
-    # -------------------------------------------------------------------------
-    # Checkpoint
-    # -------------------------------------------------------------------------
+    if not torch.cuda.is_available():
+        raise RuntimeError('CUDA is required for DDPM feature extraction.')
 
-    state = load_checkpoint(
-        args.checkpoint
-    )
+    device = torch.device('cuda')
 
-    # -------------------------------------------------------------------------
-    # Build
-    # -------------------------------------------------------------------------
-
-    model = build_unet()
-
-    # -------------------------------------------------------------------------
-    # Strict load
-    # -------------------------------------------------------------------------
-
-    load_unet_weights(
+    model = build_sr3_unet()
+    model = load_checkpoint(
         model,
-        state
+        checkpoint_path
     )
 
-    # -------------------------------------------------------------------------
-    # Extract
-    # -------------------------------------------------------------------------
+    model.eval()
+    model.to(device)
 
-    extract(
-        args,
-        model,
-        dataset
+    if not args.fp32:
+        model.half()
+
+    extractor = DDPMFeatureExtractor(
+        model=model,
+        device=device,
+        fp16=not args.fp32,
     )
 
-    # -------------------------------------------------------------------------
-    # Verify
-    # -------------------------------------------------------------------------
+    try:
+        extract(
+            dataset=dataset,
+            extractor=extractor,
+            output_dir=output_dir,
+            timesteps=args.timesteps,
+            max_samples=args.max_samples,
+        )
+    finally:
+        extractor.remove_hooks()
 
-    verify_one_file(
-        args.output,
-        args.timestep[0]
+        del extractor
+        del model
+
+        gc.collect()
+        torch.cuda.empty_cache()
+
+    print()
+    print('=' * 100)
+    print('6. EXTRACTION FINISHED')
+    print('=' * 100)
+    print(f'Output directory:')
+    print(f'  {output_dir}')
+
+    verify_saved_feature(
+        output_dir=output_dir,
+        dataset=dataset,
+        timestep=args.timesteps[0],
+        index=0,
     )
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

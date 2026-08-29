@@ -124,6 +124,63 @@ class SafeFocalLoss(nn.Module):
         return self.loss_weight * loss.mean()
 
 
+@MODELS.register_module()
+class OhemCELoss(nn.Module):
+    def __init__(self, thresh=0.707, min_kept=210000, class_weight=None, loss_weight=1.0, ignore_index=0, **kwargs):
+        super().__init__()
+        self.thresh = thresh
+        self.min_kept = min_kept
+        self.loss_weight = loss_weight
+        self.loss_name = 'loss_ohem_ce'
+        self.ignore_index = ignore_index
+
+        if class_weight is not None:
+            self.register_buffer('class_weight', torch.tensor(class_weight, dtype=torch.float32))
+        else:
+            self.class_weight = None
+
+    def forward(self, pred, target, **kwargs):
+        N, C = pred.shape[:2]
+
+        logp = F.log_softmax(pred, dim=1)
+        logp = logp.permute(0, 2, 3, 1).reshape(-1, C)
+
+        target = target.reshape(-1).long()
+
+        if self.ignore_index is not None:
+            valid_mask = target != self.ignore_index
+
+            if not valid_mask.any():
+                return pred.sum() * 0.0
+
+            logp = logp[valid_mask]
+            target = target[valid_mask]
+
+        ce = -logp[torch.arange(target.numel(), device=target.device), target]
+        num_pixels = ce.numel()
+
+        if num_pixels <= self.min_kept:
+            hard_mask = torch.ones_like(ce, dtype=torch.bool)
+        else:
+            topk_ce, _ = torch.topk(ce, k=self.min_kept, largest=True, sorted=False)
+            min_threshold = topk_ce.min()
+            threshold = max(self.thresh, min_threshold.item())
+            hard_mask = ce >= threshold
+
+        hard_ce = ce[hard_mask]
+        if hard_ce.numel() == 0:
+            hard_ce = ce
+
+        if self.class_weight is not None:
+            hard_target = target[hard_mask]
+            hard_weight = self.class_weight[hard_target]
+            loss = hard_ce * hard_weight
+        else:
+            loss = hard_ce
+
+        return self.loss_weight * loss.mean()
+
+
 @METRICS.register_module()
 class LoveDAIoUMetric(BaseMetric):
     default_prefix = 'loveda'
@@ -320,6 +377,7 @@ def main():
     parser.add_argument('--eval-only', action='store_true')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--amp', action='store_true')
+    parser.add_argument('--tta', action='store_true')
     args = parser.parse_args()
 
     register_all_modules()
@@ -351,7 +409,15 @@ def main():
     print('=' * 60)
 
     runner = Runner.from_cfg(cfg)
-    runner.test() if args.eval_only else runner.train()
+    
+    if args.eval_only:
+        if args.tta:
+            cfg.test_dataloader.dataset.pipeline = cfg.tta_pipeline
+            cfg.tta_model.module = cfg.model
+            cfg.model = cfg.tta_model
+        runner.test()
+    else:
+        runner.train()
 
 
 if __name__ == '__main__':

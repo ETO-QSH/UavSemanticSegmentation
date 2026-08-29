@@ -3,11 +3,13 @@ json_path = 'QuadHead/domain_labels.json'
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
+batch_size = 4
+
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
 _meta_keys = (
-    'img_path', 'seg_map_path', 'domain', 'domain_name',
-    'ori_shape', 'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
+    'img_path', 'seg_map_path', 'domain', 'domain_name', 'ori_shape',
+    'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
 
 class_weight = [0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0]
@@ -20,18 +22,18 @@ train_pipeline = [
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
     dict(type='PhotoMetricDistortion', brightness_delta=6, contrast_range=(0.85, 1.15), saturation_range=(0.85, 1.15), hue_delta=6),
-    dict(type='PackSegInputs', meta_keys=_meta_keys),
+    dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
 
 val_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys),
+    dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
 
 train_dataloader = dict(
-    batch_size=4,
+    batch_size=batch_size,
     num_workers=4,
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=True),
@@ -42,12 +44,12 @@ train_dataloader = dict(
         domain_filter=1,
         data_root='.',
         data_prefix=dict(img_path='.', seg_map_path='.'),
-        pipeline=train_pipeline,
+        pipeline=train_pipeline
     )
 )
 
 val_dataloader = dict(
-    batch_size=4,
+    batch_size=batch_size,
     num_workers=4,
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=False),
@@ -58,7 +60,7 @@ val_dataloader = dict(
         domain_filter=1,
         data_root='.',
         data_prefix=dict(img_path='.', seg_map_path='.'),
-        pipeline=val_pipeline,
+        pipeline=val_pipeline
     )
 )
 
@@ -67,7 +69,7 @@ test_dataloader = val_dataloader
 val_evaluator = dict(
     type='LoveDAIoUMetric',
     ignore_index=ignore_index,
-    num_classes=num_classes,
+    num_classes=num_classes
 )
 
 test_evaluator = val_evaluator
@@ -81,7 +83,7 @@ model = dict(
         size=crop_size,
         bgr_to_rgb=True,
         pad_val=0,
-        seg_pad_val=0,
+        seg_pad_val=0
     ),
     backbone=dict(
         type='MixVisionTransformer',
@@ -118,25 +120,25 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.5,
-                class_weight=class_weight,
+                loss_weight=0.4,
+                class_weight=class_weight
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.3,
-                ignore_index=ignore_index,
+                loss_weight=0.2,
+                ignore_index=ignore_index
             ),
             dict(
                 type='SafeFocalLoss',
                 loss_weight=0.1,
                 gamma=2.0,
-                class_weight=None,
-                ignore_index=ignore_index,
+                class_weight=class_weight,
+                ignore_index=ignore_index
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.1,
-                reduction='none',
+                loss_weight=0.3,
+                reduction='none'
             )
         ]
     ),
@@ -151,13 +153,13 @@ optim_wrapper = dict(
         type='AdamW',
         lr=1e-4,
         betas=(0.9, 0.999),
-        weight_decay=0.01,
+        weight_decay=0.01
     ),
     paramwise_cfg=dict(
         custom_keys=dict(
             pos_block=dict(decay_mult=0.0),
             norm=dict(decay_mult=0.0),
-            head=dict(lr_mult=10.0),
+            head=dict(lr_mult=10.0)
         )
     ),
     clip_grad=dict(max_norm=1.0)
@@ -165,13 +167,13 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=5, end=48),
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=32)
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=48,
-    val_interval=1,
+    max_epochs=32,
+    val_interval=1
 )
 
 val_cfg = dict(type='ValLoop')
@@ -187,18 +189,27 @@ default_hooks = dict(
         max_keep_ckpts=4,
         save_last=True,
         save_optimizer=True,
+        save_best='loveda/mIoU', 
         save_param_scheduler=True,
     ),
     sampler_seed=dict(type='DistSamplerSeedHook'),
-    visualization=dict(type='SegVisualizationHook'),
+    visualization=dict(type='SegVisualizationHook')
 )
 
+half_momentum = round(0.5 ** (1 / ((2522 + batch_size - 1) // batch_size)), 4)
+
 custom_hooks = [
+    dict(
+        type='EMAHook',
+        ema_type='ExponentialMovingAverage',
+        momentum=half_momentum,
+        priority='ABOVE_NORMAL'
+    ),
     dict(
         type='MetricsRecorderHook',
         json_path='../../sf5_loveda_metrics.json',
         keep_line=60.0,
-        stop_miou=90.0,
+        stop_miou=90.0
     )
 ]
 
@@ -210,7 +221,7 @@ env_cfg = dict(
         mp_start_method='fork',
         opencv_num_threads=0,
     ),
-    dist_cfg=dict(backend='nccl'),
+    dist_cfg=dict(backend='nccl')
 )
 
 vis_backends = [dict(type='LocalVisBackend')]
@@ -218,7 +229,7 @@ vis_backends = [dict(type='LocalVisBackend')]
 visualizer = dict(
     type='SegLocalVisualizer',
     vis_backends=vis_backends,
-    name='visualizer',
+    name='visualizer'
 )
 
 load_from = None
@@ -229,7 +240,7 @@ resume = False
 tta_model = dict(
     type='SegTTAModel',
     tta_cfg=dict(
-        flip_direction=['horizontal', 'vertical', 'diagonal'],
+        flip_direction=['horizontal', 'vertical', 'diagonal']
     )
 )
 
@@ -237,5 +248,5 @@ tta_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys),
+    dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
