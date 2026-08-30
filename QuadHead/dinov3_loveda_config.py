@@ -141,13 +141,13 @@ optim_wrapper = dict(
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
-    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=3, end=48),
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
+    dict(type='PolyLR', eta_min=1e-6, by_epoch=True, begin=5, end=32),
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=48,
+    max_epochs=32,
     val_interval=1,
 )
 

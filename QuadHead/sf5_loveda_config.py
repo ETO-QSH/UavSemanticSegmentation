@@ -139,6 +139,12 @@ model = dict(
                 type='LovaszLoss',
                 loss_weight=0.3,
                 reduction='none'
+            ),
+            dict(
+                type='SegBoundaryLoss',
+                loss_weight=0.05,
+                boundary_width=1,
+                ignore_index=ignore_index
             )
         ]
     ),
@@ -167,7 +173,7 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=32)
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=5, end=32)
 ]
 
 train_cfg = dict(

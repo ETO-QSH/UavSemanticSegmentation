@@ -1,0 +1,190 @@
+{
+    "num_images": 212,
+    "boundary_width": 1,
+    "mIoU": 0.4972582609508617,
+    "classwise_iou": {
+        "background": 0.5287731789398751,
+        "building": 0.6596592704357436,
+        "road": 0.6276402032948376,
+        "water": 0.7102271407210996,
+        "barren": 0.3901310064128728,
+        "vegetation": 0.4758739570888611,
+        "agricultural": 0.5857613307136036,
+        "vehicle": 0.0
+    },
+    "average_boundary_error": 0.5617969126587016,
+    "average_interior_error": 0.2661560753674364,
+    "boundary_interior_ratio": 2.110779969546531,
+    "boundary_analysis": {
+        "background": {
+            "boundary_error": 0.5371262311279644,
+            "interior_error": 0.2435749967112983,
+            "ratio": 2.20517802886231,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "building": {
+            "boundary_error": 0.33475127008110006,
+            "interior_error": 0.15282359788563543,
+            "ratio": 2.190442279284702,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "road": {
+            "boundary_error": 0.5507020188145497,
+            "interior_error": 0.19555426643191579,
+            "ratio": 2.8161084330332535,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "water": {
+            "boundary_error": 0.49263003319996596,
+            "interior_error": 0.15926354505191617,
+            "ratio": 3.0931751082106085,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "barren": {
+            "boundary_error": 0.7777671167157837,
+            "interior_error": 0.4407565776481569,
+            "ratio": 1.764618286279218,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "vegetation": {
+            "boundary_error": 0.5532856526383554,
+            "interior_error": 0.3242639324246842,
+            "ratio": 1.7062818195695117,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "agricultural": {
+            "boundary_error": 0.6863160660331917,
+            "interior_error": 0.3468556114184481,
+            "ratio": 1.978679437321304,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "vehicle": {
+            "boundary_error": 0.0,
+            "interior_error": 0.0,
+            "ratio": 0.0,
+            "diagnosis": "not boundary-dominated"
+        }
+    },
+    "top_confusions": [
+        {
+            "gt": "barren",
+            "pred": "background",
+            "pixels": 3528647,
+            "percentage": 35.596012928425594
+        },
+        {
+            "gt": "vegetation",
+            "pred": "background",
+            "pixels": 4422803,
+            "percentage": 26.329921165669134
+        },
+        {
+            "gt": "agricultural",
+            "pred": "background",
+            "pixels": 16214753,
+            "percentage": 26.198073605218923
+        },
+        {
+            "gt": "road",
+            "pred": "background",
+            "pixels": 2188508,
+            "percentage": 18.78430580205903
+        },
+        {
+            "gt": "water",
+            "pred": "background",
+            "pixels": 2834631,
+            "percentage": 11.82766069280226
+        },
+        {
+            "gt": "building",
+            "pred": "background",
+            "pixels": 1875541,
+            "percentage": 11.364548570370436
+        },
+        {
+            "gt": "background",
+            "pred": "agricultural",
+            "pixels": 4778715,
+            "percentage": 6.342679116313754
+        },
+        {
+            "gt": "background",
+            "pred": "building",
+            "pixels": 4097206,
+            "percentage": 5.438127808717493
+        },
+        {
+            "gt": "background",
+            "pred": "vegetation",
+            "pixels": 3472860,
+            "percentage": 4.609447643536261
+        },
+        {
+            "gt": "barren",
+            "pred": "agricultural",
+            "pixels": 432331,
+            "percentage": 4.361235302187826
+        },
+        {
+            "gt": "vegetation",
+            "pred": "agricultural",
+            "pixels": 695015,
+            "percentage": 4.137577495302761
+        },
+        {
+            "gt": "agricultural",
+            "pred": "vegetation",
+            "pixels": 2494475,
+            "percentage": 4.030307440167511
+        },
+        {
+            "gt": "background",
+            "pred": "water",
+            "pixels": 2701485,
+            "percentage": 3.585619249638211
+        },
+        {
+            "gt": "background",
+            "pred": "road",
+            "pixels": 2309518,
+            "percentage": 3.0653704159697135
+        },
+        {
+            "gt": "barren",
+            "pred": "water",
+            "pixels": 297372,
+            "percentage": 2.9998063157215142
+        },
+        {
+            "gt": "agricultural",
+            "pred": "barren",
+            "pixels": 1561159,
+            "percentage": 2.5223546970743227
+        },
+        {
+            "gt": "background",
+            "pred": "barren",
+            "pixels": 1717212,
+            "percentage": 2.279216209939989
+        },
+        {
+            "gt": "water",
+            "pred": "agricultural",
+            "pixels": 521922,
+            "percentage": 2.1777495286366166
+        },
+        {
+            "gt": "building",
+            "pred": "vegetation",
+            "pixels": 252345,
+            "percentage": 1.5290452242793562
+        },
+        {
+            "gt": "agricultural",
+            "pred": "water",
+            "pixels": 914967,
+            "percentage": 1.4783063801432155
+        }
+    ]
+}

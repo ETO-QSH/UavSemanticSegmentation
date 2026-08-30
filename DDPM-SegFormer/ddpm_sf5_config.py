@@ -5,6 +5,8 @@ num_classes = 9
 ignore_index = 0
 batch_size = 1
 
+ddpm_timestep = [50]
+
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
 _meta_keys = (
@@ -76,6 +78,7 @@ test_evaluator = val_evaluator
 
 model = dict(
     type='DDPMSegFormer',
+    ddpm_timestep=ddpm_timestep,
     data_preprocessor=dict(
         type='SegDataPreProcessor',
         mean=[123.675, 116.28, 103.53],
@@ -117,11 +120,8 @@ model = dict(
             checkpoint='pretrain/mit_b5_backbone.pth'
         )
     ),
-    ddpm_projection=dict(
-        type='DDPMProjection'
-    ),
     cross_attention=dict(
-        heads=[4, 4, 5, 8],
+        heads=[8, 8, 8, 8],
         dim_head=32
     ),
     decode_head=dict(
@@ -157,6 +157,12 @@ model = dict(
                 type='LovaszLoss',
                 loss_weight=0.3,
                 reduction='none'
+            ),
+            dict(
+                type='SegBoundaryLoss',
+                loss_weight=0.05,
+                boundary_width=1,
+                ignore_index=ignore_index
             )
         ]
     ),
@@ -185,7 +191,7 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=32)
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=5, end=32)
 ]
 
 train_cfg = dict(

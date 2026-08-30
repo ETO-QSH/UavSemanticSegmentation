@@ -184,6 +184,86 @@ class OhemCELoss(nn.Module):
         return self.loss_weight * loss.mean()
 
 
+@MODELS.register_module()
+class SegBoundaryLoss(nn.Module):
+    def __init__(self, boundary_width=1, loss_weight=1.0, ignore_index=0, **kwargs):
+        super().__init__()
+        self.boundary_width = boundary_width
+        self.loss_weight = loss_weight
+        self.ignore_index = ignore_index
+        self.loss_name = 'loss_boundary'
+
+    def _get_boundary(self, target):
+        N, H, W = target.shape
+        boundary = torch.zeros_like(target, dtype=torch.bool)
+
+        diff_h = target[:, 1:, :] != target[:, :-1, :]
+
+        boundary[:, 1:, :] |= diff_h
+        boundary[:, :-1, :] |= diff_h
+
+        diff_w = target[:, :, 1:] != target[:, :, :-1]
+
+        boundary[:, :, 1:] |= diff_w
+        boundary[:, :, :-1] |= diff_w
+
+        diff_d1 = target[:, 1:, 1:] != target[:, :-1, :-1]
+
+        boundary[:, 1:, 1:] |= diff_d1
+        boundary[:, :-1, :-1] |= diff_d1
+
+        diff_d2 = target[:, 1:, :-1] != target[:, :-1, 1:]
+
+        boundary[:, 1:, :-1] |= diff_d2
+        boundary[:, :-1, 1:] |= diff_d2
+
+        if self.ignore_index is not None:
+            boundary &= target != self.ignore_index
+
+        if self.boundary_width > 1:
+            x = boundary.float().unsqueeze(1)
+            kernel_size = 2 * self.boundary_width + 1
+            x = F.max_pool2d(x, kernel_size=kernel_size, stride=1, padding=self.boundary_width)
+            boundary = x.squeeze(1) > 0
+
+            if self.ignore_index is not None:
+                boundary &= target != self.ignore_index
+
+        return boundary
+
+    def forward(self, pred, target, **kwargs):
+        if target.dim() == 4:
+            target = target.squeeze(1)
+        target = target.long()
+
+        prob = F.softmax(pred, dim=1)
+        N, C, H, W = pred.shape
+
+        boundary = self._get_boundary(target)
+        valid = target != self.ignore_index
+        boundary &= valid
+
+        if not boundary.any():
+            return pred.sum() * 0.0
+
+        pred_boundary = pred.permute(0, 2, 3, 1)[boundary]
+        target_boundary = target[boundary]
+
+        ce = F.cross_entropy(pred_boundary, target_boundary, reduction='none')
+        
+        target_prob = prob.permute(0, 2, 3, 1)[boundary].gather(
+            1, target_boundary.unsqueeze(1)
+        ).squeeze(1)
+
+        confidence_weight = 1.0 - target_prob
+        confidence_weight = confidence_weight.detach()
+
+        loss = ce * (1.0 + confidence_weight)
+        loss = loss.mean()
+
+        return self.loss_weight * loss
+
+
 @METRICS.register_module()
 class LoveDAIoUMetric(BaseMetric):
     default_prefix = 'loveda'
@@ -433,15 +513,23 @@ class DDPMProjection(nn.Module):
         super().__init__()
 
         self.d12 = nn.Sequential(
-            nn.Conv2d(128, 64, 1),
-            nn.Conv2d(64, 64, 3, stride=2, padding=1)
+            nn.Conv2d(256, 64, 1),
+            nn.Conv2d(64, 64, 3, padding=1)
         )
 
-        self.d3 = nn.Conv2d(512, 128, 1)
-        self.d4 = nn.Conv2d(1024, 320, 1)
+        self.d3 = nn.Sequential(
+            nn.Conv2d(256, 128, 1),
+            nn.Conv2d(128, 128, 3, padding=1)
+        )
+
+        self.d4 = nn.Sequential(
+            nn.Conv2d(512, 320, 1),
+            nn.Conv2d(320, 320, 3, padding=1)
+        )
+
         self.d5 = nn.Sequential(
-            nn.Conv2d(1024, 512, 1),
-            nn.Conv2d(512, 512, 3, stride=2, padding=1)
+            nn.Conv2d(512, 512, 1),
+            nn.Conv2d(512, 512, 3, padding=1)
         )
 
     def forward(self, features):
@@ -451,18 +539,20 @@ class DDPMProjection(nn.Module):
         d4 = features['D4']
         d5 = features['D5']
 
-        d1 = F.avg_pool2d(d1, kernel_size=2, stride=2)
+        d1 = F.avg_pool2d(d1, kernel_size=4, stride=4)
         d2 = F.avg_pool2d(d2, kernel_size=2, stride=2)
 
         d12 = torch.cat([d1, d2], dim=1)
         d12 = self.d12(d12)
 
+        d3 = F.avg_pool2d(d3, 4, 4)
         d3 = self.d3(d3)
-        d4 = self.d4(d4)
-        d5 = self.d5(d5)
 
-        d3 = F.avg_pool2d(d3, kernel_size=2, stride=2)
-        d4 = F.avg_pool2d(d4, kernel_size=2, stride=2)
+        d4 = F.avg_pool2d(d4, 4, 4)
+        d4 = self.d4(d4)
+
+        d5 = F.avg_pool2d(d5, 4, 4)
+        d5 = self.d5(d5)   
 
         return {'D12': d12, 'D3': d3, 'D4': d4, 'D5': d5}
 
@@ -470,7 +560,6 @@ class DDPMProjection(nn.Module):
 class CrossAttention(nn.Module):
     def __init__(self, query_dim, context_dim, heads=8, dim_head=32):
         super().__init__()
-
         inner_dim = heads * dim_head
 
         self.heads = heads
@@ -509,8 +598,12 @@ class CrossAttention(nn.Module):
 
 
 @MODELS.register_module()
-class DDPM_SF5(BaseModel):
-    def __init__(self, data_preprocessor, backbone, decode_head, train_cfg=None, test_cfg=None, init_cfg=None):
+class DDPMSegFormer(BaseModel):
+    def __init__(
+        self, data_preprocessor, backbone, decode_head, 
+        cross_attention=None, ddpm=None, ddpm_timestep=None,
+        train_cfg=None, test_cfg=None, init_cfg=None, **kwargs
+    ):
         super().__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)
 
         self.backbone = MODELS.build(backbone)
@@ -519,18 +612,32 @@ class DDPM_SF5(BaseModel):
         self.train_cfg = train_cfg
         self.test_cfg = test_cfg
 
-        ddpm = UNet(
-            in_channel=3,
-            out_channel=3,
-            inner_channel=128,
-            channel_mults=[1, 2, 4, 8, 8],
-            attn_res=[16],
-            res_blocks=2,
-            dropout=0.2,
-            image_size=256
+        self.ddpm_cfg = ddpm or {}
+        self.ddpm_timestep = ddpm_timestep if ddpm_timestep is not None else [0]
+
+        if cross_attention is None:
+            cross_attention = dict(heads=[8, 8, 8, 8], dim_head=32)
+
+        heads = cross_attention['heads']
+        dim_head = cross_attention.get('dim_head', 32)
+
+        ddpm_model = UNet(
+            in_channel=self.ddpm_cfg.get('in_channel', 3),
+            out_channel=self.ddpm_cfg.get('out_channel', 3),
+            inner_channel=self.ddpm_cfg.get('inner_channel', 128),
+            channel_mults=self.ddpm_cfg.get('channel_mults', [1, 2, 4, 8, 8]),
+            attn_res=self.ddpm_cfg.get('attn_res', [16]),
+            res_blocks=self.ddpm_cfg.get('res_blocks', 2),
+            dropout=self.ddpm_cfg.get('dropout', 0.2),
+            image_size=self.ddpm_cfg.get('image_size', 256)
         )
 
-        checkpoint = torch.load('pretrain/ddpm_pretrained.pth', map_location='cpu')
+        checkpoint_path = self.ddpm_cfg.get('checkpoint', None)
+
+        if checkpoint_path is None:
+            raise ValueError('DDPM checkpoint is not specified')
+
+        checkpoint = torch.load(checkpoint_path, map_location='cpu')
 
         state_dict = checkpoint
         if 'params' in checkpoint:
@@ -543,20 +650,20 @@ class DDPM_SF5(BaseModel):
             if key.startswith('denoise_fn.'):
                 unet_state[key[len('denoise_fn.'):]] = value
 
-        result = ddpm.load_state_dict(unet_state, strict=True)
+        result = ddpm_model.load_state_dict(unet_state, strict=True)
         print(f'DDPM weight loading: {result}')
 
-        self.ddpm = DDPMFeatureExtractor(ddpm)
+        self.ddpm_model = DDPMFeatureExtractor(ddpm_model)
 
-        for p in self.ddpm.parameters():
+        for p in self.ddpm_model.parameters():
             p.requires_grad = False
             
         self.projection = DDPMProjection()
 
-        self.attn1 = CrossAttention(64, 64, heads=4, dim_head=32)
-        self.attn2 = CrossAttention(128, 128, heads=4, dim_head=32)
-        self.attn3 = CrossAttention(320, 320, heads=5, dim_head=32)
-        self.attn4 = CrossAttention(512, 512, heads=8, dim_head=32)
+        self.attn1 = CrossAttention(64, 64, heads=heads[0], dim_head=dim_head)
+        self.attn2 = CrossAttention(128, 128, heads=heads[1], dim_head=dim_head)
+        self.attn3 = CrossAttention(320, 320, heads=heads[2], dim_head=dim_head)
+        self.attn4 = CrossAttention(512, 512, heads=heads[3], dim_head=dim_head)
 
         self.fusion_norm1 = nn.BatchNorm2d(64)
         self.fusion_norm2 = nn.BatchNorm2d(128)
@@ -566,14 +673,24 @@ class DDPM_SF5(BaseModel):
     def extract_feat(self, inputs):
         transformer_features = self.backbone(inputs)
 
+        ddpm_features_list = []
+
         with torch.no_grad():
-            ddpm_inputs = inputs.float()
-            timestep = torch.zeros(inputs.shape[0], dtype=torch.long, device=inputs.device)
-            ddpm_features = self.ddpm(ddpm_inputs, timestep)
+            for t in self.ddpm_timestep:
+                timestep = torch.full((inputs.shape[0],), t, device=inputs.device, dtype=torch.long)
+                ddpm_features_list.append(self.ddpm_model(inputs, timestep=timestep))
+
+        ddpm_features = {
+            key: torch.stack(
+                [f[key] for f in ddpm_features_list], dim=0
+            ).mean(dim=0)
+            for key in ddpm_features_list[0]
+        }
 
         projected = self.projection(ddpm_features)
 
         t1, t2, t3, t4 = transformer_features
+
         d12 = projected['D12']
         d3 = projected['D3']
         d4 = projected['D4']
@@ -600,9 +717,15 @@ class DDPM_SF5(BaseModel):
         x = self.extract_feat(inputs)
         return self.decode_head.predict(x, data_samples, self.test_cfg)
 
-    def _forward(self, inputs, data_samples=None):
-        x = self.extract_feat(inputs)
-        return self.decode_head.forward(x)
+    def forward(self, inputs, data_samples=None, mode='tensor'):
+        if mode == 'loss':
+            return self.loss(inputs, data_samples)
+        elif mode == 'predict':
+            return self.predict(inputs, data_samples)
+        elif mode == 'tensor':
+            return self.decode_head.forward(self.extract_feat(inputs))
+        else:
+            raise RuntimeError(f'Invalid mode: {mode}')
 
 
 def main():
@@ -622,7 +745,7 @@ def main():
     cfg = Config.fromfile(args.config)
     cfg.work_dir = args.work_dir
 
-    cfg.model.type = 'DDPM_SF5'
+    cfg.model.type = 'DDPMSegFormer'
 
     if args.load_from:
         cfg.load_from = args.load_from

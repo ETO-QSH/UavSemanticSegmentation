@@ -334,62 +334,52 @@ class DDPMProjection(nn.Module):
 
 
 class CrossAttention(nn.Module):
-    def __init__(self, query_dim, context_dim, heads=8, dim_head=64, window_size=8):
+    def __init__(self, query_dim, context_dim, heads=8, dim_head=32):
         super().__init__()
+
         inner_dim = heads * dim_head
+
         self.heads = heads
         self.dim_head = dim_head
         self.scale = dim_head ** -0.5
-        self.window_size = window_size
+
         self.to_q = nn.Linear(query_dim, inner_dim, bias=False)
         self.to_k = nn.Linear(context_dim, inner_dim, bias=False)
         self.to_v = nn.Linear(context_dim, inner_dim, bias=False)
+
         self.to_out = nn.Linear(inner_dim, query_dim, bias=False)
+
+        self.norm = nn.LayerNorm(query_dim)
 
     def forward(self, query, context):
         b, c, h, w = query.shape
-        _, _, hc, wc = context.shape
+        residual = query
 
-        if (h, w) != (hc, wc):
-            raise RuntimeError(f'CrossAttention spatial mismatch: {query.shape} vs {context.shape}')
-
-        ws = min(self.window_size, h, w)
-
-        if h % ws != 0 or w % ws != 0:
-            raise RuntimeError(f'Feature size {(h, w)} is not divisible by window_size={ws}')
-
-        q = query.permute(0, 2, 3, 1)
-        k = context.permute(0, 2, 3, 1)
-        v = context.permute(0, 2, 3, 1)
-
-        q = q.view(b, h // ws, ws, w // ws, ws, c)
-        k = k.view(b, h // ws, ws, w // ws, ws, c)
-        v = v.view(b, h // ws, ws, w // ws, ws, c)
-
-        q = q.permute(0, 1, 3, 2, 4, 5).reshape(-1, ws * ws, c)
-        k = k.permute(0, 1, 3, 2, 4, 5).reshape(-1, ws * ws, c)
-        v = v.permute(0, 1, 3, 2, 4, 5).reshape(-1, ws * ws, c)
+        q = query.flatten(2).transpose(1, 2)
+        k = context.flatten(2).transpose(1, 2)
+        v = context.flatten(2).transpose(1, 2)
 
         q = self.to_q(q)
         k = self.to_k(k)
         v = self.to_v(v)
 
-        q = q.view(-1, ws * ws, self.heads, self.dim_head).transpose(1, 2)
-        k = k.view(-1, ws * ws, self.heads, self.dim_head).transpose(1, 2)
-        v = v.view(-1, ws * ws, self.heads, self.dim_head).transpose(1, 2)
+        q = q.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
+        k = k.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
+        v = v.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
 
-        attn = torch.matmul(q, k.transpose(-1, -2)) * self.scale
-        attn = torch.softmax(attn, dim=-1)
-
-        out = torch.matmul(attn, v)
+        out = F.scaled_dot_product_attention(q, k, v, scale=self.scale)
 
         out = out.transpose(1, 2).contiguous()
-        out = out.view(-1, ws * ws, self.heads * self.dim_head)
+        out = out.view(b, h * w, self.heads * self.dim_head)
+
         out = self.to_out(out)
 
-        out = out.view(b, h // ws, w // ws, ws, ws, c)
-        out = out.permute(0, 1, 3, 2, 4, 5).reshape(b, h, w, c)
-        out = out.permute(0, 3, 1, 2).contiguous()
+        residual = residual.flatten(2).transpose(1, 2)
+        out = out + residual
+
+        out = self.norm(out)
+
+        out = out.transpose(1, 2).reshape(b, c, h, w)
 
         return out
 
@@ -403,21 +393,21 @@ class MultiScaleFusion(nn.Module):
         self.attn1 = CrossAttention(
             query_dim=64,
             context_dim=64,
-            heads=4,
+            heads=8,
             dim_head=32
         )
 
         self.attn2 = CrossAttention(
             query_dim=128,
             context_dim=128,
-            heads=4,
+            heads=8,
             dim_head=32
         )
 
         self.attn3 = CrossAttention(
             query_dim=320,
             context_dim=320,
-            heads=5,
+            heads=8,
             dim_head=32
         )
 
