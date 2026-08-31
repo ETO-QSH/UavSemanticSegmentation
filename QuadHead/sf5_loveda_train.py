@@ -262,13 +262,14 @@ class SegBoundaryLoss(nn.Module):
 
 
 @MODELS.register_module()
-class ForegroundBackgroundLoss(nn.Module):
+class ForeBackLoss(nn.Module):
     def __init__(
-        self, loss_weight=1.0, background_class=1, ignore_index=0, boundary_width=3,
-        boundary_weight=2.0, interior_weight=0.25, hard_threshold=0.2, eps=1e-6, gamma=2.0, **kwargs
+        self, loss_weight=1.0, background_class=1, ignore_index=0, boundary_width=3, bg2fg_weight=0.25,
+        boundary_weight=2.0, interior_weight=0.25, hard_threshold=0.25, eps=1e-6, gamma=2.0, **kwargs
     ):
         super().__init__()
         self.loss_weight = loss_weight
+        self.bg2fg_weight = bg2fg_weight
         self.ignore_index = ignore_index
         self.boundary_width = boundary_width
         self.hard_threshold = hard_threshold
@@ -318,29 +319,37 @@ class ForegroundBackgroundLoss(nn.Module):
             target = target.squeeze(1)
         target = target.long()
 
-        valid_fg = ((target != self.ignore_index) & (target != self.background_class))
+        valid = target != self.ignore_index
+        fg_mask = valid & (target != self.background_class)
+        bg_mask = valid & (target == self.background_class)
 
-        if not valid_fg.any():
+        if not valid.any():
             return pred.sum() * 0.0
 
         prob = F.softmax(pred, dim=1)
         p_bg = prob[:, self.background_class, :, :]
-
-        loss_map = -torch.log((1.0 - p_bg).clamp(min=self.eps))
-
-        hard_weight = torch.relu((p_bg - self.hard_threshold) / (1.0 - self.hard_threshold))
-        hard_weight = hard_weight.pow(self.gamma)
+        p_fg = 1.0 - p_bg
+    
+        fg_loss_map = -torch.log((1.0 - p_bg).clamp(min=self.eps))
+        fg_hard_weight = torch.relu((p_bg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
 
         boundary = self._get_fg_bg_boundary(target)
 
-        spatial_weight = torch.full_like(p_bg, self.interior_weight)
-        spatial_weight[boundary] = self.boundary_weight
+        fg_spatial_weight = torch.full_like(p_bg, self.interior_weight)
+        fg_spatial_weight[boundary] = self.boundary_weight
 
-        weight = (spatial_weight * (1.0 + hard_weight) * valid_fg.float())
+        fg_weight = (fg_spatial_weight * (1.0 + fg_hard_weight) * fg_mask.float())
+        fg_denom = fg_weight.sum().clamp(min=self.eps)
+        fg_loss = (fg_loss_map * fg_weight).sum() / fg_denom
 
-        denom = weight.sum().clamp(min=self.eps)
-        loss = (loss_map * weight).sum() / denom
+        bg_loss_map = -torch.log(p_bg.clamp(min=self.eps))
+        bg_hard_weight = torch.relu((p_fg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
 
+        bg_weight = (1.0 + bg_hard_weight) * bg_mask.float()
+        bg_denom = bg_weight.sum().clamp(min=self.eps)
+        bg_loss = (bg_loss_map * bg_weight).sum() / bg_denom
+
+        loss = fg_loss + self.bg2fg_weight * bg_loss
         return self.loss_weight * loss
 
 

@@ -21,12 +21,12 @@ from mmengine.config import Config
 from mmengine.runner import Runner
 from mmengine.model import BaseModel
 from mmengine.evaluator import BaseMetric
+from mmengine.structures import PixelData
 from mmengine.registry import MODELS, HOOKS
 
 from mmseg.datasets import BaseSegDataset
 from mmseg.registry import DATASETS, METRICS
 from mmseg.utils import register_all_modules
-
 
 
 PALETTE = {
@@ -265,13 +265,14 @@ class SegBoundaryLoss(nn.Module):
 
 
 @MODELS.register_module()
-class ForegroundBackgroundLoss(nn.Module):
+class ForeBackLoss(nn.Module):
     def __init__(
-        self, loss_weight=1.0, background_class=1, ignore_index=0, boundary_width=3,
-        boundary_weight=2.0, interior_weight=0.25, hard_threshold=0.2, eps=1e-6, gamma=2.0, **kwargs
+        self, loss_weight=1.0, background_class=1, ignore_index=0, boundary_width=3, bg2fg_weight=0.25,
+        boundary_weight=2.0, interior_weight=0.25, hard_threshold=0.25, eps=1e-6, gamma=2.0, **kwargs
     ):
         super().__init__()
         self.loss_weight = loss_weight
+        self.bg2fg_weight = bg2fg_weight
         self.ignore_index = ignore_index
         self.boundary_width = boundary_width
         self.hard_threshold = hard_threshold
@@ -321,29 +322,37 @@ class ForegroundBackgroundLoss(nn.Module):
             target = target.squeeze(1)
         target = target.long()
 
-        valid_fg = ((target != self.ignore_index) & (target != self.background_class))
+        valid = target != self.ignore_index
+        fg_mask = valid & (target != self.background_class)
+        bg_mask = valid & (target == self.background_class)
 
-        if not valid_fg.any():
+        if not valid.any():
             return pred.sum() * 0.0
 
         prob = F.softmax(pred, dim=1)
         p_bg = prob[:, self.background_class, :, :]
-
-        loss_map = -torch.log((1.0 - p_bg).clamp(min=self.eps))
-
-        hard_weight = torch.relu((p_bg - self.hard_threshold) / (1.0 - self.hard_threshold))
-        hard_weight = hard_weight.pow(self.gamma)
+        p_fg = 1.0 - p_bg
+    
+        fg_loss_map = -torch.log((1.0 - p_bg).clamp(min=self.eps))
+        fg_hard_weight = torch.relu((p_bg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
 
         boundary = self._get_fg_bg_boundary(target)
 
-        spatial_weight = torch.full_like(p_bg, self.interior_weight)
-        spatial_weight[boundary] = self.boundary_weight
+        fg_spatial_weight = torch.full_like(p_bg, self.interior_weight)
+        fg_spatial_weight[boundary] = self.boundary_weight
 
-        weight = (spatial_weight * (1.0 + hard_weight) * valid_fg.float())
+        fg_weight = (fg_spatial_weight * (1.0 + fg_hard_weight) * fg_mask.float())
+        fg_denom = fg_weight.sum().clamp(min=self.eps)
+        fg_loss = (fg_loss_map * fg_weight).sum() / fg_denom
 
-        denom = weight.sum().clamp(min=self.eps)
-        loss = (loss_map * weight).sum() / denom
+        bg_loss_map = -torch.log(p_bg.clamp(min=self.eps))
+        bg_hard_weight = torch.relu((p_fg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
 
+        bg_weight = (1.0 + bg_hard_weight) * bg_mask.float()
+        bg_denom = bg_weight.sum().clamp(min=self.eps)
+        bg_loss = (bg_loss_map * bg_weight).sum() / bg_denom
+
+        loss = fg_loss + self.bg2fg_weight * bg_loss
         return self.loss_weight * loss
 
 
@@ -363,85 +372,110 @@ class LoveDAIoUMetric(BaseMetric):
                 pred = ds['pred_sem_seg']
                 if not isinstance(pred, torch.Tensor):
                     pred = pred.data if hasattr(pred, 'data') else pred['data']
-                pred = pred.squeeze().cpu().numpy()
-
                 gt = ds['gt_sem_seg']
                 if not isinstance(gt, torch.Tensor):
                     gt = gt.data if hasattr(gt, 'data') else gt['data']
-                gt = gt.squeeze().cpu().numpy()
-
             else:
-                pred = ds.pred_sem_seg.data.squeeze().cpu().numpy()
-                gt = ds.gt_sem_seg.data.squeeze().cpu().numpy()
+                pred = ds.pred_sem_seg.data
+                gt = ds.gt_sem_seg.data
 
-            self.results.append(dict(pred=pred, gt=gt))
+            if pred.dim() == 4:
+                pred = pred.squeeze(0)
+
+            if pred.dim() == 3 and pred.shape[0] == self.num_classes:
+                pred = pred.argmax(dim=0)
+            elif pred.dim() == 3 and pred.shape[0] == 1:
+                pred = pred.squeeze(0)
+            elif pred.dim() != 2:
+                raise RuntimeError(f'Unexpected prediction shape: {tuple(pred.shape)}')
+
+            if gt.dim() == 4:
+                gt = gt.squeeze(0)
+
+            if gt.dim() == 3 and gt.shape[0] == 1:
+                gt = gt.squeeze(0)
+
+            if gt.dim() != 2:
+                raise RuntimeError(f'Unexpected GT shape: {tuple(gt.shape)}')
+
+            pred = pred.detach().cpu().numpy().astype(np.int64)
+            gt = gt.detach().cpu().numpy().astype(np.int64)
+
+            if pred.shape != gt.shape:
+                raise RuntimeError(f'Prediction/GT shape mismatch: pred={pred.shape}, gt={gt.shape}')
+
+            self.results.append((pred, gt))
 
     def compute_metrics(self, results):
         if not results:
-            return dict(mIoU=0.0, aAcc=0.0)
+            return dict(mIoU=0.0, mAcc=0.0, aAcc=0.0)
 
-        preds = np.concatenate([r['pred'].flatten() for r in results])
-        gts = np.concatenate([r['gt'].flatten() for r in results])
+        cm = np.zeros((self.num_classes, self.num_classes), dtype=np.int64)
 
-        mask = gts != self.ignore_index
-        preds, gts = preds[mask], gts[mask]
+        for pred, gt in results:
+            pred = pred.reshape(-1)
+            gt = gt.reshape(-1)
 
-        cm = np.bincount(
-            self.num_classes * gts + preds, minlength=self.num_classes ** 2
-        ).reshape(self.num_classes, self.num_classes)
+            mask = gt != self.ignore_index
+            pred = pred[mask]
+            gt = gt[mask]
+
+            valid = (pred >= 0) & (pred < self.num_classes) & (gt >= 0) & (gt < self.num_classes)
+            pred = pred[valid]
+            gt = gt[valid]
+
+            cm += np.bincount(self.num_classes * gt + pred, minlength=self.num_classes ** 2).reshape(self.num_classes, self.num_classes)
 
         intersect = np.diag(cm)
-        union = cm.sum(axis=1) + cm.sum(axis=0) - intersect
-        iou = intersect / (union + 1e-10)
-
         gt_counts = cm.sum(axis=1)
         pred_counts = cm.sum(axis=0)
+        union = gt_counts + pred_counts - intersect
+
+        iou = np.zeros(self.num_classes, dtype=np.float64)
+        acc = np.zeros(self.num_classes, dtype=np.float64)
 
         for c in range(self.num_classes):
             if c == self.ignore_index:
                 continue
+
             if gt_counts[c] == 0:
                 iou[c] = 1.0 if pred_counts[c] == 0 else 0.0
-
-        valid_iou = iou[np.arange(self.num_classes) != self.ignore_index]
-
-        acc = intersect / (gt_counts + 1e-10)
-        for c in range(self.num_classes):
-            if c == self.ignore_index:
-                continue
-            if gt_counts[c] == 0:
                 acc[c] = 1.0 if pred_counts[c] == 0 else 0.0
+            else:
+                iou[c] = intersect[c] / max(union[c], 1)
+                acc[c] = intersect[c] / gt_counts[c]
 
-        valid_acc = acc[np.arange(self.num_classes) != self.ignore_index]
+        valid_classes = np.arange(self.num_classes) != self.ignore_index
+        miou = float(iou[valid_classes].mean())
+        macc = float(acc[valid_classes].mean())
 
-        classwise = {}
+        total_correct = intersect[valid_classes].sum()
+        total_gt = gt_counts[valid_classes].sum()
+        aacc = float(total_correct / total_gt) if total_gt > 0 else 0.0
+
         metrics = {}
-
-        for c in range(self.num_classes):
-            if c == self.ignore_index:
-                continue
-            classwise[self.class_names[c]] = float(iou[c])
-            metrics[f'{self.class_names[c]}_IoU'] = round(float(iou[c]), 4)
-
-        miou = float(valid_iou.mean())
-        macc = float(valid_acc.mean())
-        aacc = float((preds == gts).mean())
-
-        metrics['mIoU'] = miou
-        metrics['mAcc'] = macc
-        metrics['aAcc'] = aacc
 
         print('\n' + '=' * 70)
         print('  LoveDA Class-wise IoU (%)')
         print('=' * 70)
 
-        for name, value in classwise.items():
-            print(f'  {name:<15} {value * 100:>10.2f}')
+        for c in range(self.num_classes):
+            if c == self.ignore_index:
+                continue
+
+            name = self.class_names[c]
+            metrics[f'{name}_IoU'] = round(float(iou[c]), 4)
+            print(f'  {name:<15} {iou[c] * 100:>10.2f}')
 
         print('-' * 70)
         print(f'  {"mIoU":<15} {miou * 100:>10.2f}')
+        print(f'  {"mAcc":<15} {macc * 100:>10.2f}')
         print(f'  {"aAcc":<15} {aacc * 100:>10.2f}')
         print('=' * 70 + '\n')
+
+        metrics['mIoU'] = miou
+        metrics['mAcc'] = macc
+        metrics['aAcc'] = aacc
 
         return metrics
 
@@ -798,7 +832,16 @@ class DDPMSegFormer(BaseModel):
 
     def predict(self, inputs, data_samples):
         x = self.extract_feat(inputs)
-        return self.decode_head.predict(x, data_samples, self.test_cfg)
+        batch_img_metas = [sample.metainfo for sample in data_samples]
+        seg_logits = self.decode_head.predict(x, batch_img_metas, self.test_cfg)
+
+        results = []
+        for i, logits in enumerate(seg_logits):
+            data_sample = data_samples[i].clone()
+            data_sample.pred_sem_seg = PixelData(data=logits)
+            results.append(data_sample)
+
+        return results
 
     def forward(self, inputs, data_samples=None, mode='tensor'):
         if mode == 'loss':

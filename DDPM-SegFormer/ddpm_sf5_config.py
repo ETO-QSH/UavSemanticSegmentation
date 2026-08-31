@@ -136,39 +136,38 @@ model = dict(
         ignore_index=ignore_index,
         loss_decode=[
             dict(
-                type='OhemCELoss',
-                thresh=0.707,
-                min_kept=210000,
-                class_weight=class_weight,
-                loss_weight=0.4,
-                ignore_index=ignore_index
+                type='CrossEntropyLoss',
+                use_sigmoid=False,
+                loss_weight=0.30,
+                class_weight=class_weight
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.1,
+                loss_weight=0.15,
                 ignore_index=ignore_index
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.1,
+                loss_weight=0.10,
                 gamma=2.0,
                 class_weight=class_weight,
                 ignore_index=ignore_index
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.2,
+                loss_weight=0.30,
                 reduction='none'
             ),
             dict(
-                type='ForegroundBackgroundLoss',
-                loss_weight=0.2,
+                type='ForeBackLoss',
+                loss_weight=0.15,
                 background_class=1,
                 ignore_index=ignore_index,
                 boundary_width=3,
                 boundary_weight=2.0,
+                bg2fg_weight=0.25,
                 interior_weight=0.25,
-                hard_threshold=0.2,
+                hard_threshold=0.25,
                 gamma=2.0
             )
         ]
@@ -212,7 +211,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=50),
+    logger=dict(type='LoggerHook', interval=100),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
