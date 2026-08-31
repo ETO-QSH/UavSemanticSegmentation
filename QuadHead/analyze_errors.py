@@ -494,6 +494,7 @@ def main():
 
     cfg = Config.fromfile(args.config)
 
+    cfg.work_dir = args.work_dir
     cfg.load_from = args.checkpoint
     cfg.test_dataloader = cfg.val_dataloader
 

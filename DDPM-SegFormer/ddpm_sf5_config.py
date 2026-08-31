@@ -136,14 +136,16 @@ model = dict(
         ignore_index=ignore_index,
         loss_decode=[
             dict(
-                type='CrossEntropyLoss',
-                use_sigmoid=False,
+                type='OhemCELoss',
+                thresh=0.707,
+                min_kept=210000,
+                class_weight=class_weight,
                 loss_weight=0.4,
-                class_weight=class_weight
+                ignore_index=ignore_index
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.2,
+                loss_weight=0.1,
                 ignore_index=ignore_index
             ),
             dict(
@@ -155,14 +157,19 @@ model = dict(
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.3,
+                loss_weight=0.2,
                 reduction='none'
             ),
             dict(
-                type='SegBoundaryLoss',
-                loss_weight=0.05,
-                boundary_width=1,
-                ignore_index=ignore_index
+                type='ForegroundBackgroundLoss',
+                loss_weight=0.2,
+                background_class=1,
+                ignore_index=ignore_index,
+                boundary_width=3,
+                boundary_weight=2.0,
+                interior_weight=0.25,
+                hard_threshold=0.2,
+                gamma=2.0
             )
         ]
     ),

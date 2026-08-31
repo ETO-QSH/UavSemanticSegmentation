@@ -264,6 +264,89 @@ class SegBoundaryLoss(nn.Module):
         return self.loss_weight * loss
 
 
+@MODELS.register_module()
+class ForegroundBackgroundLoss(nn.Module):
+    def __init__(
+        self, loss_weight=1.0, background_class=1, ignore_index=0, boundary_width=3,
+        boundary_weight=2.0, interior_weight=0.25, hard_threshold=0.2, eps=1e-6, gamma=2.0, **kwargs
+    ):
+        super().__init__()
+        self.loss_weight = loss_weight
+        self.ignore_index = ignore_index
+        self.boundary_width = boundary_width
+        self.hard_threshold = hard_threshold
+        self.boundary_weight = boundary_weight
+        self.interior_weight = interior_weight
+        self.background_class = background_class
+        self.loss_name = 'loss_fg_bg'
+        self.gamma = gamma
+        self.eps = eps
+
+    def _get_fg_bg_boundary(self, target):
+        valid = target != self.ignore_index
+        fg = (target != self.background_class) & valid
+
+        boundary = torch.zeros_like(target, dtype=torch.bool)
+
+        diff_h = fg[:, 1:, :] != fg[:, :-1, :]
+        boundary[:, 1:, :] |= diff_h
+        boundary[:, :-1, :] |= diff_h
+
+        diff_w = fg[:, :, 1:] != fg[:, :, :-1]
+        boundary[:, :, 1:] |= diff_w
+        boundary[:, :, :-1] |= diff_w
+
+        diff_d1 = fg[:, 1:, 1:] != fg[:, :-1, :-1]
+        boundary[:, 1:, 1:] |= diff_d1
+        boundary[:, :-1, :-1] |= diff_d1
+
+        diff_d2 = fg[:, 1:, :-1] != fg[:, :-1, 1:]
+        boundary[:, 1:, :-1] |= diff_d2
+        boundary[:, :-1, 1:] |= diff_d2
+
+        boundary &= fg
+
+        if self.boundary_width > 1:
+            x = boundary.float().unsqueeze(1)
+            kernel_size = 2 * self.boundary_width + 1
+            x = F.max_pool2d(x, kernel_size=kernel_size, stride=1, padding=self.boundary_width)
+
+            boundary = x.squeeze(1) > 0
+            boundary &= fg
+
+        return boundary
+
+    def forward(self, pred, target, **kwargs):
+        if target.dim() == 4:
+            target = target.squeeze(1)
+        target = target.long()
+
+        valid_fg = ((target != self.ignore_index) & (target != self.background_class))
+
+        if not valid_fg.any():
+            return pred.sum() * 0.0
+
+        prob = F.softmax(pred, dim=1)
+        p_bg = prob[:, self.background_class, :, :]
+
+        loss_map = -torch.log((1.0 - p_bg).clamp(min=self.eps))
+
+        hard_weight = torch.relu((p_bg - self.hard_threshold) / (1.0 - self.hard_threshold))
+        hard_weight = hard_weight.pow(self.gamma)
+
+        boundary = self._get_fg_bg_boundary(target)
+
+        spatial_weight = torch.full_like(p_bg, self.interior_weight)
+        spatial_weight[boundary] = self.boundary_weight
+
+        weight = (spatial_weight * (1.0 + hard_weight) * valid_fg.float())
+
+        denom = weight.sum().clamp(min=self.eps)
+        loss = (loss_map * weight).sum() / denom
+
+        return self.loss_weight * loss
+
+
 @METRICS.register_module()
 class LoveDAIoUMetric(BaseMetric):
     default_prefix = 'loveda'
