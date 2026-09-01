@@ -14,7 +14,7 @@ import torch.nn.functional as F
 import mmcv
 mmcv.__version__ = '2.0.0'
 sys.path.insert(0, 'DDPM-SegFormer')
-from ddpm.unet import UNet
+from ddpm.utils.unet import UNet
 
 from mmengine.hooks import Hook
 from mmengine.config import Config

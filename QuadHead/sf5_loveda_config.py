@@ -3,7 +3,7 @@ json_path = 'QuadHead/domain_labels.json'
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
-batch_size = 4
+batch_size = 9
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
