@@ -120,25 +120,33 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.4,
+                loss_weight=0.30,
                 class_weight=class_weight
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.2,
+                loss_weight=0.15,
                 ignore_index=ignore_index
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.1,
+                loss_weight=0.10,
                 gamma=2.0,
                 class_weight=class_weight,
                 ignore_index=ignore_index
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.3,
+                loss_weight=0.30,
                 reduction='none'
+            ),
+            dict(
+                type='SegBoundaryLoss',
+                boundary_width=1,
+                loss_weight=0.15,
+                ignore_index=ignore_index,
+                hard_threshold=0.5,
+                gamma=2.0
             )
         ]
     ),
@@ -196,7 +204,7 @@ default_hooks = dict(
     visualization=dict(type='SegVisualizationHook')
 )
 
-half_momentum = round(0.5 ** (1 / ((2522 + batch_size - 1) // batch_size)), 4)
+half_momentum = round(0.5 ** (1 / ((4474 + batch_size - 1) // batch_size)), 4)
 
 custom_hooks = [
     dict(

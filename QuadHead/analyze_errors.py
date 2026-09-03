@@ -484,7 +484,7 @@ class ErrorAnalysisMetric(BaseMetric):
 def main():
     parser = argparse.ArgumentParser(description="LoveDA Segmentation Error Analysis")
     parser.add_argument('--work-dir', type=str, default='QuadHead/work_dirs/analyze_errors')
-    parser.add_argument("--config", type=str, default="QuadHead/sf5_loveda_config.py")
+    parser.add_argument("--config", type=str, default="QuadHead/sf5_uvdd_config.py")
     parser.add_argument("--output-dir", type=str, default="QuadHead/error_analysis")
     parser.add_argument("--boundary-width", type=int, default=1)
     parser.add_argument("--checkpoint", type=str, required=True)

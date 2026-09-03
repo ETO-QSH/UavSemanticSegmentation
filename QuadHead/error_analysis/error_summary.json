@@ -1,190 +1,190 @@
 {
-    "num_images": 212,
+    "num_images": 288,
     "boundary_width": 1,
-    "mIoU": 0.20704546264594426,
+    "mIoU": 0.6145470167169832,
     "classwise_iou": {
-        "background": 0.3083897379400576,
-        "building": 0.1286698140007359,
-        "road": 0.3704678082309326,
-        "water": 0.5946650689738189,
+        "background": 0.6869786244790633,
+        "building": 0.8886237755392518,
+        "road": 0.752997909307259,
+        "water": 0.9385544606050978,
         "barren": 0.0,
-        "vegetation": 0.2541712720220092,
+        "vegetation": 0.905801658797832,
         "agricultural": 0.0,
-        "vehicle": 0.0
+        "vehicle": 0.7434197050073617
     },
-    "average_boundary_error": 0.7224846203735247,
-    "average_interior_error": 0.5816732661919912,
-    "boundary_interior_ratio": 1.2420798107215336,
+    "average_boundary_error": 0.4020447683286948,
+    "average_interior_error": 0.09554632571296197,
+    "boundary_interior_ratio": 4.207851692136318,
     "boundary_analysis": {
         "background": {
-            "boundary_error": 0.5852768788685802,
-            "interior_error": 0.5052204656955274,
-            "ratio": 1.1584583733417066,
-            "diagnosis": "not boundary-dominated"
+            "boundary_error": 0.6125554250639196,
+            "interior_error": 0.18758645604250843,
+            "ratio": 3.265456568597416,
+            "diagnosis": "BOUNDARY DOMINATED"
         },
         "building": {
-            "boundary_error": 0.6017101281879134,
-            "interior_error": 0.45480914613094425,
-            "ratio": 1.3229947843104166,
-            "diagnosis": "boundary tendency"
+            "boundary_error": 0.367068727769139,
+            "interior_error": 0.06491212719555173,
+            "ratio": 5.654855935676275,
+            "diagnosis": "BOUNDARY DOMINATED"
         },
         "road": {
-            "boundary_error": 0.9063059183415872,
-            "interior_error": 0.5554166225225832,
-            "ratio": 1.6317587223539334,
+            "boundary_error": 0.46701175681622903,
+            "interior_error": 0.13151731371530392,
+            "ratio": 3.5509526740119655,
             "diagnosis": "BOUNDARY DOMINATED"
         },
         "water": {
-            "boundary_error": 0.7241763854601174,
-            "interior_error": 0.32545402908559357,
-            "ratio": 2.2251265024888074,
+            "boundary_error": 0.26907474409193755,
+            "interior_error": 0.01780059104087965,
+            "ratio": 15.116056735082472,
             "diagnosis": "BOUNDARY DOMINATED"
         },
         "barren": {
-            "boundary_error": 1.0,
-            "interior_error": 1.0,
-            "ratio": 1.0,
-            "diagnosis": "not boundary-dominated"
-        },
-        "vegetation": {
-            "boundary_error": 0.23992303175647475,
-            "interior_error": 0.23081259990929004,
-            "ratio": 1.039471120080815,
-            "diagnosis": "not boundary-dominated"
-        },
-        "agricultural": {
-            "boundary_error": 1.0,
-            "interior_error": 1.0,
-            "ratio": 1.0,
-            "diagnosis": "not boundary-dominated"
-        },
-        "vehicle": {
             "boundary_error": 0.0,
             "interior_error": 0.0,
             "ratio": 0.0,
             "diagnosis": "not boundary-dominated"
+        },
+        "vegetation": {
+            "boundary_error": 0.4438920201191453,
+            "interior_error": 0.03167356180839406,
+            "ratio": 14.014591185052828,
+            "diagnosis": "BOUNDARY DOMINATED"
+        },
+        "agricultural": {
+            "boundary_error": 0.0,
+            "interior_error": 0.0,
+            "ratio": 0.0,
+            "diagnosis": "not boundary-dominated"
+        },
+        "vehicle": {
+            "boundary_error": 0.25266593611179844,
+            "interior_error": 0.139787904475134,
+            "ratio": 1.8074949836360383,
+            "diagnosis": "BOUNDARY DOMINATED"
         }
     },
     "top_confusions": [
         {
-            "gt": "barren",
-            "pred": "background",
-            "pixels": 6767296,
-            "percentage": 68.26660640933558
-        },
-        {
-            "gt": "building",
-            "pred": "background",
-            "pixels": 6522512,
-            "percentage": 39.52214557017096
-        },
-        {
-            "gt": "agricultural",
-            "pred": "building",
-            "pixels": 24031361,
-            "percentage": 38.82731758612588
-        },
-        {
-            "gt": "agricultural",
-            "pred": "background",
-            "pixels": 21967495,
-            "percentage": 35.49274237678975
-        },
-        {
-            "gt": "background",
-            "pred": "building",
-            "pixels": 22240575,
-            "percentage": 29.519406490512566
-        },
-        {
             "gt": "road",
             "pred": "background",
-            "pixels": 3179867,
-            "percentage": 27.293294855616722
+            "pixels": 3290439,
+            "percentage": 9.82296600381737
         },
         {
-            "gt": "agricultural",
+            "gt": "vehicle",
             "pred": "vegetation",
-            "pixels": 15437859,
-            "percentage": 24.942850895662204
-        },
-        {
-            "gt": "road",
-            "pred": "building",
-            "pixels": 2571806,
-            "percentage": 22.074212370971562
-        },
-        {
-            "gt": "barren",
-            "pred": "vegetation",
-            "pixels": 1948343,
-            "percentage": 19.65434417696287
-        },
-        {
-            "gt": "vegetation",
-            "pred": "background",
-            "pixels": 3044750,
-            "percentage": 18.126067896121782
+            "pixels": 313067,
+            "percentage": 8.872988947982252
         },
         {
             "gt": "background",
             "pred": "vegetation",
-            "pixels": 13120163,
-            "percentage": 17.414092253405446
-        },
-        {
-            "gt": "water",
-            "pred": "background",
-            "pixels": 3413088,
-            "percentage": 14.241305756789888
-        },
-        {
-            "gt": "barren",
-            "pred": "building",
-            "pixels": 1030643,
-            "percentage": 10.396840928716115
-        },
-        {
-            "gt": "water",
-            "pred": "building",
-            "pixels": 1953648,
-            "percentage": 8.151708514149373
-        },
-        {
-            "gt": "road",
-            "pred": "vegetation",
-            "pixels": 903170,
-            "percentage": 7.752049099772838
-        },
-        {
-            "gt": "water",
-            "pred": "vegetation",
-            "pixels": 1682607,
-            "percentage": 7.020774370750173
+            "pixels": 5236666,
+            "percentage": 7.7040557091863455
         },
         {
             "gt": "building",
-            "pred": "vegetation",
-            "pixels": 918829,
-            "percentage": 5.56750121611039
+            "pred": "background",
+            "pixels": 4901881,
+            "percentage": 6.329149128793164
         },
         {
-            "gt": "vegetation",
-            "pred": "building",
-            "pixels": 719987,
-            "percentage": 4.286241315814117
-        },
-        {
-            "gt": "water",
+            "gt": "background",
             "pred": "road",
-            "pixels": 871740,
-            "percentage": 3.637385230156391
+            "pixels": 4252503,
+            "percentage": 6.256179029841137
+        },
+        {
+            "gt": "background",
+            "pred": "building",
+            "pixels": 3219141,
+            "percentage": 4.735921977786218
+        },
+        {
+            "gt": "vehicle",
+            "pred": "background",
+            "pixels": 123398,
+            "percentage": 3.497363472365704
+        },
+        {
+            "gt": "vegetation",
+            "pred": "background",
+            "pixels": 2809494,
+            "percentage": 2.7040198394152384
+        },
+        {
+            "gt": "road",
+            "pred": "vegetation",
+            "pixels": 730596,
+            "percentage": 2.1810523369449957
+        },
+        {
+            "gt": "vehicle",
+            "pred": "road",
+            "pixels": 66353,
+            "percentage": 1.880586058784434
+        },
+        {
+            "gt": "water",
+            "pred": "background",
+            "pixels": 220850,
+            "percentage": 1.4119592726629213
+        },
+        {
+            "gt": "road",
+            "pred": "building",
+            "pixels": 340995,
+            "percentage": 1.0179742862492525
         },
         {
             "gt": "background",
             "pred": "water",
-            "pixels": 2222574,
-            "percentage": 2.94997163343324
+            "pixels": 503861,
+            "percentage": 0.7412680536979714
+        },
+        {
+            "gt": "road",
+            "pred": "vehicle",
+            "pixels": 203547,
+            "percentage": 0.6076500008597681
+        },
+        {
+            "gt": "vegetation",
+            "pred": "road",
+            "pixels": 552898,
+            "percentage": 0.5321410763550327
+        },
+        {
+            "gt": "background",
+            "pred": "vehicle",
+            "pixels": 270281,
+            "percentage": 0.39763083632498136
+        },
+        {
+            "gt": "water",
+            "pred": "vegetation",
+            "pixels": 53583,
+            "percentage": 0.3425719434326344
+        },
+        {
+            "gt": "building",
+            "pred": "vegetation",
+            "pixels": 225681,
+            "percentage": 0.29139195842068993
+        },
+        {
+            "gt": "vegetation",
+            "pred": "building",
+            "pixels": 259856,
+            "percentage": 0.25010047339168057
+        },
+        {
+            "gt": "water",
+            "pred": "building",
+            "pixels": 29029,
+            "percentage": 0.1855909700073894
         }
     ]
 }

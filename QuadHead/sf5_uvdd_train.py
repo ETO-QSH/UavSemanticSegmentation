@@ -183,12 +183,14 @@ class OhemCELoss(nn.Module):
 
 @MODELS.register_module()
 class SegBoundaryLoss(nn.Module):
-    def __init__(self, boundary_width=1, loss_weight=1.0, ignore_index=0, **kwargs):
+    def __init__(self, boundary_width=1, loss_weight=1.0, ignore_index=0, hard_threshold=0.5, gamma=2.0, **kwargs):
         super().__init__()
         self.boundary_width = boundary_width
         self.loss_weight = loss_weight
         self.ignore_index = ignore_index
+        self.hard_threshold = hard_threshold
         self.loss_name = 'loss_boundary'
+        self.gamma = gamma
 
     def _get_boundary(self, target):
         N, H, W = target.shape
@@ -247,15 +249,17 @@ class SegBoundaryLoss(nn.Module):
         target_boundary = target[boundary]
 
         ce = F.cross_entropy(pred_boundary, target_boundary, reduction='none')
-        
+
         target_prob = prob.permute(0, 2, 3, 1)[boundary].gather(
             1, target_boundary.unsqueeze(1)
         ).squeeze(1)
 
-        confidence_weight = 1.0 - target_prob
-        confidence_weight = confidence_weight.detach()
+        hard_weight = torch.relu(
+            (self.hard_threshold - target_prob) / max(self.hard_threshold, 1e-6)
+        )
+        hard_weight = hard_weight.pow(self.gamma).detach()
 
-        loss = ce * (1.0 + confidence_weight)
+        loss = ce * (1.0 + hard_weight)
         loss = loss.mean()
 
         return self.loss_weight * loss
