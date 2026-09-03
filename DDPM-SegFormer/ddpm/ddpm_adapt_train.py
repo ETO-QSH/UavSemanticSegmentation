@@ -126,8 +126,8 @@ class GaussianDiffusion:
     def __init__(self, timesteps=2000, device='cuda'):
         self.timesteps = timesteps
 
-        betas = cosine_beta_schedule(timesteps)
-        self.betas = betas.to(device)
+        betas = cosine_beta_schedule(timesteps).to(device)
+        self.betas = betas
 
         alphas = 1.0 - betas
         alphas_cumprod = torch.cumprod(alphas, dim=0)
@@ -196,24 +196,23 @@ class EMA:
 
 def build_unet(cfg):
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
     if project_root not in os.sys.path:
         os.sys.path.insert(0, project_root)
 
-    try:
-        from ddpm_sf5_train import UNet
-        print('[Model] Using UNet from ddpm_sf5_train.py')
-    except Exception as e:
-        raise RuntimeError('Cannot import UNet from ddpm_sf5_train.py. ', f'Original error: {e}')
+    from ddpm_sf5_train import UNet
+
+    print('[Model] Using UNet from ddpm_sf5_train.py')
 
     model = UNet(
-        in_channel=cfg.in_channel,
-        out_channel=cfg.out_channel,
-        inner_channel=cfg.inner_channel,
-        channel_mults=cfg.channel_mults,
-        attn_res=cfg.attn_res,
-        res_blocks=cfg.res_blocks,
-        dropout=cfg.dropout,
-        image_size=cfg.image_size
+        in_channel=cfg['in_channel'],
+        out_channel=cfg['out_channel'],
+        inner_channel=cfg['inner_channel'],
+        channel_mults=cfg['channel_mults'],
+        attn_res=cfg['attn_res'],
+        res_blocks=cfg['res_blocks'],
+        dropout=cfg['dropout'],
+        image_size=cfg['image_size']
     )
 
     return model
@@ -362,9 +361,38 @@ def save_checkpoint(path, model, optimizer, scaler, ema, iteration, best_val_los
     torch.save(state, path)
 
 
+def freeze_for_domain_adapt(model):
+    for p in model.parameters():
+        p.requires_grad = False
+
+    train_modules=[
+        "downs.0", "downs.1", "downs.2", "downs.3", "downs.4",
+        "downs.5", "downs.6", "downs.7", "downs.8", "downs.9",
+        "downs.10", "downs.11", "downs.12", "downs.13", "mid",
+    ]
+
+    for name, module in model.named_modules():
+        if name in train_modules:
+            for p in module.parameters():
+                p.requires_grad = True
+
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total = sum(p.numel() for p in model.parameters())
+
+    print("="*70)
+    print("DOMAIN ADAPT FINETUNE")
+    print("="*70)
+    print(f"Trainable: {trainable/1e6:.3f} M /", f"{total/1e6:.3f} M")
+    print("Train modules:")
+
+    for m in train_modules:
+        print("  ", m)
+    print("="*70)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--config', type=str, default='DDPM-SegFormer/expt/ddpm_loveda_adapt_config.py')
+    parser.add_argument('--config', type=str, default='DDPM-SegFormer/ddpm/ddpm_adapt_config.py')
     parser.add_argument('--resume', type=str, default=None)
     args = parser.parse_args()
 
@@ -455,13 +483,17 @@ def main():
     model = build_unet(cfg.unet)
     model = load_pretrained(model, cfg.pretrained_checkpoint, device)
 
+    freeze_for_domain_adapt(model)
+
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f'Trainable parameters: {trainable_params:,}')
 
-    diffusion = GaussianDiffusion(timesteps=cfg.diffusion.n_timestep, device=device)
-    print(f'Diffusion timesteps:', f'{cfg.diffusion.n_timestep}')
+    diffusion = GaussianDiffusion(timesteps=cfg.diffusion['n_timestep'], device=device)
+    print(f'Diffusion timesteps:', f'{cfg.diffusion["n_timestep"]}')
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, betas=cfg.betas, weight_decay=cfg.weight_decay)
+    optimizer = torch.optim.AdamW([
+        p for p in model.parameters() if p.requires_grad
+    ], lr=cfg.lr, betas=cfg.betas, weight_decay=cfg.weight_decay)
 
     scaler = torch.cuda.amp.GradScaler(enabled=cfg.use_amp)
 

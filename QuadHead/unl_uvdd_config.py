@@ -3,7 +3,7 @@ json_path = 'QuadHead/domain_labels.json'
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
-batch_size = 1
+batch_size = 4
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
@@ -67,7 +67,7 @@ val_dataloader = dict(
 test_dataloader = val_dataloader
 
 val_evaluator = dict(
-    type='LoveDAIoUMetric',
+    type='UVDDIoUMetric',
     ignore_index=ignore_index,
     num_classes=num_classes,
 )
@@ -207,7 +207,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=50),
+    logger=dict(type='LoggerHook', interval=200),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
@@ -232,7 +232,7 @@ custom_hooks = [
     ),
     dict(
         type='MetricsRecorderHook',
-        json_path='../../sf5_uvdd_metrics.json',
+        json_path='../../unl_uvdd_metrics.json',
         keep_line=60.0,
         stop_miou=90.0
     )
