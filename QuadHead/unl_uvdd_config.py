@@ -102,7 +102,7 @@ model = dict(
         patch_norm=True,
         drop_rate=0.0,
         attn_drop_rate=0.0,
-        drop_path_rate=0.2,
+        drop_path_rate=0.15,
         use_abs_pos_embed=False,
         act_cfg=dict(type='GELU'),
         norm_cfg=dict(type='LN'),
@@ -127,25 +127,33 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.4,
+                loss_weight=0.30,
                 class_weight=class_weight,
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.2,
+                loss_weight=0.15,
                 ignore_index=ignore_index,
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.1,
+                loss_weight=0.10,
                 gamma=2.0,
                 class_weight=class_weight,
                 ignore_index=ignore_index,
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.3,
+                loss_weight=0.30,
                 reduction='none',
+            ),
+            dict(
+                type='SegBoundaryLoss',
+                boundary_width=1,
+                loss_weight=0.15,
+                ignore_index=ignore_index,
+                hard_threshold=0.5,
+                gamma=2.0
             )
         ]
     ),
@@ -215,6 +223,7 @@ default_hooks = dict(
         max_keep_ckpts=4,
         save_last=True,
         save_optimizer=True,
+        save_best='uvdd/mIoU', 
         save_param_scheduler=True,
     ),
     sampler_seed=dict(type='DistSamplerSeedHook'),

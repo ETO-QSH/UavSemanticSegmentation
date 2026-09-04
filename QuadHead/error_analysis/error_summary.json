@@ -1,44 +1,44 @@
 {
     "num_images": 288,
     "boundary_width": 1,
-    "mIoU": 0.6145470167169832,
+    "mIoU": 0.5937960769661487,
     "classwise_iou": {
-        "background": 0.6869786244790633,
-        "building": 0.8886237755392518,
-        "road": 0.752997909307259,
-        "water": 0.9385544606050978,
+        "background": 0.6550655834706545,
+        "building": 0.8795120022739567,
+        "road": 0.7346832364635689,
+        "water": 0.9179404908477761,
         "barren": 0.0,
-        "vegetation": 0.905801658797832,
+        "vegetation": 0.8902520744561724,
         "agricultural": 0.0,
-        "vehicle": 0.7434197050073617
+        "vehicle": 0.672915228217061
     },
-    "average_boundary_error": 0.4020447683286948,
-    "average_interior_error": 0.09554632571296197,
-    "boundary_interior_ratio": 4.207851692136318,
+    "average_boundary_error": 0.39308581380113417,
+    "average_interior_error": 0.10387429963903701,
+    "boundary_interior_ratio": 3.7842451421295413,
     "boundary_analysis": {
         "background": {
-            "boundary_error": 0.6125554250639196,
-            "interior_error": 0.18758645604250843,
-            "ratio": 3.265456568597416,
+            "boundary_error": 0.651124996660266,
+            "interior_error": 0.21666712728758095,
+            "ratio": 3.0051859034251738,
             "diagnosis": "BOUNDARY DOMINATED"
         },
         "building": {
-            "boundary_error": 0.367068727769139,
-            "interior_error": 0.06491212719555173,
-            "ratio": 5.654855935676275,
+            "boundary_error": 0.3533242094399506,
+            "interior_error": 0.057570797125708235,
+            "ratio": 6.137212390310532,
             "diagnosis": "BOUNDARY DOMINATED"
         },
         "road": {
-            "boundary_error": 0.46701175681622903,
-            "interior_error": 0.13151731371530392,
-            "ratio": 3.5509526740119655,
+            "boundary_error": 0.517622650208521,
+            "interior_error": 0.1444518661555377,
+            "ratio": 3.5833573077635,
             "diagnosis": "BOUNDARY DOMINATED"
         },
         "water": {
-            "boundary_error": 0.26907474409193755,
-            "interior_error": 0.01780059104087965,
-            "ratio": 15.116056735082472,
-            "diagnosis": "BOUNDARY DOMINATED"
+            "boundary_error": 0.13624176459448414,
+            "interior_error": 0.011470905743412434,
+            "ratio": 11.8771584077156,
+            "diagnosis": "boundary tendency"
         },
         "barren": {
             "boundary_error": 0.0,
@@ -47,9 +47,9 @@
             "diagnosis": "not boundary-dominated"
         },
         "vegetation": {
-            "boundary_error": 0.4438920201191453,
-            "interior_error": 0.03167356180839406,
-            "ratio": 14.014591185052828,
+            "boundary_error": 0.45155337756691516,
+            "interior_error": 0.048580324057928725,
+            "ratio": 9.294984879649393,
             "diagnosis": "BOUNDARY DOMINATED"
         },
         "agricultural": {
@@ -59,9 +59,9 @@
             "diagnosis": "not boundary-dominated"
         },
         "vehicle": {
-            "boundary_error": 0.25266593611179844,
-            "interior_error": 0.139787904475134,
-            "ratio": 1.8074949836360383,
+            "boundary_error": 0.24864788433666796,
+            "interior_error": 0.14450477746405402,
+            "ratio": 1.7206897149024698,
             "diagnosis": "BOUNDARY DOMINATED"
         }
     },
@@ -69,122 +69,122 @@
         {
             "gt": "road",
             "pred": "background",
-            "pixels": 3290439,
-            "percentage": 9.82296600381737
+            "pixels": 3585108,
+            "percentage": 10.702643022409376
         },
         {
             "gt": "vehicle",
             "pred": "vegetation",
-            "pixels": 313067,
-            "percentage": 8.872988947982252
+            "pixels": 325043,
+            "percentage": 9.212414424449063
         },
         {
             "gt": "background",
             "pred": "vegetation",
-            "pixels": 5236666,
-            "percentage": 7.7040557091863455
+            "pixels": 5176003,
+            "percentage": 7.614809778381064
+        },
+        {
+            "gt": "background",
+            "pred": "road",
+            "pixels": 4558058,
+            "percentage": 6.705704117410296
+        },
+        {
+            "gt": "background",
+            "pred": "building",
+            "pixels": 4457853,
+            "percentage": 6.558284957521347
         },
         {
             "gt": "building",
             "pred": "background",
-            "pixels": 4901881,
-            "percentage": 6.329149128793164
-        },
-        {
-            "gt": "background",
-            "pred": "road",
-            "pixels": 4252503,
-            "percentage": 6.256179029841137
-        },
-        {
-            "gt": "background",
-            "pred": "building",
-            "pixels": 3219141,
-            "percentage": 4.735921977786218
-        },
-        {
-            "gt": "vehicle",
-            "pred": "background",
-            "pixels": 123398,
-            "percentage": 3.497363472365704
+            "pixels": 4148416,
+            "percentage": 5.356299655636606
         },
         {
             "gt": "vegetation",
             "pred": "background",
-            "pixels": 2809494,
-            "percentage": 2.7040198394152384
-        },
-        {
-            "gt": "road",
-            "pred": "vegetation",
-            "pixels": 730596,
-            "percentage": 2.1810523369449957
+            "pixels": 4263558,
+            "percentage": 4.103495297906867
         },
         {
             "gt": "vehicle",
             "pred": "road",
-            "pixels": 66353,
-            "percentage": 1.880586058784434
+            "pixels": 93440,
+            "percentage": 2.64828962266691
         },
         {
-            "gt": "water",
+            "gt": "road",
+            "pred": "vegetation",
+            "pixels": 747428,
+            "percentage": 2.2313010009610297
+        },
+        {
+            "gt": "vehicle",
             "pred": "background",
-            "pixels": 220850,
-            "percentage": 1.4119592726629213
+            "pixels": 70516,
+            "percentage": 1.998574390325127
         },
         {
             "gt": "road",
             "pred": "building",
-            "pixels": 340995,
-            "percentage": 1.0179742862492525
+            "pixels": 423125,
+            "percentage": 1.2631574359425064
         },
         {
             "gt": "background",
             "pred": "water",
-            "pixels": 503861,
-            "percentage": 0.7412680536979714
+            "pixels": 736875,
+            "percentage": 1.0840725856311417
         },
         {
-            "gt": "road",
-            "pred": "vehicle",
-            "pixels": 203547,
-            "percentage": 0.6076500008597681
-        },
-        {
-            "gt": "vegetation",
-            "pred": "road",
-            "pixels": 552898,
-            "percentage": 0.5321410763550327
+            "gt": "vehicle",
+            "pred": "building",
+            "pixels": 32143,
+            "percentage": 0.911001427026782
         },
         {
             "gt": "background",
             "pred": "vehicle",
-            "pixels": 270281,
-            "percentage": 0.39763083632498136
+            "pixels": 546696,
+            "percentage": 0.8042858643246177
         },
         {
             "gt": "water",
-            "pred": "vegetation",
-            "pixels": 53583,
-            "percentage": 0.3425719434326344
+            "pred": "background",
+            "pixels": 100175,
+            "percentage": 0.6404483592438676
         },
         {
-            "gt": "building",
-            "pred": "vegetation",
-            "pixels": 225681,
-            "percentage": 0.29139195842068993
+            "gt": "road",
+            "pred": "vehicle",
+            "pixels": 208506,
+            "percentage": 0.622454131376374
+        },
+        {
+            "gt": "vegetation",
+            "pred": "road",
+            "pixels": 454644,
+            "percentage": 0.43757573280850626
         },
         {
             "gt": "vegetation",
             "pred": "building",
-            "pixels": 259856,
-            "percentage": 0.25010047339168057
+            "pixels": 421170,
+            "percentage": 0.4053584153468617
+        },
+        {
+            "gt": "vegetation",
+            "pred": "water",
+            "pixels": 386820,
+            "percentage": 0.37229798471988285
         },
         {
             "gt": "water",
-            "pred": "building",
-            "pixels": 29029,
-            "percentage": 0.1855909700073894
+            "pred": "vehicle",
+            "pixels": 51824,
+            "percentage": 0.3313261369548709
         }
     ]
 }
