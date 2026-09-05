@@ -1,0 +1,228 @@
+nohup: ignoring input
+================================================================================
+DDPM LoveDA DOMAIN ADAPTATION
+================================================================================
+Device       : cuda
+Domain       : LoveDA
+Domain ID    : 1
+Train splits : ['test']
+Val splits   : ['val']
+Image size   : 256
+Batch size   : 4
+LR           : 1e-05
+Max iters    : 47896
+Pretrained   : pretrain/ddpm_pretrained.pth
+================================================================================
+[FolderDataset] images=5987
+[Dataset] split=val domain=1 samples=212
+Train images : 5987
+Val images   : 212
+[Model] Using UNet from ddpm_sf5_train.py
+======================================================================
+Loading pretrained DDPM
+======================================================================
+Checkpoint: pretrain/ddpm_pretrained.pth
+Missing keys   : 0
+Unexpected keys: 12
+First unexpected keys:
+  betas
+  alphas_cumprod
+  alphas_cumprod_prev
+  sqrt_alphas_cumprod
+  sqrt_one_minus_alphas_cumprod
+  log_one_minus_alphas_cumprod
+  sqrt_recip_alphas_cumprod
+  sqrt_recipm1_alphas_cumprod
+  posterior_variance
+  posterior_log_variance_clipped
+Pretrained DDPM loaded.
+======================================================================
+======================================================================
+DOMAIN ADAPT FINETUNE
+======================================================================
+Trainable: 146.327 M / 391.048 M
+Train modules:
+   downs.0
+   downs.1
+   downs.2
+   downs.3
+   downs.4
+   downs.5
+   downs.6
+   downs.7
+   downs.8
+   downs.9
+   downs.10
+   downs.11
+   downs.12
+   downs.13
+   mid
+======================================================================
+Trainable parameters: 146,326,656
+Diffusion timesteps: 2000
+======================================================================
+Resuming adaptation training
+======================================================================
+Resume checkpoint: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_30000.pth
+Resume iteration: 30000
+Best score      : 0.9635694246263725
+[Train] iter=0030250 loss=0.024948 grad=0.0317 time=105.2s
+[Train] iter=0030500 loss=0.028385 grad=0.0348 time=210.2s
+[Train] iter=0030750 loss=0.029833 grad=0.0335 time=315.4s
+[Train] iter=0031000 loss=0.028796 grad=0.0350 time=420.6s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_30000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_31000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0031250 loss=0.034059 grad=0.0328 time=529.8s
+[Train] iter=0031500 loss=0.029235 grad=0.0336 time=635.1s
+[Train] iter=0031750 loss=0.029330 grad=0.0315 time=740.0s
+[Train] iter=0032000 loss=0.029862 grad=inf time=845.0s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_31000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_32000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0032250 loss=0.026951 grad=0.0362 time=953.1s
+[Train] iter=0032500 loss=0.029693 grad=0.0356 time=1058.2s
+[Train] iter=0032750 loss=0.026775 grad=0.0322 time=1163.1s
+[Train] iter=0033000 loss=0.028004 grad=0.0321 time=1268.3s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_32000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_33000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0033250 loss=0.026696 grad=0.0307 time=1376.5s
+[Train] iter=0033500 loss=0.025609 grad=0.0350 time=1481.5s
+[Train] iter=0033750 loss=0.027741 grad=0.0348 time=1586.5s
+[Train] iter=0034000 loss=0.027947 grad=0.0343 time=1691.6s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_33000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_34000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0034250 loss=0.028005 grad=inf time=1799.8s
+[Train] iter=0034500 loss=0.025174 grad=inf time=1905.0s
+[Train] iter=0034750 loss=0.028063 grad=0.0355 time=2010.1s
+[Train] iter=0035000 loss=0.023493 grad=0.0280 time=2115.0s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_34000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_35000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0035250 loss=0.026766 grad=0.0352 time=2223.2s
+[Train] iter=0035500 loss=0.026676 grad=0.0289 time=2328.2s
+[Train] iter=0035750 loss=0.024746 grad=0.0321 time=2433.3s
+======================================================================
+Validation @ iteration 35922
+======================================================================
+[Val] noise_mse=0.03091532
+[Val] t=50   noise_mse=0.16938273
+[Val] t=100  noise_mse=0.09888556
+[Val] t=400  noise_mse=0.02479233
+[Val] score=0.95324239
+[Best] score=0.95324239
+[Best] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth
+[Train] iter=0036000 loss=0.025091 grad=0.0300 time=2597.1s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_35000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_36000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0036250 loss=0.024490 grad=0.0320 time=2706.0s
+[Train] iter=0036500 loss=0.026540 grad=0.0296 time=2811.0s
+[Train] iter=0036750 loss=0.026335 grad=0.0385 time=2916.2s
+[Train] iter=0037000 loss=0.027322 grad=inf time=3021.2s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_36000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_37000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0037250 loss=0.028041 grad=0.0331 time=3130.2s
+[Train] iter=0037500 loss=0.029908 grad=0.0330 time=3235.4s
+[Train] iter=0037750 loss=0.030314 grad=0.0464 time=3340.4s
+[Train] iter=0038000 loss=0.026771 grad=0.0319 time=3445.4s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_37000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_38000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0038250 loss=0.022733 grad=0.0308 time=3554.7s
+[Train] iter=0038500 loss=0.026679 grad=0.0304 time=3659.8s
+[Train] iter=0038750 loss=0.031067 grad=0.0309 time=3764.7s
+[Train] iter=0039000 loss=0.027774 grad=0.0311 time=3870.0s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_38000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_39000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0039250 loss=0.030818 grad=0.0309 time=3979.3s
+[Train] iter=0039500 loss=0.022068 grad=0.0269 time=4084.3s
+[Train] iter=0039750 loss=0.024736 grad=0.0325 time=4189.3s
+[Train] iter=0040000 loss=0.028140 grad=0.0344 time=4294.2s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_39000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_40000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0040250 loss=0.027003 grad=0.0339 time=4403.4s
+[Train] iter=0040500 loss=0.030575 grad=0.0406 time=4508.7s
+[Train] iter=0040750 loss=0.026054 grad=0.0277 time=4613.8s
+[Train] iter=0041000 loss=0.026987 grad=0.0333 time=4718.9s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_40000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_41000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0041250 loss=0.025565 grad=0.0334 time=4827.9s
+[Train] iter=0041500 loss=0.025068 grad=0.0362 time=4932.9s
+[Train] iter=0041750 loss=0.025854 grad=0.0323 time=5037.9s
+======================================================================
+Validation @ iteration 41909
+======================================================================
+[Val] noise_mse=0.01842393
+[Val] t=50   noise_mse=0.16922528
+[Val] t=100  noise_mse=0.09872612
+[Val] t=400  noise_mse=0.02439732
+[Val] score=0.94757996
+[Best] score=0.94757996
+[Best] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth
+[Train] iter=0042000 loss=0.026538 grad=inf time=5201.4s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_41000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_42000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0042250 loss=0.025303 grad=0.0276 time=5310.6s
+[Train] iter=0042500 loss=0.025143 grad=0.0312 time=5415.6s
+[Train] iter=0042750 loss=0.028060 grad=0.0291 time=5520.6s
+[Train] iter=0043000 loss=0.022624 grad=0.0271 time=5625.7s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_42000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_43000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0043250 loss=0.026237 grad=0.0335 time=5734.8s
+[Train] iter=0043500 loss=0.024279 grad=0.0287 time=5840.0s
+[Train] iter=0043750 loss=0.024045 grad=0.0279 time=5945.0s
+[Train] iter=0044000 loss=0.025938 grad=0.0323 time=6050.0s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_43000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_44000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0044250 loss=0.030383 grad=0.0291 time=6158.9s
+[Train] iter=0044500 loss=0.026936 grad=inf time=6263.8s
+[Train] iter=0044750 loss=0.032600 grad=0.0362 time=6368.8s
+[Train] iter=0045000 loss=0.027457 grad=0.0332 time=6474.1s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_44000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_45000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0045250 loss=0.027779 grad=0.0297 time=6583.4s
+[Train] iter=0045500 loss=0.028967 grad=0.0349 time=6688.5s
+[Train] iter=0045750 loss=0.026251 grad=0.0320 time=6793.7s
+[Train] iter=0046000 loss=0.028436 grad=0.0359 time=6898.6s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_45000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_46000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0046250 loss=0.026992 grad=0.0335 time=7007.7s
+[Train] iter=0046500 loss=0.026316 grad=0.0360 time=7113.0s
+[Train] iter=0046750 loss=0.023784 grad=0.0289 time=7218.0s
+[Train] iter=0047000 loss=0.024603 grad=0.0308 time=7322.9s
+[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_46000.pth
+[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_47000.pth
+[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
+[Train] iter=0047250 loss=0.025614 grad=inf time=7431.8s
+[Train] iter=0047500 loss=0.027434 grad=0.0264 time=7536.8s
+[Train] iter=0047750 loss=0.028006 grad=0.0302 time=7641.8s
+======================================================================
+Validation @ iteration 47896
+======================================================================
+[Val] noise_mse=0.02617668
+[Val] t=50   noise_mse=0.17062242
+[Val] t=100  noise_mse=0.09958632
+[Val] t=400  noise_mse=0.02419571
+[Val] score=0.95062380
+[EarlyStop] no improvement 1/4
+
+================================================================================
+DDPM LOVE DA DOMAIN ADAPTATION FINISHED
+================================================================================
+Iteration       : 47896
+Best score      : 0.94757996
+Best checkpoint : DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth
+Final checkpoint: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/final.pth
+================================================================================

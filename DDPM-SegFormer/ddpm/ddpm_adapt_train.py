@@ -194,6 +194,114 @@ class EMA:
                 param.copy_(self.backup[name])
 
 
+class MetricsRecorder:
+    def __init__(self, json_path):
+        self.json_path = json_path
+        self.history = {"Iterations": {}}
+
+        folder=os.path.dirname(json_path)
+
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+
+        if os.path.exists(json_path):
+            try:
+                with open(json_path, 'r', encoding='utf-8') as f:
+                    self.history = json.load(f)
+            except:
+                pass
+
+    def update_train(self, iteration, loss, grad):
+        key = str(iteration)
+
+        self.history["Iterations"].setdefault(key, {})
+
+        self.history["Iterations"][key]["loss"] = round(loss, 6)
+        self.history["Iterations"][key]["grad"] = round(grad, 6)
+
+        self.save()
+
+    def update_val(self, iteration, val_loss, t50_loss, t100_loss, t400_loss, score):
+        key = str(iteration)
+
+        self.history["Iterations"].setdefault(key, {})
+        self.history["Iterations"][key]["val_loss"] = round(val_loss, 8)
+        self.history["Iterations"][key]["t50_loss"] = round(t50_loss, 8)
+        self.history["Iterations"][key]["t100_loss"] = round(t100_loss, 8)
+        self.history["Iterations"][key]["t400_loss"] = round(t400_loss, 8)
+        self.history["Iterations"][key]["score"] = round(score, 8)
+
+        self.save()
+
+    def save(self):
+        with open(self.json_path, 'w', encoding='utf-8') as f:
+            json.dump(self.history, f, indent=4, ensure_ascii=False)
+
+
+class FolderImageDataset(Dataset):
+    def __init__(self, folders, crop_size=256, augment=False):
+        self.folders = folders
+        self.crop_size = crop_size
+        self.augment = augment
+
+        self.images = []
+
+        for folder in folders:
+            for root, _, files in os.walk(folder):
+                for f in files:
+                    if f.lower().endswith(('.png', '.jpg', '.jpeg', '.tif', '.tiff')):
+                        self.images.append(os.path.join(root, f))
+
+        print(f'[FolderDataset] images={len(self.images)}')
+
+        if len(self.images) == 0:
+            raise RuntimeError('No images found')
+
+    def __len__(self):
+        return len(self.images)
+
+    def __getitem__(self, idx):
+        image_path = self.images[idx]
+
+        image = Image.open(image_path).convert('RGB')
+
+        w, h = image.size
+
+        if w < self.crop_size or h < self.crop_size:
+            scale = max(self.crop_size / w, self.crop_size / h)
+
+            new_w = int(round(w * scale))
+            new_h = int(round(h * scale))
+
+            image = image.resize((new_w, new_h), Image.BILINEAR)
+
+            w, h = image.size
+
+        if self.augment:
+            x = random.randint(0, w - self.crop_size)
+            y = random.randint(0, h - self.crop_size)
+        else:
+            x = max(0, (w - self.crop_size) // 2)
+            y = max(0, (h - self.crop_size) // 2)
+
+        image = image.crop((x, y, x + self.crop_size, y + self.crop_size))
+
+        if self.augment:
+            if random.random() < 0.5:
+                image = TF.hflip(image)
+            if random.random() < 0.5:
+                image = TF.vflip(image)
+            if random.random() < 0.5:
+                k = random.randint(0, 3)
+                image = TF.rotate(image, 90 * k)
+
+        image = np.asarray(image, dtype=np.float32) / 255.0
+        image = torch.from_numpy(image).permute(2, 0, 1).contiguous()
+        image = image * 2.0 - 1.0
+
+        return image
+
+
 def build_unet(cfg):
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -295,8 +403,13 @@ def train_step(model, diffusion, images, optimizer, scaler, device, grad_clip):
 
 
 @torch.no_grad()
-def validate(model, diffusion, loader, device, num_batches=None):
+def validate(model, diffusion, loader, device, num_batches=None, seed=42):
     model.eval()
+
+    if seed is not None:
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
 
     total_loss = 0.0
     total_count = 0
@@ -346,13 +459,40 @@ def validate(model, diffusion, loader, device, num_batches=None):
     return avg_loss, fixed_losses
 
 
-def save_checkpoint(path, model, optimizer, scaler, ema, iteration, best_val_loss):
+@torch.no_grad()
+def validate_original(model, diffusion, loader, device):
+    print('=' * 70)
+    print('Original DDPM Baseline Validation')
+    print('=' * 70)
+
+    model.eval()
+
+    _, fixed_losses = validate(
+        model=model,
+        diffusion=diffusion,
+        loader=loader,
+        device=device
+    )
+
+    ref_t50 = fixed_losses[50]
+    ref_t100 = fixed_losses[100]
+    ref_t400 = fixed_losses[400]
+
+    print(f'[Original] t=50   noise_mse={ref_t50:.8f}')
+    print(f'[Original] t=100  noise_mse={ref_t100:.8f}')
+    print(f'[Original] t=400  noise_mse={ref_t400:.8f}')
+    print('=' * 70)
+
+    return ref_t50, ref_t100, ref_t400
+
+
+def save_checkpoint(path, model, optimizer, scaler, ema, iteration, best_score):
     state = {
         'iteration': iteration,
         'model': model.state_dict(),
         'optimizer': optimizer.state_dict(),
         'scaler': scaler.state_dict(),
-        'best_val_loss': best_val_loss,
+        'best_score': best_score,
     }
 
     if ema is not None:
@@ -393,7 +533,7 @@ def freeze_for_domain_adapt(model):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', type=str, default='DDPM-SegFormer/ddpm/ddpm_adapt_config.py')
-    parser.add_argument('--resume', type=str, default=None)
+    parser.add_argument('--resume', action='store_true')
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -416,11 +556,11 @@ def main():
     print(f'Batch size   : {cfg.batch_size}')
     print(f'LR           : {cfg.lr}')
     print(f'Max iters    : {cfg.max_iters}')
-    print(f'Pretrained   : {cfg.pretrained_checkpoint}')
+    print(f'Pretrained   : {cfg.pretrained}')
     print('=' * 80)
 
     train_datasets = []
-
+    
     for split in cfg.train_splits:
         train_datasets.append(
             LoveDADomainDataset(
@@ -431,6 +571,18 @@ def main():
                 augment=True
             )
         )
+    
+    if len(train_datasets) == 1:
+        train_dataset = train_datasets[0]
+    else:
+        from torch.utils.data import ConcatDataset
+        train_dataset = ConcatDataset(train_datasets)
+
+    # train_dataset = FolderImageDataset(
+    #     folders=['resource/LoveDA/res'],
+    #     crop_size=cfg.crop_size,
+    #     augment=True
+    # )
 
     val_datasets = []
 
@@ -444,12 +596,6 @@ def main():
                 augment=False
             )
         )
-
-    if len(train_datasets) == 1:
-        train_dataset = train_datasets[0]
-    else:
-        from torch.utils.data import ConcatDataset
-        train_dataset = ConcatDataset(train_datasets)
 
     if len(val_datasets) == 1:
         val_dataset = val_datasets[0]
@@ -481,15 +627,22 @@ def main():
     print(f'Val images   : {len(val_dataset)}')
 
     model = build_unet(cfg.unet)
-    model = load_pretrained(model, cfg.pretrained_checkpoint, device)
+    model = load_pretrained(model, cfg.pretrained, device)
+
+    diffusion = GaussianDiffusion(timesteps=cfg.diffusion['n_timestep'], device=device)
+    print(f'Diffusion timesteps:', f'{cfg.diffusion["n_timestep"]}')
+
+    ref_t50, ref_t100, ref_t400 = validate_original(model=model, diffusion=diffusion, loader=val_loader, device=device)
+
+    print('[Baseline] Reference values:')
+    print(f'  ref_t50  = {ref_t50:.8f}')
+    print(f'  ref_t100 = {ref_t100:.8f}')
+    print(f'  ref_t400 = {ref_t400:.8f}')
 
     freeze_for_domain_adapt(model)
 
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f'Trainable parameters: {trainable_params:,}')
-
-    diffusion = GaussianDiffusion(timesteps=cfg.diffusion['n_timestep'], device=device)
-    print(f'Diffusion timesteps:', f'{cfg.diffusion["n_timestep"]}')
 
     optimizer = torch.optim.AdamW([
         p for p in model.parameters() if p.requires_grad
@@ -499,31 +652,49 @@ def main():
 
     ema = EMA(model, decay=cfg.ema_decay) if cfg.use_ema else None
 
-    start_iter = 0
-    best_val_loss = float('inf')
-    bad_val_count = 0
+    recorder = MetricsRecorder(os.path.join(cfg.work_dir, "adapt_metrics.json"))
 
-    if args.resume is not None:
+    start_iter = 0
+    bad_val_count = 0
+    best_score = float('inf')
+
+    if args.resume:
         print('=' * 70)
         print('Resuming adaptation training')
         print('=' * 70)
-
-        state = torch.load(args.resume, map_location='cpu')
-
-        model.load_state_dict(state['model'])
-        optimizer.load_state_dict(state['optimizer'])
-
-        if 'scaler' in state:
-            scaler.load_state_dict(state['scaler'])
-
-        if ema is not None and 'ema' in state:
-            ema.shadow = {k: v.clone() for k, v in state['ema'].items()}
-
-        start_iter = state.get('iteration', 0)
-        best_val_loss = state.get('best_val_loss', float('inf'))
-
-        print(f'Resume iteration: {start_iter}')
-        print(f'Best val loss   : {best_val_loss}')
+    
+        if not os.path.exists(cfg.resume_file):
+            print(f'[Resume] File not found: {cfg.resume_file}')
+            print('[Resume] Starting training from scratch.')
+        else:
+            with open(cfg.resume_file, 'r', encoding='utf-8') as f:
+                resume_path = f.read().strip()
+    
+            if not resume_path:
+                print(f'[Resume] File is empty: {cfg.resume_file}')
+                print('[Resume] Starting training from scratch.')
+            elif not os.path.exists(resume_path):
+                print(f'[Resume] Checkpoint not found: {resume_path}')
+                print('[Resume] Starting training from scratch.')
+            else:
+                print(f'Resume checkpoint: {resume_path}')
+    
+                state = torch.load(resume_path, map_location='cpu')
+    
+                model.load_state_dict(state['model'])
+                optimizer.load_state_dict(state['optimizer'])
+    
+                if 'scaler' in state:
+                    scaler.load_state_dict(state['scaler'])
+    
+                if ema is not None and 'ema' in state:
+                    ema.shadow = {k: v.to(device).clone() for k, v in state['ema'].items()}
+    
+                start_iter = state.get('iteration', 0)
+                best_score = state.get('best_score', float('inf'))
+    
+                print(f'Resume iteration: {start_iter}')
+                print(f'Best score      : {best_score}')
 
     model.train()
     train_iter = iter(train_loader)
@@ -566,78 +737,83 @@ def main():
             elapsed = time.time() - start_time
 
             print(f'[Train]', f'iter={iteration:07d}', f'loss={avg_loss:.6f}', f'grad={avg_grad:.4f}', f'time={elapsed:.1f}s')
+            recorder.update_train(iteration, avg_loss, avg_grad)
 
             running_loss = 0.0
             running_grad = 0.0
 
+        if iteration % cfg.save_interval == 0:
+            periodic_path = os.path.join(cfg.work_dir, f'iter_{iteration}.pth')
+
+            old_resume_path = None
+            if os.path.exists(cfg.resume_file):
+                with open(cfg.resume_file, 'r', encoding='utf-8') as f:
+                    old_resume_path = f.read().strip()
+
+            save_checkpoint(periodic_path, model, optimizer, scaler, ema, iteration, best_score)
+
+            with open(cfg.resume_file, 'w', encoding='utf-8') as f:
+                f.write(periodic_path)
+
+            if old_resume_path and old_resume_path != periodic_path and os.path.exists(old_resume_path):
+                os.remove(old_resume_path)
+                print(f'[Checkpoint] removed old: {old_resume_path}')
+
+            print(f'[Checkpoint] saved: {periodic_path}')
+            print(f'[Resume] updated: {cfg.resume_file}')
+
         if iteration % cfg.val_interval == 0:
-            print()
-            print('=' * 80)
+            print('=' * 70)
             print(f'Validation @ iteration {iteration}')
-            print('=' * 80)
+            print('=' * 70)
 
-            if ema is not None:
-                ema.store(model)
-                ema.copy_to(model)
+            val_loss, fixed_losses = validate(model, diffusion, val_loader, device)
 
-            val_loss, fixed_losses = validate(
-                model=model,
-                diffusion=diffusion,
-                loader=val_loader,
-                device=device
-            )
+            t50_loss = fixed_losses[50]
+            t100_loss = fixed_losses[100]
+            t400_loss = fixed_losses[400]
 
             print(f'[Val] noise_mse={val_loss:.8f}')
+            print(f'[Val] t=50   noise_mse={t50_loss:.8f}')
+            print(f'[Val] t=100  noise_mse={t100_loss:.8f}')
+            print(f'[Val] t=400  noise_mse={t400_loss:.8f}')
 
-            for t, loss_value in fixed_losses.items():
-                print(f'[Val] t={t:<4d}',  f'noise_mse={loss_value:.8f}')
+            score = (t50_loss / ref_t50 + t100_loss / ref_t100 + t400_loss / ref_t400) / 3
+            print(f'[Val] score={score:.8f}')
 
-            if ema is not None:
-                ema.restore(model)
+            recorder.update_val(iteration, val_loss, t50_loss, t100_loss, t400_loss, score)
 
-            if val_loss < best_val_loss:
-                improvement = (best_val_loss - val_loss if best_val_loss != float('inf') else 0.0)
-
-                best_val_loss = val_loss
+            if score < best_score:
+                best_score = score
                 bad_val_count = 0
 
                 best_path = os.path.join(cfg.work_dir, 'best.pth')
-                save_checkpoint(best_path, model, optimizer, scaler, ema, iteration, best_val_loss)
+                save_checkpoint(best_path, model, optimizer, scaler, ema, iteration, best_score)
 
-                print(f'[BEST] val_loss improved', f'to {val_loss:.8f}', f'(delta={improvement:.8f})')
+                print(f'[Best] score={best_score:.8f}')
+                print(f'[Best] saved: {best_path}')
 
             else:
                 bad_val_count += 1
-                print(f'[EarlyStop]', f'no improvement', f'{bad_val_count}/', f'{cfg.early_stop_patience}')
+                print(f'[EarlyStop] no improvement {bad_val_count}/{cfg.early_stop_patience}')
 
-            periodic_path = os.path.join(cfg.work_dir, f'iter_{iteration}.pth')
-
-            if iteration % cfg.save_interval == 0:
-                save_checkpoint(periodic_path, model, optimizer, scaler, ema, iteration, best_val_loss)
-                print(f'[Checkpoint] saved:', f'{periodic_path}')
-
-            print('=' * 80, end='\n\n')
-
-            if (iteration >= cfg.min_val_iters and bad_val_count >= cfg.early_stop_patience):
-                print('=' * 80)
-                print('EARLY STOP')
-                print('=' * 80)
-                print(f'Iteration : {iteration}')
-                print(f'Best loss : {best_val_loss:.8f}')
-                print(f'Patience  : {bad_val_count}')
-                print('=' * 80)
+            if iteration >= cfg.min_val_iters and bad_val_count >= cfg.early_stop_patience:
+                print('=' * 70)
+                print('[EarlyStop] stopping training')
+                print(f'[EarlyStop] best_score={best_score:.8f}')
+                print('=' * 70)
                 break
 
             model.train()
 
     final_path = os.path.join(cfg.work_dir, 'final.pth')
-    save_checkpoint(final_path, model, optimizer, scaler, ema, iteration, best_val_loss)
+    save_checkpoint(final_path, model, optimizer, scaler, ema, iteration, best_score)
 
     print('\n' + '=' * 80)
     print('DDPM LOVE DA DOMAIN ADAPTATION FINISHED')
     print('=' * 80)
     print(f'Iteration       : {iteration}')
-    print(f'Best val loss   : {best_val_loss:.8f}')
+    print(f'Best score      : {best_score:.8f}')
     print(f'Best checkpoint : {cfg.work_dir}/best.pth')
     print(f'Final checkpoint: {final_path}')
     print('=' * 80)

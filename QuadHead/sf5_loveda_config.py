@@ -198,7 +198,7 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=4,
+        max_keep_ckpts=2,
         save_last=True,
         save_optimizer=True,
         save_best='loveda/mIoU', 
@@ -208,7 +208,7 @@ default_hooks = dict(
     visualization=dict(type='SegVisualizationHook')
 )
 
-half_momentum = round(0.5 ** (1 / ((2522 + batch_size - 1) // batch_size)), 4)
+half_momentum = round(0.5 ** (1 / ((2522 + batch_size - 1) // batch_size)), 6)
 
 custom_hooks = [
     dict(

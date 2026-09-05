@@ -3,6 +3,7 @@ __pycache__/
 test_organized/
 TestOrganized/
 checkpoints/
+predictions/
 submission/
 work_dirs/
 pretrain/

@@ -23,6 +23,8 @@ from mmengine.registry import MODELS, HOOKS
 from mmseg.datasets import BaseSegDataset
 from mmseg.registry import DATASETS, METRICS
 from mmseg.utils import register_all_modules
+from mmseg.models.decode_heads import UPerHead
+from mmseg.models.decode_heads.decode_head import BaseDecodeHead
 
 from transformers import DINOv3ViTModel
 
@@ -127,6 +129,239 @@ class SafeFocalLoss(nn.Module):
 
 
 @MODELS.register_module()
+class OhemCELoss(nn.Module):
+    def __init__(self, thresh=0.707, min_kept=210000, class_weight=None, loss_weight=1.0, ignore_index=0, **kwargs):
+        super().__init__()
+        self.thresh = thresh
+        self.min_kept = min_kept
+        self.loss_weight = loss_weight
+        self.loss_name = 'loss_ohem_ce'
+        self.ignore_index = ignore_index
+
+        if class_weight is not None:
+            self.register_buffer('class_weight', torch.tensor(class_weight, dtype=torch.float32))
+        else:
+            self.class_weight = None
+
+    def forward(self, pred, target, **kwargs):
+        N, C = pred.shape[:2]
+
+        logp = F.log_softmax(pred, dim=1)
+        logp = logp.permute(0, 2, 3, 1).reshape(-1, C)
+
+        target = target.reshape(-1).long()
+
+        if self.ignore_index is not None:
+            valid_mask = target != self.ignore_index
+
+            if not valid_mask.any():
+                return pred.sum() * 0.0
+
+            logp = logp[valid_mask]
+            target = target[valid_mask]
+
+        ce = -logp[torch.arange(target.numel(), device=target.device), target]
+        num_pixels = ce.numel()
+
+        if num_pixels <= self.min_kept:
+            hard_mask = torch.ones_like(ce, dtype=torch.bool)
+        else:
+            topk_ce, _ = torch.topk(ce, k=self.min_kept, largest=True, sorted=False)
+            min_threshold = topk_ce.min()
+            threshold = max(self.thresh, min_threshold.item())
+            hard_mask = ce >= threshold
+
+        hard_ce = ce[hard_mask]
+        if hard_ce.numel() == 0:
+            hard_ce = ce
+
+        if self.class_weight is not None:
+            hard_target = target[hard_mask]
+            hard_weight = self.class_weight[hard_target]
+            loss = hard_ce * hard_weight
+        else:
+            loss = hard_ce
+
+        return self.loss_weight * loss.mean()
+
+
+@MODELS.register_module()
+class SegBoundaryLoss(nn.Module):
+    def __init__(self, boundary_width=1, loss_weight=1.0, ignore_index=0, hard_threshold=0.5, gamma=2.0, **kwargs):
+        super().__init__()
+        self.boundary_width = boundary_width
+        self.loss_weight = loss_weight
+        self.ignore_index = ignore_index
+        self.hard_threshold = hard_threshold
+        self.loss_name = 'loss_boundary'
+        self.gamma = gamma
+
+    def _get_boundary(self, target):
+        N, H, W = target.shape
+        boundary = torch.zeros_like(target, dtype=torch.bool)
+
+        diff_h = target[:, 1:, :] != target[:, :-1, :]
+
+        boundary[:, 1:, :] |= diff_h
+        boundary[:, :-1, :] |= diff_h
+
+        diff_w = target[:, :, 1:] != target[:, :, :-1]
+
+        boundary[:, :, 1:] |= diff_w
+        boundary[:, :, :-1] |= diff_w
+
+        diff_d1 = target[:, 1:, 1:] != target[:, :-1, :-1]
+
+        boundary[:, 1:, 1:] |= diff_d1
+        boundary[:, :-1, :-1] |= diff_d1
+
+        diff_d2 = target[:, 1:, :-1] != target[:, :-1, 1:]
+
+        boundary[:, 1:, :-1] |= diff_d2
+        boundary[:, :-1, 1:] |= diff_d2
+
+        if self.ignore_index is not None:
+            boundary &= target != self.ignore_index
+
+        if self.boundary_width > 1:
+            x = boundary.float().unsqueeze(1)
+            kernel_size = 2 * self.boundary_width + 1
+            x = F.max_pool2d(x, kernel_size=kernel_size, stride=1, padding=self.boundary_width)
+            boundary = x.squeeze(1) > 0
+
+            if self.ignore_index is not None:
+                boundary &= target != self.ignore_index
+
+        return boundary
+
+    def forward(self, pred, target, **kwargs):
+        if target.dim() == 4:
+            target = target.squeeze(1)
+        target = target.long()
+
+        prob = F.softmax(pred, dim=1)
+        N, C, H, W = pred.shape
+
+        boundary = self._get_boundary(target)
+        valid = target != self.ignore_index
+        boundary &= valid
+
+        if not boundary.any():
+            return pred.sum() * 0.0
+
+        pred_boundary = pred.permute(0, 2, 3, 1)[boundary]
+        target_boundary = target[boundary]
+
+        ce = F.cross_entropy(pred_boundary, target_boundary, reduction='none')
+
+        target_prob = prob.permute(0, 2, 3, 1)[boundary].gather(
+            1, target_boundary.unsqueeze(1)
+        ).squeeze(1)
+
+        hard_weight = torch.relu(
+            (self.hard_threshold - target_prob) / max(self.hard_threshold, 1e-6)
+        )
+        hard_weight = hard_weight.pow(self.gamma).detach()
+
+        loss = ce * (1.0 + hard_weight)
+        loss = loss.mean()
+
+        return self.loss_weight * loss
+
+
+@MODELS.register_module()
+class ForeBackLoss(nn.Module):
+    def __init__(
+        self, loss_weight=1.0, background_class=1, ignore_index=0, boundary_width=3, bg2fg_weight=0.25,
+        boundary_weight=2.0, interior_weight=0.25, hard_threshold=0.25, eps=1e-6, gamma=2.0, **kwargs
+    ):
+        super().__init__()
+        self.loss_weight = loss_weight
+        self.bg2fg_weight = bg2fg_weight
+        self.ignore_index = ignore_index
+        self.boundary_width = boundary_width
+        self.hard_threshold = hard_threshold
+        self.boundary_weight = boundary_weight
+        self.interior_weight = interior_weight
+        self.background_class = background_class
+        self.loss_name = 'loss_fg_bg'
+        self.gamma = gamma
+        self.eps = eps
+
+    def _get_fg_bg_boundary(self, target):
+        valid = target != self.ignore_index
+        fg = (target != self.background_class) & valid
+
+        boundary = torch.zeros_like(target, dtype=torch.bool)
+
+        diff_h = fg[:, 1:, :] != fg[:, :-1, :]
+        boundary[:, 1:, :] |= diff_h
+        boundary[:, :-1, :] |= diff_h
+
+        diff_w = fg[:, :, 1:] != fg[:, :, :-1]
+        boundary[:, :, 1:] |= diff_w
+        boundary[:, :, :-1] |= diff_w
+
+        diff_d1 = fg[:, 1:, 1:] != fg[:, :-1, :-1]
+        boundary[:, 1:, 1:] |= diff_d1
+        boundary[:, :-1, :-1] |= diff_d1
+
+        diff_d2 = fg[:, 1:, :-1] != fg[:, :-1, 1:]
+        boundary[:, 1:, :-1] |= diff_d2
+        boundary[:, :-1, 1:] |= diff_d2
+
+        boundary &= fg
+
+        if self.boundary_width > 1:
+            x = boundary.float().unsqueeze(1)
+            kernel_size = 2 * self.boundary_width + 1
+            x = F.max_pool2d(x, kernel_size=kernel_size, stride=1, padding=self.boundary_width)
+
+            boundary = x.squeeze(1) > 0
+            boundary &= fg
+
+        return boundary
+
+    def forward(self, pred, target, **kwargs):
+        if target.dim() == 4:
+            target = target.squeeze(1)
+        target = target.long()
+
+        valid = target != self.ignore_index
+        fg_mask = valid & (target != self.background_class)
+        bg_mask = valid & (target == self.background_class)
+
+        if not valid.any():
+            return pred.sum() * 0.0
+
+        prob = F.softmax(pred, dim=1)
+        p_bg = prob[:, self.background_class, :, :]
+        p_fg = 1.0 - p_bg
+    
+        fg_loss_map = -torch.log((1.0 - p_bg).clamp(min=self.eps))
+        fg_hard_weight = torch.relu((p_bg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
+
+        boundary = self._get_fg_bg_boundary(target)
+
+        fg_spatial_weight = torch.full_like(p_bg, self.interior_weight)
+        fg_spatial_weight[boundary] = self.boundary_weight
+
+        fg_weight = (fg_spatial_weight * (1.0 + fg_hard_weight) * fg_mask.float())
+        fg_denom = fg_weight.sum().clamp(min=self.eps)
+        fg_loss = (fg_loss_map * fg_weight).sum() / fg_denom
+
+        bg_loss_map = -torch.log(p_bg.clamp(min=self.eps))
+        bg_hard_weight = torch.relu((p_fg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
+
+        bg_weight = (1.0 + bg_hard_weight) * bg_mask.float()
+        bg_denom = bg_weight.sum().clamp(min=self.eps)
+        bg_loss = (bg_loss_map * bg_weight).sum() / bg_denom
+
+        loss = fg_loss + self.bg2fg_weight * bg_loss
+        return self.loss_weight * loss
+
+
+@MODELS.register_module()
 class DINOv3ViTBackbone(nn.Module):
     def __init__( self, model_path='pretrain/dinov3-vitl16-pretrain-sat493m', out_indices=(5, 11, 17, 23), frozen=True, **kwargs):
         super().__init__()
@@ -145,20 +380,35 @@ class DINOv3ViTBackbone(nn.Module):
         if self.frozen:
             for param in self.model.parameters():
                 param.requires_grad = False
+
+            for i in range(18, 24):
+                for param in self.model.layer[i].parameters():
+                    param.requires_grad = True
+
+            print('  Freeze: layer 0-17')
+            print('  Train:  layer 18-23')
+
             self.model.eval()
+            for i in range(18, 24):
+                self.model.layer[i].train()
 
     def train(self, mode=True):
         super().train(mode)
+
         if self.frozen:
             self.model.eval()
+    
+            for i in range(18, 24):
+                self.model.layer[i].train()
+
         return self
 
     def forward(self, x):
-        if self.frozen:
-            with torch.no_grad():
-                outputs = self.model(pixel_values=x, output_hidden_states=True, return_dict=True)
-        else:
-            outputs = self.model(pixel_values=x, output_hidden_states=True, return_dict=True)
+        outputs = self.model(
+            pixel_values=x,
+            output_hidden_states=True,
+            return_dict=True
+        )
 
         hidden_states = outputs.hidden_states
 
@@ -175,38 +425,6 @@ class DINOv3ViTBackbone(nn.Module):
             outs.append(feat)
 
         return tuple(outs)
-
-
-@MODELS.register_module()
-class DINOv3UPerHead(nn.Module):
-    def __init__(
-        self, in_channels=(1024, 1024, 1024, 1024), channels=512, num_classes=9, dropout_ratio=0.1, 
-        norm_cfg=None, align_corners=False, ignore_index=0, pool_scales=(1, 2, 3, 6), **kwargs
-    ):
-        super().__init__()
-        from mmseg.models.decode_heads.uper_head import UPerHead
-
-        self.head = UPerHead(
-            in_channels=list(in_channels),
-            in_index=[0, 1, 2, 3],
-            pool_scales=pool_scales,
-            channels=channels,
-            dropout_ratio=dropout_ratio,
-            num_classes=num_classes,
-            norm_cfg=norm_cfg,
-            align_corners=align_corners,
-            ignore_index=ignore_index,
-            **kwargs
-        )
-
-    def forward(self, inputs):
-        return self.head(inputs)
-
-    def loss(self, inputs, data_samples, train_cfg=None):
-        return self.head.loss(inputs, data_samples, train_cfg)
-
-    def predict(self, inputs, data_samples, test_cfg=None):
-        return self.head.predict(inputs, data_samples, test_cfg)
 
 
 @METRICS.register_module()

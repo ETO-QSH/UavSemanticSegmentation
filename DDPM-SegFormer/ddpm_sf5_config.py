@@ -3,7 +3,7 @@ json_path = 'DDPM-SegFormer/metrics/domain_labels.json'
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
-batch_size = 1
+batch_size = 4
 
 ddpm_timestep = [50, 100, 400]
 
@@ -97,7 +97,7 @@ model = dict(
         res_blocks=2,
         dropout=0.2,
         image_size=256,
-        checkpoint='pretrain/ddpm_pretrained.pth'
+        checkpoint='DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth'
     ),
     backbone=dict(
         type='MixVisionTransformer',
@@ -138,38 +138,38 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.30,
+                loss_weight=0.4,
                 class_weight=class_weight
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.15,
+                loss_weight=0.2,
                 ignore_index=ignore_index
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.10,
+                loss_weight=0.1,
                 gamma=2.0,
                 class_weight=class_weight,
                 ignore_index=ignore_index
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.30,
+                loss_weight=0.3,
                 reduction='none'
             ),
-            dict(
-                type='ForeBackLoss',
-                loss_weight=0.15,
-                background_class=1,
-                ignore_index=ignore_index,
-                boundary_width=3,
-                boundary_weight=2.0,
-                bg2fg_weight=0.25,
-                interior_weight=0.25,
-                hard_threshold=0.25,
-                gamma=2.0
-            )
+            # dict(
+            #     type='ForeBackLoss',
+            #     loss_weight=0.15,
+            #     background_class=1,
+            #     ignore_index=ignore_index,
+            #     boundary_width=3,
+            #     boundary_weight=2.0,
+            #     bg2fg_weight=0.25,
+            #     interior_weight=0.25,
+            #     hard_threshold=0.25,
+            #     gamma=2.0
+            # )
         ]
     ),
     auxiliary_head=None,
@@ -211,12 +211,12 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=100),
+    logger=dict(type='LoggerHook', interval=50),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=4,
+        max_keep_ckpts=2,
         save_last=True,
         save_optimizer=True,
         save_best='loveda/mIoU', 
@@ -226,7 +226,7 @@ default_hooks = dict(
     visualization=dict(type='SegVisualizationHook')
 )
 
-half_momentum = round(0.5 ** (1 / ((2522 + batch_size - 1) // batch_size)), 4)
+half_momentum = round(0.5 ** (1 / ((2522 + batch_size - 1) // batch_size)), 6)
 
 custom_hooks = [
     dict(

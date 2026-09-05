@@ -14,7 +14,7 @@ import torch.nn.functional as F
 import mmcv
 mmcv.__version__ = '2.0.0'
 sys.path.insert(0, 'DDPM-SegFormer')
-from ddpm.utils.unet import UNet
+from ddpm.utils.unet import UNet, ResnetBlocWithAttn
 
 from mmengine.hooks import Hook
 from mmengine.config import Config
@@ -568,60 +568,23 @@ class DDPMFeatureExtractor(nn.Module):
     def __init__(self, model):
         super().__init__()
         self.model = model
-        self.features = {}
-        self.handles = []
-
-        self.target_layers = {
-            'downs.0': 'D1',
-            'downs.2': 'D2',
-            'downs.4': 'D3',
-            'downs.6': 'D4',
-            'downs.8': 'D5',
-        }
-
-        modules = dict(self.model.named_modules())
-
-        for module_name, feature_name in self.target_layers.items():
-            if module_name not in modules:
-                raise RuntimeError(f'Cannot find DDPM layer: {module_name}')
-            self.handles.append(
-                modules[module_name].register_forward_hook(
-                    self._make_hook(feature_name)
-                )
-            )
-
-    def _make_hook(self, feature_name):
-        def hook(module, inputs, output):
-            if isinstance(output, torch.Tensor):
-                self.features[feature_name] = output
-            elif isinstance(output, (tuple, list)):
-                for item in output:
-                    if isinstance(item, torch.Tensor):
-                        self.features[feature_name] = item
-                        break
-        return hook
-
-    def clear(self):
-        self.features.clear()
-
-    def remove_hooks(self):
-        for handle in self.handles:
-            handle.remove()
-        self.handles.clear()
+        self.target_layers = {0: 'D1', 2: 'D2', 4: 'D3', 6: 'D4', 8: 'D5'}
 
     def forward(self, image, timestep):
-        self.clear()
-        self.model(image, timestep)
+        t = self.model.noise_level_mlp(timestep)
+        x = self.model.init_conv(image)
 
-        features = {
-            'D1': self.features['D1'],
-            'D2': self.features['D2'],
-            'D3': self.features['D3'],
-            'D4': self.features['D4'],
-            'D5': self.features['D5'],
-        }
+        features = {}
 
-        self.clear()
+        for i in range(9):
+            layer = self.model.downs[i]
+            if isinstance(layer, ResnetBlocWithAttn):
+                x = layer(x, t)
+            else:
+                x = layer(x)
+            if i in self.target_layers:
+                features[self.target_layers[i]] = x
+
         return features
 
 
@@ -756,19 +719,48 @@ class DDPMSegFormer(BaseModel):
 
         checkpoint = torch.load(checkpoint_path, map_location='cpu')
 
-        state_dict = checkpoint
-        if 'params' in checkpoint:
+        if 'model' in checkpoint:
+            state_dict = checkpoint['model'].copy()
+
+            if 'ema' in checkpoint:
+                print('[DDPM] Loading adaptation checkpoint')
+                print('[DDPM] Merging EMA weights into full model')
+
+                ema_state = checkpoint['ema']
+
+                ema_count = 0
+                for key, value in ema_state.items():
+                    if key in state_dict:
+                        state_dict[key] = value
+                        ema_count += 1
+
+                print(f'[DDPM] EMA parameters merged: {ema_count}')
+
+        elif 'params' in checkpoint:
             state_dict = checkpoint['params']
+            print('[DDPM] Loading original DDPM params')
+
         elif 'state_dict' in checkpoint:
             state_dict = checkpoint['state_dict']
+            print('[DDPM] Loading state_dict')
+
+        else:
+            state_dict = checkpoint
+            print('[DDPM] Loading direct state_dict')
+
 
         unet_state = {}
+
         for key, value in state_dict.items():
             if key.startswith('denoise_fn.'):
-                unet_state[key[len('denoise_fn.'):]] = value
+                key = key[len('denoise_fn.'):]
+            elif key.startswith('module.'):
+                key = key[len('module.'):]
+            unet_state[key] = value
 
         result = ddpm_model.load_state_dict(unet_state, strict=True)
-        print(f'DDPM weight loading: {result}')
+
+        print(f'[DDPM] Weight loading: {result}')
 
         self.ddpm_model = DDPMFeatureExtractor(ddpm_model)
 

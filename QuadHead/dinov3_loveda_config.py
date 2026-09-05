@@ -3,12 +3,16 @@ json_path = 'QuadHead/domain_labels.json'
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
+batch_size = 9
+
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
 _meta_keys = (
-    'img_path', 'seg_map_path', 'domain', 'domain_name',
-    'ori_shape', 'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
+    'img_path', 'seg_map_path', 'domain', 'domain_name', 'ori_shape',
+    'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
+
+class_weight = [0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0]
 
 train_pipeline = [
     dict(type='LoadImageFromFile'),
@@ -25,11 +29,11 @@ val_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys),
+    dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
 
 train_dataloader = dict(
-    batch_size=1,
+    batch_size=batch_size,
     num_workers=4,
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=True),
@@ -40,12 +44,12 @@ train_dataloader = dict(
         domain_filter=1,
         data_root='.',
         data_prefix=dict(img_path='.', seg_map_path='.'),
-        pipeline=train_pipeline,
+        pipeline=train_pipeline
     )
 )
 
 val_dataloader = dict(
-    batch_size=1,
+    batch_size=batch_size,
     num_workers=4,
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=False),
@@ -56,7 +60,7 @@ val_dataloader = dict(
         domain_filter=1,
         data_root='.',
         data_prefix=dict(img_path='.', seg_map_path='.'),
-        pipeline=val_pipeline,
+        pipeline=val_pipeline
     )
 )
 
@@ -65,7 +69,7 @@ test_dataloader = val_dataloader
 val_evaluator = dict(
     type='LoveDAIoUMetric',
     ignore_index=ignore_index,
-    num_classes=num_classes,
+    num_classes=num_classes
 )
 
 test_evaluator = val_evaluator
@@ -88,7 +92,7 @@ model = dict(
         frozen=True,
     ),
     decode_head=dict(
-        type='DINOv3UPerHead',
+        type='UPerHead',
         in_channels=[1024, 1024, 1024, 1024],
         in_index=[0, 1, 2, 3],
         pool_scales=(1, 2, 3, 6),
@@ -102,31 +106,31 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.5,
-                class_weight=[0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0],
+                loss_weight=0.4,
+                class_weight=class_weight,
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.3,
+                loss_weight=0.2,
                 ignore_index=ignore_index,
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.05,
+                loss_weight=0.1,
                 gamma=2.0,
-                class_weight=None,
+                class_weight=class_weight,
                 ignore_index=ignore_index,
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.1,
+                loss_weight=0.3,
                 reduction='none',
-            ),
-        ],
+            )
+        ]
     ),
     auxiliary_head=None,
     train_cfg=dict(),
-    test_cfg=dict(mode='whole'),
+    test_cfg=dict(mode='whole')
 )
 
 optim_wrapper = dict(
@@ -161,16 +165,25 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=4,
+        max_keep_ckpts=2,
         save_last=True,
         save_optimizer=True,
+        save_best='loveda/mIoU',
         save_param_scheduler=True,
     ),
     sampler_seed=dict(type='DistSamplerSeedHook'),
     visualization=dict(type='SegVisualizationHook'),
 )
 
+half_momentum = round(0.5 ** (1 / ((2522 + batch_size - 1) // batch_size)), 6)
+
 custom_hooks = [
+    dict(
+        type='EMAHook',
+        ema_type='ExponentialMovingAverage',
+        momentum=half_momentum,
+        priority='ABOVE_NORMAL'
+    ),
     dict(
         type='MetricsRecorderHook',
         json_path='../../dinov3_loveda_metrics.json',

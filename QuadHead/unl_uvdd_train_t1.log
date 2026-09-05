@@ -1385,3 +1385,177 @@ Loads checkpoint by local backend from path: /root/autodl-tmp/UavSemanticSegment
 09/04 12:39:22 - mmengine - INFO - Epoch(train) [23][ 200/1119]  base_lr: 3.5269e-05 lr: 3.5269e-05  eta: 6:50:19  time: 2.2301  data_time: 0.0105  memory: 12113  grad_norm: 0.6832  loss: 0.1080  decode.loss_ce: 0.0291  decode.loss_dice: 0.0065  decode.loss_safe_focal: 0.0041  decode.loss_lovasz: 0.0367  decode.acc_seg: 96.7111  aux.loss_ce: 0.0316  aux.acc_seg: 96.1085
 09/04 12:46:15 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
 09/04 12:46:56 - mmengine - INFO - Epoch(train) [23][ 400/1119]  base_lr: 3.5269e-05 lr: 3.5269e-05  eta: 6:42:59  time: 2.3027  data_time: 0.0115  memory: 12113  grad_norm: 0.7581  loss: 0.1209  decode.loss_ce: 0.0378  decode.loss_dice: 0.0063  decode.loss_safe_focal: 0.0042  decode.loss_lovasz: 0.0353  decode.acc_seg: 95.9973  aux.loss_ce: 0.0373  aux.acc_seg: 94.8232
+09/04 12:54:28 - mmengine - INFO - Epoch(train) [23][ 600/1119]  base_lr: 3.5269e-05 lr: 3.5269e-05  eta: 6:35:36  time: 2.3007  data_time: 0.0120  memory: 12113  grad_norm: 0.6977  loss: 0.1305  decode.loss_ce: 0.0361  decode.loss_dice: 0.0065  decode.loss_safe_focal: 0.0037  decode.loss_lovasz: 0.0468  decode.acc_seg: 96.2138  aux.loss_ce: 0.0374  aux.acc_seg: 95.5824
+09/04 13:02:00 - mmengine - INFO - Epoch(train) [23][ 800/1119]  base_lr: 3.5269e-05 lr: 3.5269e-05  eta: 6:28:14  time: 2.3107  data_time: 0.0117  memory: 12113  grad_norm: 0.9590  loss: 0.1285  decode.loss_ce: 0.0362  decode.loss_dice: 0.0073  decode.loss_safe_focal: 0.0045  decode.loss_lovasz: 0.0426  decode.acc_seg: 95.0563  aux.loss_ce: 0.0378  aux.acc_seg: 93.9537
+09/04 13:09:37 - mmengine - INFO - Epoch(train) [23][1000/1119]  base_lr: 3.5269e-05 lr: 3.5269e-05  eta: 6:20:57  time: 2.3398  data_time: 0.0123  memory: 12113  grad_norm: 0.7264  loss: 0.1375  decode.loss_ce: 0.0390  decode.loss_dice: 0.0072  decode.loss_safe_focal: 0.0040  decode.loss_lovasz: 0.0447  decode.acc_seg: 95.8351  aux.loss_ce: 0.0427  aux.acc_seg: 95.1728
+09/04 13:14:07 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 13:14:07 - mmengine - INFO - Saving checkpoint at 23 epochs
+
+======================================================================
+  UVDD Class-wise IoU (%)
+======================================================================
+  background           67.47
+  building             88.91
+  road                 75.87
+  water                90.59
+  barren              100.00
+  vegetation           89.19
+  agricultural        100.00
+  vehicle              71.39
+----------------------------------------------------------------------
+  mIoU                 85.43
+  aAcc                 90.24
+======================================================================
+
+09/04 13:15:24 - mmengine - INFO - Epoch(val) [23][72/72]    uvdd/background_IoU: 0.6747  uvdd/building_IoU: 0.8891  uvdd/road_IoU: 0.7587  uvdd/water_IoU: 0.9059  uvdd/barren_IoU: 1.0000  uvdd/vegetation_IoU: 0.8919  uvdd/agricultural_IoU: 1.0000  uvdd/vehicle_IoU: 0.7139  uvdd/mIoU: 0.8543  uvdd/mAcc: 0.9190  uvdd/aAcc: 0.9024  data_time: 0.0147  time: 0.7440
+09/04 13:15:24 - mmengine - INFO - [Checkpoint] mIoU=85.43% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/unl_uvdd/epoch_23.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+09/04 13:22:59 - mmengine - INFO - Epoch(train) [24][ 200/1119]  base_lr: 3.1462e-05 lr: 3.1462e-05  eta: 6:09:13  time: 2.3271  data_time: 0.0115  memory: 12113  grad_norm: 0.7364  loss: 0.1296  decode.loss_ce: 0.0377  decode.loss_dice: 0.0066  decode.loss_safe_focal: 0.0040  decode.loss_lovasz: 0.0406  decode.acc_seg: 94.9537  aux.loss_ce: 0.0407  aux.acc_seg: 94.2702
+09/04 13:25:27 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 13:30:41 - mmengine - INFO - Epoch(train) [24][ 400/1119]  base_lr: 3.1462e-05 lr: 3.1462e-05  eta: 6:02:00  time: 2.3471  data_time: 0.0123  memory: 12113  grad_norm: 0.8706  loss: 0.1590  decode.loss_ce: 0.0511  decode.loss_dice: 0.0082  decode.loss_safe_focal: 0.0064  decode.loss_lovasz: 0.0441  decode.acc_seg: 95.3860  aux.loss_ce: 0.0492  aux.acc_seg: 94.5481
+09/04 13:38:24 - mmengine - INFO - Epoch(train) [24][ 600/1119]  base_lr: 3.1462e-05 lr: 3.1462e-05  eta: 5:54:46  time: 2.3407  data_time: 0.0121  memory: 12113  grad_norm: 0.9870  loss: 0.1326  decode.loss_ce: 0.0409  decode.loss_dice: 0.0074  decode.loss_safe_focal: 0.0047  decode.loss_lovasz: 0.0388  decode.acc_seg: 95.5408  aux.loss_ce: 0.0409  aux.acc_seg: 93.6349
+09/04 13:46:08 - mmengine - INFO - Epoch(train) [24][ 800/1119]  base_lr: 3.1462e-05 lr: 3.1462e-05  eta: 5:47:32  time: 2.2258  data_time: 0.0110  memory: 12113  grad_norm: 0.8863  loss: 0.1302  decode.loss_ce: 0.0409  decode.loss_dice: 0.0070  decode.loss_safe_focal: 0.0051  decode.loss_lovasz: 0.0375  decode.acc_seg: 95.4938  aux.loss_ce: 0.0397  aux.acc_seg: 94.9618
+09/04 13:53:43 - mmengine - INFO - Epoch(train) [24][1000/1119]  base_lr: 3.1462e-05 lr: 3.1462e-05  eta: 5:40:07  time: 2.4671  data_time: 0.0117  memory: 12113  grad_norm: 0.6091  loss: 0.1145  decode.loss_ce: 0.0341  decode.loss_dice: 0.0062  decode.loss_safe_focal: 0.0039  decode.loss_lovasz: 0.0361  decode.acc_seg: 95.8822  aux.loss_ce: 0.0343  aux.acc_seg: 95.7318
+09/04 13:58:14 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 13:58:14 - mmengine - INFO - Saving checkpoint at 24 epochs
+
+======================================================================
+  UVDD Class-wise IoU (%)
+======================================================================
+  background           66.38
+  building             88.15
+  road                 75.74
+  water                91.36
+  barren              100.00
+  vegetation           88.93
+  agricultural        100.00
+  vehicle              71.76
+----------------------------------------------------------------------
+  mIoU                 85.29
+  aAcc                 89.93
+======================================================================
+
+09/04 13:59:30 - mmengine - INFO - Epoch(val) [24][72/72]    uvdd/background_IoU: 0.6638  uvdd/building_IoU: 0.8815  uvdd/road_IoU: 0.7574  uvdd/water_IoU: 0.9136  uvdd/barren_IoU: 1.0000  uvdd/vegetation_IoU: 0.8893  uvdd/agricultural_IoU: 1.0000  uvdd/vehicle_IoU: 0.7176  uvdd/mIoU: 0.8529  uvdd/mAcc: 0.9209  uvdd/aAcc: 0.8993  data_time: 0.0147  time: 0.7555
+09/04 13:59:30 - mmengine - INFO - [Checkpoint] mIoU=85.29% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/unl_uvdd/epoch_24.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+09/04 14:05:03 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 14:07:12 - mmengine - INFO - Epoch(train) [25][ 200/1119]  base_lr: 2.7654e-05 lr: 2.7654e-05  eta: 5:28:26  time: 2.3765  data_time: 0.0129  memory: 12113  grad_norm: 0.5685  loss: 0.1058  decode.loss_ce: 0.0312  decode.loss_dice: 0.0066  decode.loss_safe_focal: 0.0038  decode.loss_lovasz: 0.0325  decode.acc_seg: 96.1673  aux.loss_ce: 0.0317  aux.acc_seg: 95.7766
+09/04 14:14:54 - mmengine - INFO - Epoch(train) [25][ 400/1119]  base_lr: 2.7654e-05 lr: 2.7654e-05  eta: 5:21:06  time: 2.3112  data_time: 0.0116  memory: 12113  grad_norm: 0.7000  loss: 0.1349  decode.loss_ce: 0.0381  decode.loss_dice: 0.0068  decode.loss_safe_focal: 0.0049  decode.loss_lovasz: 0.0466  decode.acc_seg: 96.0843  aux.loss_ce: 0.0385  aux.acc_seg: 95.6758
+09/04 14:22:28 - mmengine - INFO - Epoch(train) [25][ 600/1119]  base_lr: 2.7654e-05 lr: 2.7654e-05  eta: 5:13:38  time: 2.3037  data_time: 0.0117  memory: 12113  grad_norm: 0.8263  loss: 0.1134  decode.loss_ce: 0.0335  decode.loss_dice: 0.0064  decode.loss_safe_focal: 0.0038  decode.loss_lovasz: 0.0347  decode.acc_seg: 96.8736  aux.loss_ce: 0.0350  aux.acc_seg: 96.3055
+09/04 14:30:09 - mmengine - INFO - Epoch(train) [25][ 800/1119]  base_lr: 2.7654e-05 lr: 2.7654e-05  eta: 5:06:16  time: 2.4448  data_time: 0.0135  memory: 12113  grad_norm: 0.9330  loss: 0.1568  decode.loss_ce: 0.0470  decode.loss_dice: 0.0084  decode.loss_safe_focal: 0.0060  decode.loss_lovasz: 0.0494  decode.acc_seg: 97.8062  aux.loss_ce: 0.0458  aux.acc_seg: 97.3156
+09/04 14:37:48 - mmengine - INFO - Epoch(train) [25][1000/1119]  base_lr: 2.7654e-05 lr: 2.7654e-05  eta: 4:58:52  time: 2.3099  data_time: 0.0113  memory: 12113  grad_norm: 0.7949  loss: 0.1283  decode.loss_ce: 0.0375  decode.loss_dice: 0.0064  decode.loss_safe_focal: 0.0046  decode.loss_lovasz: 0.0397  decode.acc_seg: 97.9259  aux.loss_ce: 0.0401  aux.acc_seg: 97.8267
+09/04 14:42:19 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 14:42:19 - mmengine - INFO - Saving checkpoint at 25 epochs
+
+======================================================================
+  UVDD Class-wise IoU (%)
+======================================================================
+  background           67.82
+  building             88.74
+  road                 75.30
+  water                91.45
+  barren              100.00
+  vegetation           89.47
+  agricultural        100.00
+  vehicle              71.11
+----------------------------------------------------------------------
+  mIoU                 85.49
+  aAcc                 90.26
+======================================================================
+
+09/04 14:43:35 - mmengine - INFO - Epoch(val) [25][72/72]    uvdd/background_IoU: 0.6782  uvdd/building_IoU: 0.8874  uvdd/road_IoU: 0.7530  uvdd/water_IoU: 0.9145  uvdd/barren_IoU: 1.0000  uvdd/vegetation_IoU: 0.8947  uvdd/agricultural_IoU: 1.0000  uvdd/vehicle_IoU: 0.7111  uvdd/mIoU: 0.8549  uvdd/mAcc: 0.9212  uvdd/aAcc: 0.9026  data_time: 0.0149  time: 0.7561
+09/04 14:43:35 - mmengine - INFO - [Checkpoint] mIoU=85.49% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/unl_uvdd/epoch_25.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+09/04 14:44:33 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 14:51:08 - mmengine - INFO - Epoch(train) [26][ 200/1119]  base_lr: 2.3846e-05 lr: 2.3846e-05  eta: 4:46:56  time: 2.2862  data_time: 0.0113  memory: 12113  grad_norm: 0.5067  loss: 0.1017  decode.loss_ce: 0.0299  decode.loss_dice: 0.0047  decode.loss_safe_focal: 0.0031  decode.loss_lovasz: 0.0334  decode.acc_seg: 97.5517  aux.loss_ce: 0.0306  aux.acc_seg: 97.3175
+09/04 14:58:51 - mmengine - INFO - Epoch(train) [26][ 400/1119]  base_lr: 2.3846e-05 lr: 2.3846e-05  eta: 4:39:33  time: 2.3551  data_time: 0.0126  memory: 12113  grad_norm: 1.2499  loss: 0.1133  decode.loss_ce: 0.0315  decode.loss_dice: 0.0059  decode.loss_safe_focal: 0.0033  decode.loss_lovasz: 0.0389  decode.acc_seg: 94.2506  aux.loss_ce: 0.0337  aux.acc_seg: 93.7695
+09/04 15:06:38 - mmengine - INFO - Epoch(train) [26][ 600/1119]  base_lr: 2.3846e-05 lr: 2.3846e-05  eta: 4:32:12  time: 2.3897  data_time: 0.0118  memory: 12113  grad_norm: 0.7821  loss: 0.1110  decode.loss_ce: 0.0345  decode.loss_dice: 0.0059  decode.loss_safe_focal: 0.0040  decode.loss_lovasz: 0.0328  decode.acc_seg: 96.7989  aux.loss_ce: 0.0337  aux.acc_seg: 96.1260
+09/04 15:14:24 - mmengine - INFO - Epoch(train) [26][ 800/1119]  base_lr: 2.3846e-05 lr: 2.3846e-05  eta: 4:24:50  time: 2.2511  data_time: 0.0107  memory: 12113  grad_norm: 1.1090  loss: 0.0988  decode.loss_ce: 0.0279  decode.loss_dice: 0.0052  decode.loss_safe_focal: 0.0028  decode.loss_lovasz: 0.0335  decode.acc_seg: 97.4668  aux.loss_ce: 0.0294  aux.acc_seg: 97.2782
+09/04 15:22:05 - mmengine - INFO - Epoch(train) [26][1000/1119]  base_lr: 2.3846e-05 lr: 2.3846e-05  eta: 4:17:24  time: 2.2938  data_time: 0.0117  memory: 12113  grad_norm: 0.6974  loss: 0.1176  decode.loss_ce: 0.0365  decode.loss_dice: 0.0067  decode.loss_safe_focal: 0.0047  decode.loss_lovasz: 0.0339  decode.acc_seg: 97.0267  aux.loss_ce: 0.0357  aux.acc_seg: 96.5410
+09/04 15:23:02 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 15:26:42 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 15:26:42 - mmengine - INFO - Saving checkpoint at 26 epochs
+
+======================================================================
+  UVDD Class-wise IoU (%)
+======================================================================
+  background           67.21
+  building             89.27
+  road                 76.17
+  water                92.17
+  barren              100.00
+  vegetation           89.18
+  agricultural        100.00
+  vehicle              73.74
+----------------------------------------------------------------------
+  mIoU                 85.97
+  aAcc                 90.37
+======================================================================
+
+09/04 15:27:58 - mmengine - INFO - Epoch(val) [26][72/72]    uvdd/background_IoU: 0.6721  uvdd/building_IoU: 0.8927  uvdd/road_IoU: 0.7617  uvdd/water_IoU: 0.9217  uvdd/barren_IoU: 1.0000  uvdd/vegetation_IoU: 0.8918  uvdd/agricultural_IoU: 1.0000  uvdd/vehicle_IoU: 0.7374  uvdd/mIoU: 0.8597  uvdd/mAcc: 0.9204  uvdd/aAcc: 0.9037  data_time: 0.0152  time: 0.7520
+09/04 15:27:59 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/unl_uvdd/best_uvdd_mIoU_epoch_19.pth is removed
+09/04 15:28:01 - mmengine - INFO - The best checkpoint with 0.8597 uvdd/mIoU at 26 epoch is saved to best_uvdd_mIoU_epoch_26.pth.
+09/04 15:28:08 - mmengine - INFO - [Checkpoint] mIoU=85.97% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/unl_uvdd/epoch_26.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+09/04 15:35:50 - mmengine - INFO - Epoch(train) [27][ 200/1119]  base_lr: 2.0038e-05 lr: 2.0038e-05  eta: 4:05:33  time: 2.2284  data_time: 0.0110  memory: 12113  grad_norm: 1.4862  loss: 0.1447  decode.loss_ce: 0.0446  decode.loss_dice: 0.0073  decode.loss_safe_focal: 0.0049  decode.loss_lovasz: 0.0434  decode.acc_seg: 96.0479  aux.loss_ce: 0.0444  aux.acc_seg: 95.5875
+09/04 15:43:36 - mmengine - INFO - Epoch(train) [27][ 400/1119]  base_lr: 2.0038e-05 lr: 2.0038e-05  eta: 3:58:08  time: 2.2693  data_time: 0.0111  memory: 12113  grad_norm: 0.6276  loss: 0.0907  decode.loss_ce: 0.0264  decode.loss_dice: 0.0047  decode.loss_safe_focal: 0.0027  decode.loss_lovasz: 0.0297  decode.acc_seg: 96.6699  aux.loss_ce: 0.0272  aux.acc_seg: 95.7828
+09/04 15:51:13 - mmengine - INFO - Epoch(train) [27][ 600/1119]  base_lr: 2.0038e-05 lr: 2.0038e-05  eta: 3:50:38  time: 2.4019  data_time: 0.0118  memory: 12113  grad_norm: 0.4384  loss: 0.0971  decode.loss_ce: 0.0268  decode.loss_dice: 0.0051  decode.loss_safe_focal: 0.0032  decode.loss_lovasz: 0.0360  decode.acc_seg: 97.0138  aux.loss_ce: 0.0260  aux.acc_seg: 96.6341
+09/04 15:59:00 - mmengine - INFO - Epoch(train) [27][ 800/1119]  base_lr: 2.0038e-05 lr: 2.0038e-05  eta: 3:43:12  time: 2.4832  data_time: 0.0144  memory: 12113  grad_norm: 2.4261  loss: 0.1491  decode.loss_ce: 0.0479  decode.loss_dice: 0.0075  decode.loss_safe_focal: 0.0058  decode.loss_lovasz: 0.0405  decode.acc_seg: 97.5063  aux.loss_ce: 0.0473  aux.acc_seg: 97.6645
+09/04 16:03:06 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 16:06:44 - mmengine - INFO - Epoch(train) [27][1000/1119]  base_lr: 2.0038e-05 lr: 2.0038e-05  eta: 3:35:44  time: 2.3483  data_time: 0.0126  memory: 12113  grad_norm: 1.5820  loss: 0.1106  decode.loss_ce: 0.0293  decode.loss_dice: 0.0061  decode.loss_safe_focal: 0.0040  decode.loss_lovasz: 0.0297  decode.acc_seg: 97.5960  aux.loss_ce: 0.0415  aux.acc_seg: 97.2878
+09/04 16:11:19 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 16:11:19 - mmengine - INFO - Saving checkpoint at 27 epochs
+
+======================================================================
+  UVDD Class-wise IoU (%)
+======================================================================
+  background           67.08
+  building             88.48
+  road                 76.04
+  water                91.30
+  barren              100.00
+  vegetation           89.24
+  agricultural        100.00
+  vehicle              74.38
+----------------------------------------------------------------------
+  mIoU                 85.81
+  aAcc                 90.18
+======================================================================
+
+09/04 16:12:34 - mmengine - INFO - Epoch(val) [27][72/72]    uvdd/background_IoU: 0.6708  uvdd/building_IoU: 0.8848  uvdd/road_IoU: 0.7604  uvdd/water_IoU: 0.9130  uvdd/barren_IoU: 1.0000  uvdd/vegetation_IoU: 0.8924  uvdd/agricultural_IoU: 1.0000  uvdd/vehicle_IoU: 0.7438  uvdd/mIoU: 0.8581  uvdd/mAcc: 0.9179  uvdd/aAcc: 0.9018  data_time: 0.0153  time: 0.7570
+09/04 16:12:35 - mmengine - INFO - [Checkpoint] mIoU=85.81% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/unl_uvdd/epoch_27.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+09/04 16:21:38 - mmengine - INFO - Epoch(train) [28][ 200/1119]  base_lr: 1.6231e-05 lr: 1.6231e-05  eta: 3:24:23  time: 3.4138  data_time: 0.0126  memory: 12113  grad_norm: 0.6633  loss: 0.0806  decode.loss_ce: 0.0248  decode.loss_dice: 0.0045  decode.loss_safe_focal: 0.0030  decode.loss_lovasz: 0.0236  decode.acc_seg: 98.4779  aux.loss_ce: 0.0247  aux.acc_seg: 98.3136
+09/04 16:29:36 - mmengine - INFO - Epoch(train) [28][ 400/1119]  base_lr: 1.6231e-05 lr: 1.6231e-05  eta: 3:16:58  time: 2.2810  data_time: 0.0116  memory: 12113  grad_norm: 0.5404  loss: 0.1093  decode.loss_ce: 0.0329  decode.loss_dice: 0.0059  decode.loss_safe_focal: 0.0038  decode.loss_lovasz: 0.0347  decode.acc_seg: 95.1977  aux.loss_ce: 0.0321  aux.acc_seg: 94.7937
+09/04 16:37:17 - mmengine - INFO - Epoch(train) [28][ 600/1119]  base_lr: 1.6231e-05 lr: 1.6231e-05  eta: 3:09:25  time: 2.3792  data_time: 0.0124  memory: 12113  grad_norm: 0.9038  loss: 0.1244  decode.loss_ce: 0.0362  decode.loss_dice: 0.0067  decode.loss_safe_focal: 0.0047  decode.loss_lovasz: 0.0384  decode.acc_seg: 94.0989  aux.loss_ce: 0.0384  aux.acc_seg: 93.4422
+09/04 16:44:31 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 16:45:01 - mmengine - INFO - Epoch(train) [28][ 800/1119]  base_lr: 1.6231e-05 lr: 1.6231e-05  eta: 3:01:53  time: 2.2288  data_time: 0.0107  memory: 12113  grad_norm: 0.5117  loss: 0.0926  decode.loss_ce: 0.0285  decode.loss_dice: 0.0052  decode.loss_safe_focal: 0.0031  decode.loss_lovasz: 0.0273  decode.acc_seg: 98.0554  aux.loss_ce: 0.0285  aux.acc_seg: 97.9389
+09/04 16:52:42 - mmengine - INFO - Epoch(train) [28][1000/1119]  base_lr: 1.6231e-05 lr: 1.6231e-05  eta: 2:54:20  time: 2.3610  data_time: 0.0120  memory: 12113  grad_norm: 0.6507  loss: 0.1109  decode.loss_ce: 0.0330  decode.loss_dice: 0.0058  decode.loss_safe_focal: 0.0036  decode.loss_lovasz: 0.0359  decode.acc_seg: 95.7540  aux.loss_ce: 0.0326  aux.acc_seg: 95.3145
+09/04 16:57:15 - mmengine - INFO - Exp name: unl_uvdd_config_20260904_081259
+09/04 16:57:15 - mmengine - INFO - Saving checkpoint at 28 epochs
+
+======================================================================
+  UVDD Class-wise IoU (%)
+======================================================================
+  background           67.27
+  building             88.74
+  road                 75.48
+  water                88.84
+  barren              100.00
+  vegetation           89.54
+  agricultural        100.00
+  vehicle              73.07
+----------------------------------------------------------------------
+  mIoU                 85.37
+  aAcc                 90.13
+======================================================================
+
+09/04 16:58:31 - mmengine - INFO - Epoch(val) [28][72/72]    uvdd/background_IoU: 0.6727  uvdd/building_IoU: 0.8874  uvdd/road_IoU: 0.7548  uvdd/water_IoU: 0.8884  uvdd/barren_IoU: 1.0000  uvdd/vegetation_IoU: 0.8954  uvdd/agricultural_IoU: 1.0000  uvdd/vehicle_IoU: 0.7307  uvdd/mIoU: 0.8537  uvdd/mAcc: 0.9158  uvdd/aAcc: 0.9013  data_time: 0.0153  time: 0.7548
+09/04 16:58:31 - mmengine - INFO - [Checkpoint] mIoU=85.37% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/unl_uvdd/epoch_28.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
