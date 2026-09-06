@@ -565,17 +565,50 @@ class MetricsRecorderHook(Hook):
 
 
 class DDPMFeatureExtractor(nn.Module):
-    def __init__(self, model):
+    def __init__(self, model, n_timestep=2000):
         super().__init__()
         self.model = model
+        self.n_timestep = n_timestep
         self.target_layers = {0: 'D1', 2: 'D2', 4: 'D3', 6: 'D4', 8: 'D5'}
 
+        betas = self._cosine_beta_schedule(n_timestep)
+        alphas = 1.0 - betas
+        alphas_cumprod = torch.cumprod(alphas, dim=0)
+
+        self.register_buffer('betas', betas)
+        self.register_buffer('alphas_cumprod', alphas_cumprod)
+        self.register_buffer('sqrt_alphas_cumprod', torch.sqrt(alphas_cumprod))
+        self.register_buffer('sqrt_one_minus_alphas_cumprod', torch.sqrt(1.0 - alphas_cumprod))
+
+    @staticmethod
+    def _cosine_beta_schedule(timesteps, s=0.008):
+        steps = timesteps + 1
+        x = torch.linspace(0, timesteps, steps, dtype=torch.float64)
+
+        alphas_cumprod = torch.cos(((x / timesteps) + s) / (1 + s) * torch.pi * 0.5) ** 2
+        alphas_cumprod = alphas_cumprod / alphas_cumprod[0]
+
+        betas = 1 - (alphas_cumprod[1:] / alphas_cumprod[:-1])
+        return betas.clamp(1e-5, 0.999).float()
+
+    def q_sample(self, x_start, t, noise):
+        sqrt_alpha = self.sqrt_alphas_cumprod[t]
+        sqrt_one_minus = self.sqrt_one_minus_alphas_cumprod[t]
+
+        sqrt_alpha = sqrt_alpha.view(-1, 1, 1, 1)
+        sqrt_one_minus = sqrt_one_minus.view(-1, 1, 1, 1)
+
+        return (sqrt_alpha * x_start + sqrt_one_minus * noise)
+
     def forward(self, image, timestep):
+        noise = torch.randn_like(image)
+        noisy_image = self.q_sample(image, timestep, noise)
+        model_input = torch.cat([image, noisy_image], dim=1)
+
         t = self.model.noise_level_mlp(timestep)
-        x = self.model.init_conv(image)
+        x = self.model.init_conv(model_input)
 
         features = {}
-
         for i in range(9):
             layer = self.model.downs[i]
             if isinstance(layer, ResnetBlocWithAttn):
@@ -584,7 +617,6 @@ class DDPMFeatureExtractor(nn.Module):
                 x = layer(x)
             if i in self.target_layers:
                 features[self.target_layers[i]] = x
-
         return features
 
 
@@ -748,7 +780,6 @@ class DDPMSegFormer(BaseModel):
             state_dict = checkpoint
             print('[DDPM] Loading direct state_dict')
 
-
         unet_state = {}
 
         for key, value in state_dict.items():
@@ -762,7 +793,7 @@ class DDPMSegFormer(BaseModel):
 
         print(f'[DDPM] Weight loading: {result}')
 
-        self.ddpm_model = DDPMFeatureExtractor(ddpm_model)
+        self.ddpm_model = DDPMFeatureExtractor(ddpm_model, n_timestep=self.ddpm_cfg.get('n_timestep', 2000))
 
         for p in self.ddpm_model.parameters():
             p.requires_grad = False
@@ -782,40 +813,71 @@ class DDPMSegFormer(BaseModel):
     def extract_feat(self, inputs):
         transformer_features = self.backbone(inputs)
 
+        mean = inputs.new_tensor([123.675, 116.28, 103.53]).view(1, 3, 1, 1)
+        std = inputs.new_tensor([58.395, 57.12, 57.375]).view(1, 3, 1, 1)
+
+        ddpm_inputs = inputs * std + mean
+        ddpm_inputs = ddpm_inputs / 255.0
+        ddpm_inputs = ddpm_inputs * 2.0 - 1.0
+
+        ddpm_inputs = F.interpolate(ddpm_inputs, size=(256, 256), mode='bilinear', align_corners=False)
+
         ddpm_features_list = []
 
-        with torch.no_grad():
+        with torch.inference_mode():
             for t in self.ddpm_timestep:
-                timestep = torch.full((inputs.shape[0],), t, device=inputs.device, dtype=torch.long)
-                ddpm_features_list.append(self.ddpm_model(inputs, timestep=timestep))
+                timestep = torch.full((ddpm_inputs.shape[0],), t, device=ddpm_inputs.device, dtype=torch.long)
+                ddpm_features_list.append(self.ddpm_model(ddpm_inputs, timestep))
 
         ddpm_features = {
-            key: torch.stack(
-                [f[key] for f in ddpm_features_list], dim=0
-            ).mean(dim=0)
-            for key in ddpm_features_list[0]
+            key: torch.stack([f[key] for f in ddpm_features_list], dim=0
+            ).mean(dim=0) for key in ddpm_features_list[0]
         }
 
         projected = self.projection(ddpm_features)
-
         t1, t2, t3, t4 = transformer_features
 
-        d12 = projected['D12']
-        d3 = projected['D3']
-        d4 = projected['D4']
-        d5 = projected['D5']
-
-        m1 = self.attn1(t1, d12)
-        m2 = self.attn2(t2, d3)
-        m3 = self.attn3(t3, d4)
-        m4 = self.attn4(t4, d5)
-
         return (
-            self.fusion_norm1(t1 + m1),
-            self.fusion_norm2(t2 + m2),
-            self.fusion_norm3(t3 + m3),
-            self.fusion_norm4(t4 + m4),
+            self.fusion_norm1(t1 + self.attn1(t1, projected['D12'])),
+            self.fusion_norm2(t2 + self.attn2(t2, projected['D3'])),
+            self.fusion_norm3(t3 + self.attn3(t3, projected['D4'])),
+            self.fusion_norm4(t4 + self.attn4(t4, projected['D5']))
         )
+
+    def extract_analysis_features(self, inputs):
+        transformer_features = self.backbone(inputs)
+
+        mean = inputs.new_tensor([123.675, 116.28, 103.53]).view(1, 3, 1, 1)
+        std = inputs.new_tensor([58.395, 57.12, 57.375]).view(1, 3, 1, 1)
+
+        ddpm_inputs = inputs * std + mean
+        ddpm_inputs = ddpm_inputs / 255.0
+        ddpm_inputs = ddpm_inputs * 2.0 - 1.0
+
+        ddpm_inputs = F.interpolate(ddpm_inputs, size=(256, 256), mode='bilinear', align_corners=False)
+
+        ddpm_features_list = []
+
+        with torch.inference_mode():
+            for t in self.ddpm_timestep:
+                timestep = torch.full((ddpm_inputs.shape[0],), t, device=ddpm_inputs.device, dtype=torch.long)
+                ddpm_features_list.append(self.ddpm_model(ddpm_inputs, timestep))
+
+        ddpm_features = {key: torch.stack([f[key] for f in ddpm_features_list], dim=0).mean(dim=0) for key in ddpm_features_list[0]}
+
+        projected = self.projection(ddpm_features)
+        t1, t2, t3, t4 = transformer_features
+
+        fusion1 = self.fusion_norm1(t1 + self.attn1(t1, projected['D12']))
+        fusion2 = self.fusion_norm2(t2 + self.attn2(t2, projected['D3']))
+        fusion3 = self.fusion_norm3(t3 + self.attn3(t3, projected['D4']))
+        fusion4 = self.fusion_norm4(t4 + self.attn4(t4, projected['D5']))
+
+        return {
+            'D12': projected['D12'], 'D3': projected['D3'], 'D4': projected['D4'], 'D5': projected['D5'],
+            'T1': t1, 'T2': t2, 'T3': t3, 'T4': t4,
+            'Fusion1': fusion1, 'Fusion2': fusion2, 'Fusion3': fusion3, 'Fusion4': fusion4
+        }
 
     def loss(self, inputs, data_samples):
         x = self.extract_feat(inputs)

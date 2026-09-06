@@ -1,12 +1,13 @@
 work_dir = 'DDPM-SegFormer/work_dirs/ddpm_loveda_adapt'
 json_path = 'DDPM-SegFormer/metrics/domain_labels.json'
 pretrained = 'pretrain/ddpm_pretrained.pth'
+adapt_metrics = 'DDPM-SegFormer/metrics'
 resume_file = work_dir + '/resume.txt'
 
 domain_filter = 1
 domain_name = 'LoveDA'
 
-train_num = 5987
+train_num = 2522
 
 batch_size = 4
 num_workers = 4
@@ -19,7 +20,7 @@ crop_size = 256
 grad_clip = 1.0
 
 unet = dict(
-    in_channel=3,
+    in_channel=6,
     out_channel=3,
     inner_channel=128,
     channel_mults=[1, 2, 4, 8, 8],
@@ -31,9 +32,7 @@ unet = dict(
 
 diffusion = dict(
     n_timestep=2000,
-    schedule='cosine',
-    linear_start=1e-6,
-    linear_end=1e-2,
+    schedule='cosine'
 )
 
 lr = 1e-5
@@ -46,7 +45,7 @@ log_interval = 250
 
 early_stop_patience = 4
 max_iters = train_num * 8
-min_val_iters = train_num * 4
+min_val_iters = train_num * 2
 
 use_ema = True
 ema_decay  = round(0.5 ** (1 / ((train_num + batch_size - 1) // batch_size)), 6)

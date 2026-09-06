@@ -66,15 +66,15 @@ val_dataloader = dict(
     )
 )
 
-test_dataloader = val_dataloader
-
 val_evaluator = dict(
     type='LoveDAIoUMetric',
     ignore_index=ignore_index,
     num_classes=num_classes
 )
 
+test_dataloader = val_dataloader
 test_evaluator = val_evaluator
+test_pipeline = val_pipeline
 
 model = dict(
     type='DDPMSegFormer',
@@ -89,7 +89,7 @@ model = dict(
         seg_pad_val=0
     ),
     ddpm=dict(
-        in_channel=3,
+        in_channel=6,
         out_channel=3,
         inner_channel=128,
         channel_mults=[1, 2, 4, 8, 8],
@@ -97,6 +97,7 @@ model = dict(
         res_blocks=2,
         dropout=0.2,
         image_size=256,
+        n_timestep=2000,
         checkpoint='DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth'
     ),
     backbone=dict(
@@ -157,19 +158,7 @@ model = dict(
                 type='LovaszLoss',
                 loss_weight=0.3,
                 reduction='none'
-            ),
-            # dict(
-            #     type='ForeBackLoss',
-            #     loss_weight=0.15,
-            #     background_class=1,
-            #     ignore_index=ignore_index,
-            #     boundary_width=3,
-            #     boundary_weight=2.0,
-            #     bg2fg_weight=0.25,
-            #     interior_weight=0.25,
-            #     hard_threshold=0.25,
-            #     gamma=2.0
-            # )
+            )
         ]
     ),
     auxiliary_head=None,

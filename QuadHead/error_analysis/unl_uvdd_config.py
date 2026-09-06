@@ -10,7 +10,7 @@ _meta_keys = (
     'flip',
     'flip_direction',
 )
-batch_size = 1
+batch_size = 4
 class_weight = [
     0.0,
     0.5254,
@@ -29,7 +29,7 @@ crop_size = (
 custom_hooks = [
     dict(
         ema_type='ExponentialMovingAverage',
-        momentum=0.9998,
+        momentum=0.999381,
         priority='ABOVE_NORMAL',
         type='EMAHook'),
     dict(
@@ -41,7 +41,7 @@ custom_hooks = [
 default_hooks = dict(
     checkpoint=dict(
         interval=1,
-        max_keep_ckpts=4,
+        max_keep_ckpts=2,
         save_best='uvdd/mIoU',
         save_last=True,
         save_optimizer=True,
@@ -57,10 +57,10 @@ env_cfg = dict(
     cudnn_benchmark=True,
     dist_cfg=dict(backend='nccl'),
     mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0))
-half_momentum = 0.9998
+half_momentum = 0.999381
 ignore_index = 0
 json_path = 'QuadHead/domain_labels.json'
-load_from = 'QuadHead/work_dirs/unl_uvdd/epoch_15.pth'
+load_from = 'DDPM-SegFormer/work_dirs/ddpm_sf5_loveda/best_loveda_mIoU_epoch_10.pth'
 log_level = 'INFO'
 log_processor = dict(by_epoch=True)
 model = dict(
@@ -184,10 +184,10 @@ model = dict(
                     0.0,
                     10.3467,
                 ],
-                loss_weight=0.4,
+                loss_weight=0.3,
                 type='CrossEntropyLoss',
                 use_sigmoid=False),
-            dict(ignore_index=0, loss_weight=0.2, type='DiceLoss'),
+            dict(ignore_index=0, loss_weight=0.15, type='DiceLoss'),
             dict(
                 class_weight=[
                     0.0,
@@ -205,6 +205,13 @@ model = dict(
                 loss_weight=0.1,
                 type='SafeFocalLoss'),
             dict(loss_weight=0.3, reduction='none', type='LovaszLoss'),
+            dict(
+                boundary_width=1,
+                gamma=2.0,
+                hard_threshold=0.5,
+                ignore_index=0,
+                loss_weight=0.15,
+                type='SegBoundaryLoss'),
         ],
         norm_cfg=dict(requires_grad=True, type='SyncBN'),
         num_classes=9,
@@ -246,7 +253,7 @@ param_scheduler = [
 resume = False
 test_cfg = dict(type='TestLoop')
 test_dataloader = dict(
-    batch_size=1,
+    batch_size=4,
     dataset=dict(
         data_prefix=dict(img_path='.', seg_map_path='.'),
         data_root='.',
@@ -298,7 +305,7 @@ test_evaluator = dict(
     type='ErrorAnalysisMetric')
 train_cfg = dict(max_epochs=32, type='EpochBasedTrainLoop', val_interval=1)
 train_dataloader = dict(
-    batch_size=1,
+    batch_size=4,
     dataset=dict(
         data_prefix=dict(img_path='.', seg_map_path='.'),
         data_root='.',
@@ -435,7 +442,7 @@ tta_pipeline = [
 ]
 val_cfg = dict(type='ValLoop')
 val_dataloader = dict(
-    batch_size=1,
+    batch_size=4,
     dataset=dict(
         data_prefix=dict(img_path='.', seg_map_path='.'),
         data_root='.',

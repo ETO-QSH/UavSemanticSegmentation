@@ -308,7 +308,7 @@ def build_unet(cfg):
     if project_root not in os.sys.path:
         os.sys.path.insert(0, project_root)
 
-    from ddpm_sf5_train import UNet
+    from ddpm.utils.unet import UNet
 
     print('[Model] Using UNet from ddpm_sf5_train.py')
 
@@ -328,7 +328,7 @@ def build_unet(cfg):
 
 def load_pretrained(model, checkpoint_path, device):
     print('=' * 70)
-    print('Loading pretrained DDPM')
+    print('Loading pretrained DDPM → 6-channel initialization')
     print('=' * 70)
     print(f'Checkpoint: {checkpoint_path}')
 
@@ -354,6 +354,30 @@ def load_pretrained(model, checkpoint_path, device):
 
         cleaned[key] = value
 
+    key = 'init_conv.weight'
+
+    if key in cleaned:
+        pretrained_weight = cleaned[key]
+        model_weight = model.state_dict()[key]
+
+        print(f'[Init] {key}')
+        print(f'       pretrained shape : {tuple(pretrained_weight.shape)}')
+        print(f'       model shape      : {tuple(model_weight.shape)}')
+
+        if (pretrained_weight.ndim == 4 and pretrained_weight.shape[1] == 3 and model_weight.shape[1] == 6):
+            new_weight = torch.cat([pretrained_weight, pretrained_weight], dim=1)
+            new_weight = new_weight / (2.0 ** 0.5)
+            cleaned[key] = new_weight
+
+            print('[Init] 3-channel → 6-channel conversion successful')
+            print('[Init] x   channels : pretrained weights')
+            print('[Init] x_t channels: pretrained weights')
+            print('[Init] Scale       : 1/sqrt(2)')
+
+        elif pretrained_weight.shape != model_weight.shape:
+            print('[Init] WARNING: shape mismatch, skipping init_conv.weight')
+            del cleaned[key]
+
     result = model.load_state_dict(cleaned, strict=False)
 
     print(f'Missing keys   : {len(result.missing_keys)}')
@@ -369,7 +393,7 @@ def load_pretrained(model, checkpoint_path, device):
         for k in result.unexpected_keys[:10]:
             print(f'  {k}')
 
-    print('Pretrained DDPM loaded.')
+    print('Pretrained DDPM loaded with 6-channel initialization.')
     print('=' * 70)
 
     model.to(device)
@@ -384,11 +408,13 @@ def train_step(model, diffusion, images, optimizer, scaler, device, grad_clip):
 
     noise = torch.randn_like(images)
     noisy_images = diffusion.q_sample(images, t, noise)
+    
+    model_input = torch.cat([images, noisy_images], dim=1)
 
     optimizer.zero_grad(set_to_none=True)
 
     with torch.cuda.amp.autocast(enabled=scaler.is_enabled()):
-        predicted_noise = model(noisy_images, t)
+        predicted_noise = model(model_input, t)
         loss = F.mse_loss(predicted_noise, noise)
 
     scaler.scale(loss).backward()
@@ -428,7 +454,9 @@ def validate(model, diffusion, loader, device, num_batches=None, seed=42):
         noise = torch.randn_like(images)
         noisy_images = diffusion.q_sample(images, t, noise)
 
-        predicted_noise = model(noisy_images, t)
+        model_input = torch.cat([images, noisy_images], dim=1)
+        predicted_noise = model(model_input, t)
+
         loss = F.mse_loss(predicted_noise, noise, reduction='mean')
 
         total_loss += float(loss.item()) * b
@@ -443,9 +471,10 @@ def validate(model, diffusion, loader, device, num_batches=None, seed=42):
             fnoise = torch.randn_like(images)
             fnoisy = diffusion.q_sample(images, ft, fnoise)
 
-            fpred = model(fnoisy, ft)
-            floss = F.mse_loss(fpred, fnoise)
+            fmodel_input = torch.cat([images, fnoisy], dim=1)
+            fpred = model(fmodel_input, ft)
 
+            floss = F.mse_loss(fpred, fnoise)
             t_losses[fixed_t].append(float(floss.item()))
 
     avg_loss = total_loss / max(total_count, 1)
@@ -652,7 +681,7 @@ def main():
 
     ema = EMA(model, decay=cfg.ema_decay) if cfg.use_ema else None
 
-    recorder = MetricsRecorder(os.path.join(cfg.work_dir, "adapt_metrics.json"))
+    recorder = MetricsRecorder(os.path.join(cfg.adapt_metrics, "adapt_metrics.json"))
 
     start_iter = 0
     bad_val_count = 0
