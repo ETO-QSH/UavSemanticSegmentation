@@ -569,7 +569,7 @@ class DDPMFeatureExtractor(nn.Module):
         super().__init__()
         self.model = model
         self.n_timestep = n_timestep
-        self.target_layers = {0: 'D1', 2: 'D2', 4: 'D3', 6: 'D4', 8: 'D5'}
+        self.target_layers = [2, 5, 8, 11]
 
         betas = self._cosine_beta_schedule(n_timestep)
         alphas = 1.0 - betas
@@ -598,122 +598,127 @@ class DDPMFeatureExtractor(nn.Module):
         sqrt_alpha = sqrt_alpha.view(-1, 1, 1, 1)
         sqrt_one_minus = sqrt_one_minus.view(-1, 1, 1, 1)
 
-        return (sqrt_alpha * x_start + sqrt_one_minus * noise)
+        return sqrt_alpha * x_start + sqrt_one_minus * noise
 
     def forward(self, image, timestep):
         noise = torch.randn_like(image)
         noisy_image = self.q_sample(image, timestep, noise)
         model_input = torch.cat([image, noisy_image], dim=1)
-
         t = self.model.noise_level_mlp(timestep)
         x = self.model.init_conv(model_input)
 
-        features = {}
-        for i in range(9):
-            layer = self.model.downs[i]
+        feats = [x]
+        decoder_features = []
+
+        for layer in self.model.downs:
             if isinstance(layer, ResnetBlocWithAttn):
                 x = layer(x, t)
             else:
                 x = layer(x)
-            if i in self.target_layers:
-                features[self.target_layers[i]] = x
+            feats.append(x)
+
+        x = self.model.mid[0](x, t)
+        x = self.model.mid[1](x, t)
+
+        for layer in self.model.ups:
+            if isinstance(layer, ResnetBlocWithAttn):
+                x = layer(torch.cat((x, feats.pop()), dim=1), t)
+                decoder_features.append(x)
+            else:
+                x = layer(x)
+
+        decoder_features = list(reversed(decoder_features))
+
+        features = {
+            'D1': decoder_features[self.target_layers[0]],
+            'D2': decoder_features[self.target_layers[1]],
+            'D3': decoder_features[self.target_layers[2]],
+            'D4': decoder_features[self.target_layers[3]]
+        }
         return features
 
 
-class DDPMProjection(nn.Module):
-    def __init__(self):
+class LocalCrossAttention(nn.Module):
+    def __init__(self, query_dim, key_dim, embed_dim=None, num_heads=8):
         super().__init__()
 
-        self.d12 = nn.Sequential(
-            nn.Conv2d(256, 64, 1),
-            nn.Conv2d(64, 64, 3, padding=1)
-        )
+        if embed_dim is None:
+            embed_dim = query_dim
 
-        self.d3 = nn.Sequential(
-            nn.Conv2d(256, 128, 1),
-            nn.Conv2d(128, 128, 3, padding=1)
-        )
+        if embed_dim % num_heads != 0:
+            raise ValueError(f'embed_dim={embed_dim} must be divisible by num_heads={num_heads}')
 
-        self.d4 = nn.Sequential(
-            nn.Conv2d(512, 320, 1),
-            nn.Conv2d(320, 320, 3, padding=1)
-        )
+        self.embed_dim = embed_dim
+        self.num_heads = num_heads
+        self.head_dim = embed_dim // num_heads
 
-        self.d5 = nn.Sequential(
-            nn.Conv2d(512, 512, 1),
-            nn.Conv2d(512, 512, 3, padding=1)
-        )
+        self.q_proj = nn.Conv2d(query_dim, embed_dim, kernel_size=1, bias=False)
+        self.k_proj = nn.Conv2d(key_dim, embed_dim, kernel_size=1, bias=False)
+        self.v_proj = nn.Conv2d(key_dim, embed_dim, kernel_size=1, bias=False)
+        self.out_proj = nn.Conv2d(embed_dim, query_dim, kernel_size=1, bias=False)
 
-    def forward(self, features):
-        d1 = features['D1']
-        d2 = features['D2']
-        d3 = features['D3']
-        d4 = features['D4']
-        d5 = features['D5']
+    def forward_local(self, query, key_value, spatial_scale=4, window_size=4, chunk_rows=8):
+        q = self.q_proj(query)
+        k = self.k_proj(key_value)
+        v = self.v_proj(key_value)
 
-        d1 = F.avg_pool2d(d1, kernel_size=4, stride=4)
-        d2 = F.avg_pool2d(d2, kernel_size=2, stride=2)
+        b, d, h, w = q.shape
+        kh = h * spatial_scale
+        kw = w * spatial_scale
 
-        d12 = torch.cat([d1, d2], dim=1)
-        d12 = self.d12(d12)
+        if k.shape[-2:] != (kh, kw) or v.shape[-2:] != (kh, kw):
+            raise ValueError(f'Local CA spatial mismatch: query={query.shape[-2:]}, key={k.shape[-2:]}, expected={(kh, kw)}')
 
-        d3 = F.avg_pool2d(d3, 4, 4)
-        d3 = self.d3(d3)
+        if window_size % 2 != 0:
+            raise ValueError(f'window_size={window_size} must be even')
 
-        d4 = F.avg_pool2d(d4, 4, 4)
-        d4 = self.d4(d4)
+        pad = (window_size - spatial_scale) // 2
+        k = F.pad(k, (pad, pad, pad, pad))
+        v = F.pad(v, (pad, pad, pad, pad))
 
-        d5 = F.avg_pool2d(d5, 4, 4)
-        d5 = self.d5(d5)   
+        fused_output = torch.empty_like(q)
 
-        return {'D12': d12, 'D3': d3, 'D4': d4, 'D5': d5}
+        for row_start in range(0, h, chunk_rows):
+            row_end = min(row_start + chunk_rows, h)
+            rows = row_end - row_start
 
+            q_chunk = q[:, :, row_start:row_end, :]
+            k_start = row_start * spatial_scale
+            k_end = row_end * spatial_scale + window_size - spatial_scale
+            k_chunk = k[:, :, k_start:k_end, :]
+            v_chunk = v[:, :, k_start:k_end, :]
 
-class CrossAttention(nn.Module):
-    def __init__(self, query_dim, context_dim, heads=8, dim_head=32):
-        super().__init__()
-        inner_dim = heads * dim_head
+            k_windows = F.unfold(k_chunk, kernel_size=window_size, stride=spatial_scale)
+            v_windows = F.unfold(v_chunk, kernel_size=window_size, stride=spatial_scale)
 
-        self.heads = heads
-        self.dim_head = dim_head
-        self.scale = dim_head ** -0.5
+            n = rows * w
 
-        self.to_q = nn.Linear(query_dim, inner_dim, bias=False)
-        self.to_k = nn.Linear(context_dim, inner_dim, bias=False)
-        self.to_v = nn.Linear(context_dim, inner_dim, bias=False)
-        self.to_out = nn.Linear(inner_dim, query_dim, bias=False)
+            k_windows = k_windows.view(b, self.num_heads, self.head_dim, window_size * window_size, n)
+            v_windows = v_windows.view(b, self.num_heads, self.head_dim, window_size * window_size, n)
 
-    def forward(self, query, context):
-        b, c, h, w = query.shape
+            q_chunk = q_chunk.permute(0, 2, 3, 1).contiguous().view(b, n, self.num_heads, self.head_dim).permute(0, 2, 1, 3).contiguous()
 
-        q = query.flatten(2).transpose(1, 2)
-        k = context.flatten(2).transpose(1, 2)
-        v = context.flatten(2).transpose(1, 2)
+            k_windows = k_windows.permute(0, 1, 4, 3, 2).contiguous()
+            v_windows = v_windows.permute(0, 1, 4, 3, 2).contiguous()
 
-        q = self.to_q(q)
-        k = self.to_k(k)
-        v = self.to_v(v)
+            attention = torch.matmul(q_chunk.unsqueeze(-2), k_windows.transpose(-1, -2)).squeeze(-2) / np.sqrt(self.head_dim)
+            attention = torch.softmax(attention, dim=-1)
 
-        q = q.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
-        k = k.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
-        v = v.view(b, -1, self.heads, self.dim_head).transpose(1, 2)
+            fused_chunk = torch.matmul(attention.unsqueeze(-2), v_windows).squeeze(-2)
+            fused_chunk = fused_chunk.permute(0, 2, 1, 3).contiguous().view(b, rows, w, d).permute(0, 3, 1, 2).contiguous()
 
-        out = F.scaled_dot_product_attention(q, k, v)
+            fused_output[:, :, row_start:row_end, :] = self.out_proj(fused_chunk)
 
-        out = out.transpose(1, 2).contiguous()
-        out = out.view(b, h * w, self.heads * self.dim_head)
+            del q_chunk, k_chunk, v_chunk, k_windows, v_windows, attention, fused_chunk
 
-        out = self.to_out(out)
-        out = out.transpose(1, 2).reshape(b, c, h, w)
-
-        return out
+        return query + fused_output
 
 
 @MODELS.register_module()
 class DDPMSegFormer(BaseModel):
     def __init__(
         self, data_preprocessor, backbone, decode_head, 
-        cross_attention=None, ddpm=None, ddpm_timestep=None,
+        cross_attention=None, ddpm=None, ddpm_timestep=None, ddpm_mode='512_3x3',
         train_cfg=None, test_cfg=None, init_cfg=None, **kwargs
     ):
         super().__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)
@@ -726,22 +731,37 @@ class DDPMSegFormer(BaseModel):
 
         self.ddpm_cfg = ddpm or {}
         self.ddpm_timestep = ddpm_timestep if ddpm_timestep is not None else [0]
+        self.ddpm_mode = ddpm_mode
+
+        if self.ddpm_mode == '1024_1x1':
+            self.ddpm_patch_size = 1024
+            self.ddpm_stride = 1024
+            self.ddpm_grid_size = 1
+        elif self.ddpm_mode == '512_3x3':
+            self.ddpm_patch_size = 512
+            self.ddpm_stride = 256
+            self.ddpm_grid_size = 3
+        elif self.ddpm_mode == '256_5x5':
+            self.ddpm_patch_size = 256
+            self.ddpm_stride = 192
+            self.ddpm_grid_size = 5
+        else:
+            raise ValueError(f'Unsupported ddpm_mode: {self.ddpm_mode}')
 
         if cross_attention is None:
-            cross_attention = dict(heads=[8, 8, 8, 8], dim_head=32)
+            cross_attention = dict(heads=[8, 8, 8, 8])
 
         heads = cross_attention['heads']
-        dim_head = cross_attention.get('dim_head', 32)
 
         ddpm_model = UNet(
-            in_channel=self.ddpm_cfg.get('in_channel', 3),
+            in_channel=self.ddpm_cfg.get('in_channel', 6),
             out_channel=self.ddpm_cfg.get('out_channel', 3),
             inner_channel=self.ddpm_cfg.get('inner_channel', 128),
             channel_mults=self.ddpm_cfg.get('channel_mults', [1, 2, 4, 8, 8]),
             attn_res=self.ddpm_cfg.get('attn_res', [16]),
             res_blocks=self.ddpm_cfg.get('res_blocks', 2),
             dropout=self.ddpm_cfg.get('dropout', 0.2),
-            image_size=self.ddpm_cfg.get('image_size', 256)
+            image_size=self.ddpm_patch_size
         )
 
         checkpoint_path = self.ddpm_cfg.get('checkpoint', None)
@@ -792,27 +812,85 @@ class DDPMSegFormer(BaseModel):
         result = ddpm_model.load_state_dict(unet_state, strict=True)
 
         print(f'[DDPM] Weight loading: {result}')
+        print(f'[DDPM] Mode: {self.ddpm_mode} | patch={self.ddpm_patch_size} | stride={self.ddpm_stride} | grid={self.ddpm_grid_size}x{self.ddpm_grid_size}')
 
         self.ddpm_model = DDPMFeatureExtractor(ddpm_model, n_timestep=self.ddpm_cfg.get('n_timestep', 2000))
 
         for p in self.ddpm_model.parameters():
             p.requires_grad = False
-            
-        self.projection = DDPMProjection()
 
-        self.attn1 = CrossAttention(64, 64, heads=heads[0], dim_head=dim_head)
-        self.attn2 = CrossAttention(128, 128, heads=heads[1], dim_head=dim_head)
-        self.attn3 = CrossAttention(320, 320, heads=heads[2], dim_head=dim_head)
-        self.attn4 = CrossAttention(512, 512, heads=heads[3], dim_head=dim_head)
+        self.attn1 = LocalCrossAttention(64, 128, embed_dim=64, num_heads=heads[0])
+        self.attn2 = LocalCrossAttention(128, 256, embed_dim=128, num_heads=heads[1])
+        self.attn3 = LocalCrossAttention(320, 512, embed_dim=320, num_heads=heads[2])
+        self.attn4 = LocalCrossAttention(512, 1024, embed_dim=512, num_heads=heads[3])
 
         self.fusion_norm1 = nn.BatchNorm2d(64)
         self.fusion_norm2 = nn.BatchNorm2d(128)
         self.fusion_norm3 = nn.BatchNorm2d(320)
         self.fusion_norm4 = nn.BatchNorm2d(512)
 
-    def extract_feat(self, inputs):
-        transformer_features = self.backbone(inputs)
+    def _get_patch_positions(self, size):
+        if self.ddpm_mode == '512_3x3':
+            return [0, 256, 512]
+        if self.ddpm_mode == '256_5x5':
+            return [0, 192, 384, 576, 768]
+        if self.ddpm_mode == '1024_1x1':
+            return [0]
+        positions = list(range(0, size - self.ddpm_patch_size + 1, self.ddpm_stride))
+        if positions[-1] != size - self.ddpm_patch_size:
+            positions.append(size - self.ddpm_patch_size)
+        return positions
 
+    def _gaussian_weight(self, patch_size, device, dtype):
+        coords = torch.arange(patch_size, device=device, dtype=torch.float32)
+        center = (patch_size - 1) / 2.0
+        sigma = patch_size / 6.0
+        weight_1d = torch.exp(-0.5 * ((coords - center) / sigma) ** 2)
+        weight = weight_1d[:, None] * weight_1d[None, :]
+        weight = weight / weight.max()
+        return weight.to(dtype).unsqueeze(0).unsqueeze(0)
+
+    def _stitch_ddpm_features(self, ddpm_inputs, timestep):
+        b, _, h, w = ddpm_inputs.shape
+        patch_size = self.ddpm_patch_size
+        positions_h = self._get_patch_positions(h)
+        positions_w = self._get_patch_positions(w)
+
+        feature_scales = {'D1': 1, 'D2': 2, 'D3': 4, 'D4': 8}
+        stitched = {}
+        weights = {}
+
+        for row in positions_h:
+            for col in positions_w:
+                patch = ddpm_inputs[:, :, row:row + patch_size, col:col + patch_size]
+                features = self.ddpm_model(patch, timestep)
+
+                for key, scale in feature_scales.items():
+                    feature = features[key]
+                    feature_h = h // scale
+                    feature_w = w // scale
+
+                    if key not in stitched:
+                        stitched[key] = torch.zeros(b, feature.shape[1], feature_h, feature_w, device=feature.device, dtype=feature.dtype)
+                        weights[key] = torch.zeros(b, 1, feature_h, feature_w, device=feature.device, dtype=feature.dtype)
+
+                    row_f = row // scale
+                    col_f = col // scale
+                    patch_h = feature.shape[-2]
+                    patch_w = feature.shape[-1]
+                    weight = self._gaussian_weight(patch_h, feature.device, feature.dtype)
+
+                    stitched[key][:, :, row_f:row_f + patch_h, col_f:col_f + patch_w] += feature * weight
+                    weights[key][:, :, row_f:row_f + patch_h, col_f:col_f + patch_w] += weight
+
+                del patch, features
+
+        for key in stitched:
+            stitched[key] = stitched[key] / weights[key].clamp_min(1e-6)
+
+        return stitched
+
+    def _extract_ddpm_features(self, inputs):
         mean = inputs.new_tensor([123.675, 116.28, 103.53]).view(1, 3, 1, 1)
         std = inputs.new_tensor([58.395, 57.12, 57.375]).view(1, 3, 1, 1)
 
@@ -820,63 +898,50 @@ class DDPMSegFormer(BaseModel):
         ddpm_inputs = ddpm_inputs / 255.0
         ddpm_inputs = ddpm_inputs * 2.0 - 1.0
 
-        ddpm_inputs = F.interpolate(ddpm_inputs, size=(256, 256), mode='bilinear', align_corners=False)
-
         ddpm_features_list = []
 
         with torch.inference_mode():
             for t in self.ddpm_timestep:
                 timestep = torch.full((ddpm_inputs.shape[0],), t, device=ddpm_inputs.device, dtype=torch.long)
-                ddpm_features_list.append(self.ddpm_model(ddpm_inputs, timestep))
+                ddpm_features_list.append(self._stitch_ddpm_features(ddpm_inputs, timestep))
 
-        ddpm_features = {
-            key: torch.stack([f[key] for f in ddpm_features_list], dim=0
-            ).mean(dim=0) for key in ddpm_features_list[0]
-        }
+        ddpm_features = {key: torch.stack([f[key] for f in ddpm_features_list], dim=0).mean(dim=0) for key in ddpm_features_list[0]}
 
-        projected = self.projection(ddpm_features)
+        return ddpm_features
+
+    def extract_feat(self, inputs):
+        transformer_features = self.backbone(inputs)
+        ddpm_features = self._extract_ddpm_features(inputs)
+
         t1, t2, t3, t4 = transformer_features
 
+        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'])
+        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'])
+        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'])
+        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'])
+
         return (
-            self.fusion_norm1(t1 + self.attn1(t1, projected['D12'])),
-            self.fusion_norm2(t2 + self.attn2(t2, projected['D3'])),
-            self.fusion_norm3(t3 + self.attn3(t3, projected['D4'])),
-            self.fusion_norm4(t4 + self.attn4(t4, projected['D5']))
+            self.fusion_norm1(fusion1),
+            self.fusion_norm2(fusion2),
+            self.fusion_norm3(fusion3),
+            self.fusion_norm4(fusion4)
         )
 
     def extract_analysis_features(self, inputs):
         transformer_features = self.backbone(inputs)
+        ddpm_features = self._extract_ddpm_features(inputs)
 
-        mean = inputs.new_tensor([123.675, 116.28, 103.53]).view(1, 3, 1, 1)
-        std = inputs.new_tensor([58.395, 57.12, 57.375]).view(1, 3, 1, 1)
-
-        ddpm_inputs = inputs * std + mean
-        ddpm_inputs = ddpm_inputs / 255.0
-        ddpm_inputs = ddpm_inputs * 2.0 - 1.0
-
-        ddpm_inputs = F.interpolate(ddpm_inputs, size=(256, 256), mode='bilinear', align_corners=False)
-
-        ddpm_features_list = []
-
-        with torch.inference_mode():
-            for t in self.ddpm_timestep:
-                timestep = torch.full((ddpm_inputs.shape[0],), t, device=ddpm_inputs.device, dtype=torch.long)
-                ddpm_features_list.append(self.ddpm_model(ddpm_inputs, timestep))
-
-        ddpm_features = {key: torch.stack([f[key] for f in ddpm_features_list], dim=0).mean(dim=0) for key in ddpm_features_list[0]}
-
-        projected = self.projection(ddpm_features)
         t1, t2, t3, t4 = transformer_features
 
-        fusion1 = self.fusion_norm1(t1 + self.attn1(t1, projected['D12']))
-        fusion2 = self.fusion_norm2(t2 + self.attn2(t2, projected['D3']))
-        fusion3 = self.fusion_norm3(t3 + self.attn3(t3, projected['D4']))
-        fusion4 = self.fusion_norm4(t4 + self.attn4(t4, projected['D5']))
+        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'])
+        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'])
+        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'])
+        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'])
 
         return {
-            'D12': projected['D12'], 'D3': projected['D3'], 'D4': projected['D4'], 'D5': projected['D5'],
+            'D1': ddpm_features['D1'], 'D2': ddpm_features['D2'], 'D3': ddpm_features['D3'], 'D4': ddpm_features['D4'],
             'T1': t1, 'T2': t2, 'T3': t3, 'T4': t4,
-            'Fusion1': fusion1, 'Fusion2': fusion2, 'Fusion3': fusion3, 'Fusion4': fusion4
+            'Fusion1': self.fusion_norm1(fusion1), 'Fusion2': self.fusion_norm2(fusion2), 'Fusion3': self.fusion_norm3(fusion3), 'Fusion4': self.fusion_norm4(fusion4)
         }
 
     def loss(self, inputs, data_samples):
@@ -925,8 +990,6 @@ def main():
     cfg = Config.fromfile(args.config)
     cfg.work_dir = args.work_dir
 
-    cfg.model.type = 'DDPMSegFormer'
-
     if args.load_from:
         cfg.load_from = args.load_from
 
@@ -947,10 +1010,11 @@ def main():
     print('=' * 60)
     print(f'  Config: {args.config}')
     print(f'  Work dir: {cfg.work_dir}')
+    print(f'  DDPM mode: {cfg.model.ddpm_mode}')
     print(f'  Max epochs: {cfg.train_cfg.max_epochs}')
     print(f'  Batch size: {cfg.train_dataloader.batch_size}')
-    print(f'  AMP: {args.amp}')
     print(f'  Resume: {args.resume}')
+    print(f'  AMP: {args.amp}')
     print('=' * 60)
 
     runner = Runner.from_cfg(cfg)

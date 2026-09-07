@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import math
 import time
@@ -9,6 +10,11 @@ import importlib.util
 
 from tqdm import tqdm
 from PIL import Image
+
+import mmcv
+mmcv.__version__ = '2.0.0'
+sys.path.insert(0, 'DDPM-SegFormer')
+from ddpm.utils.unet import UNet, ResnetBlocWithAttn
 
 import torch
 import torch.nn as nn
@@ -33,7 +39,7 @@ def set_seed(seed):
 
 
 class LoveDADomainDataset(Dataset):
-    def __init__(self, json_path, split, domain_filter=1, crop_size=256, augment=False):
+    def __init__(self, json_path, split, domain_filter=1, crop_size=512, augment=False):
         self.json_path = json_path
         self.split = split
         self.domain_filter = domain_filter
@@ -68,45 +74,38 @@ class LoveDADomainDataset(Dataset):
 
     def __getitem__(self, idx):
         item = self.samples[idx]
-
+    
         image_path = item['img_path']
         image = Image.open(image_path).convert('RGB')
-
+    
         w, h = image.size
-
+    
         if w < self.crop_size or h < self.crop_size:
-            scale = max(self.crop_size / w, self.crop_size / h)
-
-            new_w = int(round(w * scale))
-            new_h = int(round(h * scale))
-
-            image = image.resize((new_w, new_h), Image.BILINEAR)
-
-            w, h = image.size
-
-        if self.augment:
-            x = random.randint(0, w - self.crop_size)
-            y = random.randint(0, h - self.crop_size)
-        else:
-            x = max(0, (w - self.crop_size) // 2)
-            y = max(0, (h - self.crop_size) // 2)
-
-        image = image.crop((x, y, x + self.crop_size, y + self.crop_size))
-
+            image = image.resize((self.crop_size, self.crop_size), Image.BILINEAR)
+        elif w > self.crop_size or h > self.crop_size:
+            if self.augment:
+                left = random.randint(0, w - self.crop_size)
+                top = random.randint(0, h - self.crop_size)
+            else:
+                left = (w - self.crop_size) // 2
+                top = (h - self.crop_size) // 2
+    
+            image = image.crop((left, top, left + self.crop_size, top + self.crop_size))
+    
         if self.augment:
             if random.random() < 0.5:
                 image = TF.hflip(image)
-
+    
             if random.random() < 0.5:
                 image = TF.vflip(image)
-
+    
             if random.random() < 0.5:
                 k = random.randint(0, 3)
                 image = TF.rotate(image, 90 * k)
-
+    
         image = np.asarray(image, dtype=np.float32) / 255.0
         image = torch.from_numpy(image).permute(2, 0, 1).contiguous()
-
+    
         image = image * 2.0 - 1.0
         return image
 
@@ -116,7 +115,7 @@ def cosine_beta_schedule(timesteps, s=0.008):
     x = torch.linspace(0, timesteps, steps, dtype=torch.float64)
 
     alphas_cumprod = torch.cos(((x / timesteps) + s) / (1 + s) * math.pi * 0.5) ** 2
-    alphas_cumprod = (alphas_cumprod / alphas_cumprod[0])
+    alphas_cumprod = alphas_cumprod / alphas_cumprod[0]
 
     betas = 1 - (alphas_cumprod[1:] / alphas_cumprod[:-1])
     return betas.clamp(1e-6, 0.999).float()
@@ -149,7 +148,7 @@ class GaussianDiffusion:
         sqrt_alpha = self.extract(self.sqrt_alphas_cumprod, t, x_start.shape)
         sqrt_one_minus_alpha = self.extract(self.sqrt_one_minus_alphas_cumprod, t, x_start.shape)
 
-        return (sqrt_alpha * x_start + sqrt_one_minus_alpha * noise)
+        return sqrt_alpha * x_start + sqrt_one_minus_alpha * noise
 
 
 class EMA:
@@ -199,7 +198,7 @@ class MetricsRecorder:
         self.json_path = json_path
         self.history = {"Iterations": {}}
 
-        folder=os.path.dirname(json_path)
+        folder = os.path.dirname(json_path)
 
         if folder:
             os.makedirs(folder, exist_ok=True)
@@ -239,7 +238,7 @@ class MetricsRecorder:
 
 
 class FolderImageDataset(Dataset):
-    def __init__(self, folders, crop_size=256, augment=False):
+    def __init__(self, folders, crop_size=512, augment=False):
         self.folders = folders
         self.crop_size = crop_size
         self.augment = augment
@@ -261,57 +260,44 @@ class FolderImageDataset(Dataset):
         return len(self.images)
 
     def __getitem__(self, idx):
-        image_path = self.images[idx]
-
+        item = self.samples[idx]
+    
+        image_path = item['img_path']
         image = Image.open(image_path).convert('RGB')
-
+    
         w, h = image.size
-
+    
         if w < self.crop_size or h < self.crop_size:
-            scale = max(self.crop_size / w, self.crop_size / h)
-
-            new_w = int(round(w * scale))
-            new_h = int(round(h * scale))
-
-            image = image.resize((new_w, new_h), Image.BILINEAR)
-
-            w, h = image.size
-
-        if self.augment:
-            x = random.randint(0, w - self.crop_size)
-            y = random.randint(0, h - self.crop_size)
-        else:
-            x = max(0, (w - self.crop_size) // 2)
-            y = max(0, (h - self.crop_size) // 2)
-
-        image = image.crop((x, y, x + self.crop_size, y + self.crop_size))
-
+            image = image.resize((self.crop_size, self.crop_size), Image.BILINEAR)
+        elif w > self.crop_size or h > self.crop_size:
+            if self.augment:
+                left = random.randint(0, w - self.crop_size)
+                top = random.randint(0, h - self.crop_size)
+            else:
+                left = (w - self.crop_size) // 2
+                top = (h - self.crop_size) // 2
+    
+            image = image.crop((left, top, left + self.crop_size, top + self.crop_size))
+    
         if self.augment:
             if random.random() < 0.5:
                 image = TF.hflip(image)
+    
             if random.random() < 0.5:
                 image = TF.vflip(image)
+    
             if random.random() < 0.5:
                 k = random.randint(0, 3)
                 image = TF.rotate(image, 90 * k)
-
+    
         image = np.asarray(image, dtype=np.float32) / 255.0
         image = torch.from_numpy(image).permute(2, 0, 1).contiguous()
+    
         image = image * 2.0 - 1.0
-
         return image
 
 
 def build_unet(cfg):
-    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-    if project_root not in os.sys.path:
-        os.sys.path.insert(0, project_root)
-
-    from ddpm.utils.unet import UNet
-
-    print('[Model] Using UNet from ddpm_sf5_train.py')
-
     model = UNet(
         in_channel=cfg['in_channel'],
         out_channel=cfg['out_channel'],
@@ -322,13 +308,12 @@ def build_unet(cfg):
         dropout=cfg['dropout'],
         image_size=cfg['image_size']
     )
-
     return model
 
 
-def load_pretrained(model, checkpoint_path, device):
+def load_adapted_checkpoint(model, checkpoint_path, device):
     print('=' * 70)
-    print('Loading pretrained DDPM → 6-channel initialization')
+    print('Loading original DDPM -> 3-channel to 6-channel -> 256x256 to 512x512')
     print('=' * 70)
     print(f'Checkpoint: {checkpoint_path}')
 
@@ -339,6 +324,8 @@ def load_pretrained(model, checkpoint_path, device):
             state_dict = checkpoint['params']
         elif 'state_dict' in checkpoint:
             state_dict = checkpoint['state_dict']
+        elif 'model' in checkpoint:
+            state_dict = checkpoint['model']
         else:
             state_dict = checkpoint
     else:
@@ -351,7 +338,6 @@ def load_pretrained(model, checkpoint_path, device):
             key = key[len('denoise_fn.'):]
         elif key.startswith('module.'):
             key = key[len('module.'):]
-
         cleaned[key] = value
 
     key = 'init_conv.weight'
@@ -364,24 +350,52 @@ def load_pretrained(model, checkpoint_path, device):
         print(f'       pretrained shape : {tuple(pretrained_weight.shape)}')
         print(f'       model shape      : {tuple(model_weight.shape)}')
 
-        if (pretrained_weight.ndim == 4 and pretrained_weight.shape[1] == 3 and model_weight.shape[1] == 6):
+        if pretrained_weight.ndim == 4 and pretrained_weight.shape[1] == 3 and model_weight.shape[1] == 6:
             new_weight = torch.cat([pretrained_weight, pretrained_weight], dim=1)
             new_weight = new_weight / (2.0 ** 0.5)
             cleaned[key] = new_weight
-
-            print('[Init] 3-channel → 6-channel conversion successful')
-            print('[Init] x   channels : pretrained weights')
-            print('[Init] x_t channels: pretrained weights')
-            print('[Init] Scale       : 1/sqrt(2)')
-
+            print('[Init] 3-channel -> 6-channel conversion successful')
+            print('[Init] x channels   : pretrained weights')
+            print('[Init] x_t channels : pretrained weights')
+            print('[Init] Scale        : 1/sqrt(2)')
         elif pretrained_weight.shape != model_weight.shape:
-            print('[Init] WARNING: shape mismatch, skipping init_conv.weight')
+            print('[Init] WARNING: init_conv.weight shape mismatch, skipping')
             del cleaned[key]
+
+    model_state = model.state_dict()
+
+    common_keys = []
+    missing_keys = []
+    unexpected_keys = []
+    shape_mismatch = []
+
+    for key in model_state.keys():
+        if key not in cleaned:
+            missing_keys.append(key)
+        elif cleaned[key].shape != model_state[key].shape:
+            shape_mismatch.append((key, tuple(cleaned[key].shape), tuple(model_state[key].shape)))
+        else:
+            common_keys.append(key)
+
+    for key in cleaned.keys():
+        if key not in model_state:
+            unexpected_keys.append(key)
+
+    print(f'Common tensors    : {len(common_keys)}')
+    print(f'Missing tensors   : {len(missing_keys)}')
+    print(f'Unexpected tensors: {len(unexpected_keys)}')
+    print(f'Shape mismatches  : {len(shape_mismatch)}')
+
+    if shape_mismatch:
+        print('[ERROR] Shape mismatches detected:')
+        for key, old_shape, new_shape in shape_mismatch[:20]:
+            print(f'  {key}: checkpoint={old_shape}, model={new_shape}')
+        raise RuntimeError('Weight transfer has unexpected shape mismatches.')
 
     result = model.load_state_dict(cleaned, strict=False)
 
-    print(f'Missing keys   : {len(result.missing_keys)}')
-    print(f'Unexpected keys: {len(result.unexpected_keys)}')
+    print(f'Missing keys     : {len(result.missing_keys)}')
+    print(f'Unexpected keys  : {len(result.unexpected_keys)}')
 
     if result.missing_keys:
         print('First missing keys:')
@@ -390,10 +404,12 @@ def load_pretrained(model, checkpoint_path, device):
 
     if result.unexpected_keys:
         print('First unexpected keys:')
-        for k in result.unexpected_keys[:10]:
+        for k in result.unexpected_keys[:30]:
             print(f'  {k}')
 
-    print('Pretrained DDPM loaded with 6-channel initialization.')
+    print('[Transfer] Original 3-channel DDPM -> 6-channel initialization successful.')
+    print('[Transfer] 256x256 -> 512x512 weight transfer successful.')
+    print('[Transfer] Ready for 512x512 Global LoveDA domain adaptation.')
     print('=' * 70)
 
     model.to(device)
@@ -408,7 +424,7 @@ def train_step(model, diffusion, images, optimizer, scaler, device, grad_clip):
 
     noise = torch.randn_like(images)
     noisy_images = diffusion.q_sample(images, t, noise)
-    
+
     model_input = torch.cat([images, noisy_images], dim=1)
 
     optimizer.zero_grad(set_to_none=True)
@@ -425,7 +441,7 @@ def train_step(model, diffusion, images, optimizer, scaler, device, grad_clip):
     scaler.step(optimizer)
     scaler.update()
 
-    return (float(loss.detach().item()), float(grad_norm))
+    return float(loss.detach().item()), float(grad_norm)
 
 
 @torch.no_grad()
@@ -491,7 +507,7 @@ def validate(model, diffusion, loader, device, num_batches=None, seed=42):
 @torch.no_grad()
 def validate_original(model, diffusion, loader, device):
     print('=' * 70)
-    print('Original DDPM Baseline Validation')
+    print('512x512 DDPM Baseline Validation')
     print('=' * 70)
 
     model.eval()
@@ -507,9 +523,9 @@ def validate_original(model, diffusion, loader, device):
     ref_t100 = fixed_losses[100]
     ref_t400 = fixed_losses[400]
 
-    print(f'[Original] t=50   noise_mse={ref_t50:.8f}')
-    print(f'[Original] t=100  noise_mse={ref_t100:.8f}')
-    print(f'[Original] t=400  noise_mse={ref_t400:.8f}')
+    print(f'[Reference] t=50   noise_mse={ref_t50:.8f}')
+    print(f'[Reference] t=100  noise_mse={ref_t100:.8f}')
+    print(f'[Reference] t=400  noise_mse={ref_t400:.8f}')
     print('=' * 70)
 
     return ref_t50, ref_t100, ref_t400
@@ -534,11 +550,7 @@ def freeze_for_domain_adapt(model):
     for p in model.parameters():
         p.requires_grad = False
 
-    train_modules=[
-        "downs.0", "downs.1", "downs.2", "downs.3", "downs.4",
-        "downs.5", "downs.6", "downs.7", "downs.8", "downs.9",
-        "downs.10", "downs.11", "downs.12", "downs.13", "mid",
-    ]
+    train_modules = ["downs", "mid", "ups"]
 
     for name, module in model.named_modules():
         if name in train_modules:
@@ -548,15 +560,14 @@ def freeze_for_domain_adapt(model):
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
 
-    print("="*70)
-    print("DOMAIN ADAPT FINETUNE")
-    print("="*70)
-    print(f"Trainable: {trainable/1e6:.3f} M /", f"{total/1e6:.3f} M")
+    print("=" * 70)
+    print("512x512 DOMAIN ADAPT FINETUNE")
+    print("=" * 70)
+    print(f"Trainable: {trainable / 1e6:.3f} M / {total / 1e6:.3f} M")
     print("Train modules:")
-
     for m in train_modules:
         print("  ", m)
-    print("="*70)
+    print("=" * 70)
 
 
 def main():
@@ -574,7 +585,7 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     print('=' * 80)
-    print('DDPM LoveDA DOMAIN ADAPTATION')
+    print('DDPM 512x512 GLOBAL LOVE DA DOMAIN ADAPTATION')
     print('=' * 80)
     print(f'Device       : {device}')
     print(f'Domain       : {cfg.domain_name}')
@@ -585,11 +596,11 @@ def main():
     print(f'Batch size   : {cfg.batch_size}')
     print(f'LR           : {cfg.lr}')
     print(f'Max iters    : {cfg.max_iters}')
-    print(f'Pretrained   : {cfg.pretrained}')
+    print(f'Init checkpoint: {cfg.pretrained}')
     print('=' * 80)
 
     train_datasets = []
-    
+
     for split in cfg.train_splits:
         train_datasets.append(
             LoveDADomainDataset(
@@ -600,18 +611,12 @@ def main():
                 augment=True
             )
         )
-    
+
     if len(train_datasets) == 1:
         train_dataset = train_datasets[0]
     else:
         from torch.utils.data import ConcatDataset
         train_dataset = ConcatDataset(train_datasets)
-
-    # train_dataset = FolderImageDataset(
-    #     folders=['resource/LoveDA/res'],
-    #     crop_size=cfg.crop_size,
-    #     augment=True
-    # )
 
     val_datasets = []
 
@@ -656,14 +661,14 @@ def main():
     print(f'Val images   : {len(val_dataset)}')
 
     model = build_unet(cfg.unet)
-    model = load_pretrained(model, cfg.pretrained, device)
+    model = load_adapted_checkpoint(model, cfg.pretrained, device)
 
     diffusion = GaussianDiffusion(timesteps=cfg.diffusion['n_timestep'], device=device)
-    print(f'Diffusion timesteps:', f'{cfg.diffusion["n_timestep"]}')
+    print(f'Diffusion timesteps: {cfg.diffusion["n_timestep"]}')
 
     ref_t50, ref_t100, ref_t400 = validate_original(model=model, diffusion=diffusion, loader=val_loader, device=device)
 
-    print('[Baseline] Reference values:')
+    print('[Baseline] 512 Reference values:')
     print(f'  ref_t50  = {ref_t50:.8f}')
     print(f'  ref_t100 = {ref_t100:.8f}')
     print(f'  ref_t400 = {ref_t400:.8f}')
@@ -673,9 +678,7 @@ def main():
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f'Trainable parameters: {trainable_params:,}')
 
-    optimizer = torch.optim.AdamW([
-        p for p in model.parameters() if p.requires_grad
-    ], lr=cfg.lr, betas=cfg.betas, weight_decay=cfg.weight_decay)
+    optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg.lr, betas=cfg.betas, weight_decay=cfg.weight_decay)
 
     scaler = torch.cuda.amp.GradScaler(enabled=cfg.use_amp)
 
@@ -689,16 +692,16 @@ def main():
 
     if args.resume:
         print('=' * 70)
-        print('Resuming adaptation training')
+        print('Resuming 512 adaptation training')
         print('=' * 70)
-    
+
         if not os.path.exists(cfg.resume_file):
             print(f'[Resume] File not found: {cfg.resume_file}')
             print('[Resume] Starting training from scratch.')
         else:
             with open(cfg.resume_file, 'r', encoding='utf-8') as f:
                 resume_path = f.read().strip()
-    
+
             if not resume_path:
                 print(f'[Resume] File is empty: {cfg.resume_file}')
                 print('[Resume] Starting training from scratch.')
@@ -707,21 +710,21 @@ def main():
                 print('[Resume] Starting training from scratch.')
             else:
                 print(f'Resume checkpoint: {resume_path}')
-    
+
                 state = torch.load(resume_path, map_location='cpu')
-    
+
                 model.load_state_dict(state['model'])
                 optimizer.load_state_dict(state['optimizer'])
-    
+
                 if 'scaler' in state:
                     scaler.load_state_dict(state['scaler'])
-    
+
                 if ema is not None and 'ema' in state:
                     ema.shadow = {k: v.to(device).clone() for k, v in state['ema'].items()}
-    
+
                 start_iter = state.get('iteration', 0)
                 best_score = state.get('best_score', float('inf'))
-    
+
                 print(f'Resume iteration: {start_iter}')
                 print(f'Best score      : {best_score}')
 
@@ -775,6 +778,7 @@ def main():
             periodic_path = os.path.join(cfg.work_dir, f'iter_{iteration}.pth')
 
             old_resume_path = None
+
             if os.path.exists(cfg.resume_file):
                 with open(cfg.resume_file, 'r', encoding='utf-8') as f:
                     old_resume_path = f.read().strip()
@@ -821,7 +825,6 @@ def main():
 
                 print(f'[Best] score={best_score:.8f}')
                 print(f'[Best] saved: {best_path}')
-
             else:
                 bad_val_count += 1
                 print(f'[EarlyStop] no improvement {bad_val_count}/{cfg.early_stop_patience}')
@@ -839,7 +842,7 @@ def main():
     save_checkpoint(final_path, model, optimizer, scaler, ema, iteration, best_score)
 
     print('\n' + '=' * 80)
-    print('DDPM LOVE DA DOMAIN ADAPTATION FINISHED')
+    print('DDPM 512x512 GLOBAL LOVE DA DOMAIN ADAPTATION FINISHED')
     print('=' * 80)
     print(f'Iteration       : {iteration}')
     print(f'Best score      : {best_score:.8f}')
@@ -850,4 +853,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-    

@@ -9,14 +9,14 @@ domain_name = 'LoveDA'
 
 train_num = 2522
 
-batch_size = 4
+batch_size = 1
 num_workers = 4
 
 train_splits = ['test']
 val_splits = ['val']
 
-image_size = 256
-crop_size = 256
+image_size = 512
+crop_size = 512
 grad_clip = 1.0
 
 unet = dict(
@@ -27,7 +27,7 @@ unet = dict(
     attn_res=[16],
     res_blocks=2,
     dropout=0.2,
-    image_size=256,
+    image_size=512
 )
 
 diffusion = dict(
@@ -41,14 +41,14 @@ weight_decay = 0.0
 
 val_interval = train_num
 save_interval = 1000
-log_interval = 250
+log_interval = 100
 
-early_stop_patience = 4
-max_iters = train_num * 8
+early_stop_patience = 2
+max_iters = train_num * 4
 min_val_iters = train_num * 2
 
 use_ema = True
-ema_decay  = round(0.5 ** (1 / ((train_num + batch_size - 1) // batch_size)), 6)
+ema_decay = round(0.5 ** (1 / ((train_num + batch_size - 1) // batch_size)), 6)
 
 random_horizontal_flip = True
 random_vertical_flip = True

@@ -5,7 +5,7 @@ num_classes = 9
 ignore_index = 0
 batch_size = 4
 
-ddpm_timestep = [50, 100, 400]
+ddpm_timestep = [100]
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
@@ -78,6 +78,7 @@ test_pipeline = val_pipeline
 
 model = dict(
     type='DDPMSegFormer',
+    ddpm_mode='512_3x3',
     ddpm_timestep=ddpm_timestep,
     data_preprocessor=dict(
         type='SegDataPreProcessor',
