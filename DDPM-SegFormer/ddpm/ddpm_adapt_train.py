@@ -39,7 +39,7 @@ def set_seed(seed):
 
 
 class LoveDADomainDataset(Dataset):
-    def __init__(self, json_path, split, domain_filter=1, crop_size=512, augment=False):
+    def __init__(self, json_path, split, domain_filter=1, crop_size=256, augment=False):
         self.json_path = json_path
         self.split = split
         self.domain_filter = domain_filter
@@ -238,7 +238,7 @@ class MetricsRecorder:
 
 
 class FolderImageDataset(Dataset):
-    def __init__(self, folders, crop_size=512, augment=False):
+    def __init__(self, folders, crop_size=256, augment=False):
         self.folders = folders
         self.crop_size = crop_size
         self.augment = augment
@@ -311,9 +311,9 @@ def build_unet(cfg):
     return model
 
 
-def load_adapted_checkpoint(model, checkpoint_path, device):
+def load_adapted_checkpoint(model, checkpoint_path, device, adapt_size):
     print('=' * 70)
-    print('Loading original DDPM -> 3-channel to 6-channel -> 256x256 to 512x512')
+    print(f'Loading original DDPM -> 3-channel to 6-channel -> 256x256 to {adapt_size}x{adapt_size}')
     print('=' * 70)
     print(f'Checkpoint: {checkpoint_path}')
 
@@ -408,8 +408,8 @@ def load_adapted_checkpoint(model, checkpoint_path, device):
             print(f'  {k}')
 
     print('[Transfer] Original 3-channel DDPM -> 6-channel initialization successful.')
-    print('[Transfer] 256x256 -> 512x512 weight transfer successful.')
-    print('[Transfer] Ready for 512x512 Global LoveDA domain adaptation.')
+    print(f'[Transfer] 256x256 -> {adapt_size}x{adapt_size} weight transfer successful.')
+    print(f'[Transfer] Ready for {adapt_size}x{adapt_size} Global LoveDA domain adaptation.')
     print('=' * 70)
 
     model.to(device)
@@ -505,9 +505,9 @@ def validate(model, diffusion, loader, device, num_batches=None, seed=42):
 
 
 @torch.no_grad()
-def validate_original(model, diffusion, loader, device):
+def validate_original(model, diffusion, loader, device, adapt_size):
     print('=' * 70)
-    print('512x512 DDPM Baseline Validation')
+    print(f'{adapt_size}x{adapt_size} DDPM Baseline Validation')
     print('=' * 70)
 
     model.eval()
@@ -546,7 +546,7 @@ def save_checkpoint(path, model, optimizer, scaler, ema, iteration, best_score):
     torch.save(state, path)
 
 
-def freeze_for_domain_adapt(model):
+def freeze_for_domain_adapt(model, adapt_size):
     for p in model.parameters():
         p.requires_grad = False
 
@@ -561,7 +561,7 @@ def freeze_for_domain_adapt(model):
     total = sum(p.numel() for p in model.parameters())
 
     print("=" * 70)
-    print("512x512 DOMAIN ADAPT FINETUNE")
+    print(f"{adapt_size}x{adapt_size} DOMAIN ADAPT FINETUNE")
     print("=" * 70)
     print(f"Trainable: {trainable / 1e6:.3f} M / {total / 1e6:.3f} M")
     print("Train modules:")
@@ -585,7 +585,7 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     print('=' * 80)
-    print('DDPM 512x512 GLOBAL LOVE DA DOMAIN ADAPTATION')
+    print(f'DDPM {cfg.adapt_size}x{cfg.adapt_size} GLOBAL LOVE DA DOMAIN ADAPTATION')
     print('=' * 80)
     print(f'Device       : {device}')
     print(f'Domain       : {cfg.domain_name}')
@@ -593,6 +593,10 @@ def main():
     print(f'Train splits : {cfg.train_splits}')
     print(f'Val splits   : {cfg.val_splits}')
     print(f'Image size   : {cfg.image_size}')
+    print(f'Adapt size   : {cfg.adapt_size}')
+    print(f'Image size   : {cfg.image_size}')
+    print(f'Crop size    : {cfg.crop_size}')
+    print(f'Attn res     : {cfg.unet["attn_res"]}')
     print(f'Batch size   : {cfg.batch_size}')
     print(f'LR           : {cfg.lr}')
     print(f'Max iters    : {cfg.max_iters}')
@@ -661,19 +665,19 @@ def main():
     print(f'Val images   : {len(val_dataset)}')
 
     model = build_unet(cfg.unet)
-    model = load_adapted_checkpoint(model, cfg.pretrained, device)
+    model = load_adapted_checkpoint(model, cfg.pretrained, device, cfg.adapt_size)
 
     diffusion = GaussianDiffusion(timesteps=cfg.diffusion['n_timestep'], device=device)
     print(f'Diffusion timesteps: {cfg.diffusion["n_timestep"]}')
 
-    ref_t50, ref_t100, ref_t400 = validate_original(model=model, diffusion=diffusion, loader=val_loader, device=device)
+    ref_t50, ref_t100, ref_t400 = validate_original(model=model, diffusion=diffusion, loader=val_loader, device=device, adapt_size=cfg.adapt_size)
 
-    print('[Baseline] 512 Reference values:')
+    print(f'[Baseline] {cfg.adapt_size} Reference values:')
     print(f'  ref_t50  = {ref_t50:.8f}')
     print(f'  ref_t100 = {ref_t100:.8f}')
     print(f'  ref_t400 = {ref_t400:.8f}')
 
-    freeze_for_domain_adapt(model)
+    freeze_for_domain_adapt(model, cfg.adapt_size)
 
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f'Trainable parameters: {trainable_params:,}')
@@ -692,7 +696,7 @@ def main():
 
     if args.resume:
         print('=' * 70)
-        print('Resuming 512 adaptation training')
+        print(f'Resuming {cfg.adapt_size} adaptation training')
         print('=' * 70)
 
         if not os.path.exists(cfg.resume_file):
@@ -842,7 +846,7 @@ def main():
     save_checkpoint(final_path, model, optimizer, scaler, ema, iteration, best_score)
 
     print('\n' + '=' * 80)
-    print('DDPM 512x512 GLOBAL LOVE DA DOMAIN ADAPTATION FINISHED')
+    print(f'DDPM {cfg.adapt_size}x{cfg.adapt_size} GLOBAL LOVE DA DOMAIN ADAPTATION')
     print('=' * 80)
     print(f'Iteration       : {iteration}')
     print(f'Best score      : {best_score:.8f}')

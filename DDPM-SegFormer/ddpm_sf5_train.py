@@ -635,6 +635,7 @@ class DDPMFeatureExtractor(nn.Module):
             'D3': decoder_features[self.target_layers[2]],
             'D4': decoder_features[self.target_layers[3]]
         }
+
         return features
 
 
@@ -730,8 +731,10 @@ class DDPMSegFormer(BaseModel):
         self.test_cfg = test_cfg
 
         self.ddpm_cfg = ddpm or {}
-        self.ddpm_timestep = ddpm_timestep if ddpm_timestep is not None else [0]
         self.ddpm_mode = ddpm_mode
+
+        self.ddpm_timestep = ddpm_timestep if ddpm_timestep is not None else [0]
+        self.ddpm_timestep_count = len(self.ddpm_timestep)
 
         if self.ddpm_mode == '1024_1x1':
             self.ddpm_patch_size = 1024
@@ -819,6 +822,12 @@ class DDPMSegFormer(BaseModel):
         for p in self.ddpm_model.parameters():
             p.requires_grad = False
 
+        ddpm_channels = {'D1': 128, 'D2': 256, 'D3': 512, 'D4': 1024}
+        self.ddpm_timestep_fusion = nn.ModuleDict({
+            key: nn.Sequential(nn.Conv2d(channels * self.ddpm_timestep_count, channels, 3, padding=1, bias=False), 
+            nn.BatchNorm2d(channels), nn.ReLU(inplace=True)) for key, channels in ddpm_channels.items()
+        })
+
         self.attn1 = LocalCrossAttention(64, 128, embed_dim=64, num_heads=heads[0])
         self.attn2 = LocalCrossAttention(128, 256, embed_dim=128, num_heads=heads[1])
         self.attn3 = LocalCrossAttention(320, 512, embed_dim=320, num_heads=heads[2])
@@ -905,7 +914,7 @@ class DDPMSegFormer(BaseModel):
                 timestep = torch.full((ddpm_inputs.shape[0],), t, device=ddpm_inputs.device, dtype=torch.long)
                 ddpm_features_list.append(self._stitch_ddpm_features(ddpm_inputs, timestep))
 
-        ddpm_features = {key: torch.stack([f[key] for f in ddpm_features_list], dim=0).mean(dim=0) for key in ddpm_features_list[0]}
+        ddpm_features = {key: self.ddpm_timestep_fusion[key](torch.cat([f[key] for f in ddpm_features_list], dim=1)) for key in ddpm_features_list[0]}
 
         return ddpm_features
 
@@ -939,9 +948,13 @@ class DDPMSegFormer(BaseModel):
         fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'])
 
         return {
-            'D1': ddpm_features['D1'], 'D2': ddpm_features['D2'], 'D3': ddpm_features['D3'], 'D4': ddpm_features['D4'],
+            'D1': ddpm_features['D1'], 'D2': ddpm_features['D2'], 
+            'D3': ddpm_features['D3'], 'D4': ddpm_features['D4'],
             'T1': t1, 'T2': t2, 'T3': t3, 'T4': t4,
-            'Fusion1': self.fusion_norm1(fusion1), 'Fusion2': self.fusion_norm2(fusion2), 'Fusion3': self.fusion_norm3(fusion3), 'Fusion4': self.fusion_norm4(fusion4)
+            'Fusion1': self.fusion_norm1(fusion1), 
+            'Fusion2': self.fusion_norm2(fusion2), 
+            'Fusion3': self.fusion_norm3(fusion3), 
+            'Fusion4': self.fusion_norm4(fusion4)
         }
 
     def loss(self, inputs, data_samples):

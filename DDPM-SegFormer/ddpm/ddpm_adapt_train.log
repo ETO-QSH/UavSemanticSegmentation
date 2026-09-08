@@ -1,15 +1,17 @@
 nohup: ignoring input
-
-libgomp: Invalid value for environment variable OMP_NUM_THREADS
 ================================================================================
-DDPM 512x512 GLOBAL LOVE DA DOMAIN ADAPTATION
+DDPM 1024x1024 GLOBAL LOVE DA DOMAIN ADAPTATION
 ================================================================================
 Device       : cuda
 Domain       : LoveDA
 Domain ID    : 1
 Train splits : ['test']
 Val splits   : ['val']
-Image size   : 512
+Image size   : 1024
+Adapt size   : 1024
+Image size   : 1024
+Crop size    : 1024
+Attn res     : [64]
 Batch size   : 1
 LR           : 1e-05
 Max iters    : 10088
@@ -20,7 +22,7 @@ Init checkpoint: pretrain/ddpm_pretrained.pth
 Train images : 2522
 Val images   : 212
 ======================================================================
-Loading original DDPM -> 3-channel to 6-channel -> 256x256 to 512x512
+Loading original DDPM -> 3-channel to 6-channel -> 256x256 to 1024x1024
 ======================================================================
 Checkpoint: pretrain/ddpm_pretrained.pth
 [Init] init_conv.weight
@@ -30,12 +32,12 @@ Checkpoint: pretrain/ddpm_pretrained.pth
 [Init] x channels   : pretrained weights
 [Init] x_t channels : pretrained weights
 [Init] Scale        : 1/sqrt(2)
-Common tensors    : 337
+Common tensors    : 362
 Missing tensors   : 0
-Unexpected tensors: 37
+Unexpected tensors: 12
 Shape mismatches  : 0
 Missing keys     : 0
-Unexpected keys  : 37
+Unexpected keys  : 12
 First unexpected keys:
   betas
   alphas_cumprod
@@ -49,262 +51,80 @@ First unexpected keys:
   posterior_log_variance_clipped
   posterior_mean_coef1
   posterior_mean_coef2
-  downs.12.attn.norm.weight
-  downs.12.attn.norm.bias
-  downs.12.attn.qkv.weight
-  downs.12.attn.out.weight
-  downs.12.attn.out.bias
-  downs.13.attn.norm.weight
-  downs.13.attn.norm.bias
-  downs.13.attn.qkv.weight
-  downs.13.attn.out.weight
-  downs.13.attn.out.bias
-  ups.0.attn.norm.weight
-  ups.0.attn.norm.bias
-  ups.0.attn.qkv.weight
-  ups.0.attn.out.weight
-  ups.0.attn.out.bias
-  ups.1.attn.norm.weight
-  ups.1.attn.norm.bias
-  ups.1.attn.qkv.weight
 [Transfer] Original 3-channel DDPM -> 6-channel initialization successful.
-[Transfer] 256x256 -> 512x512 weight transfer successful.
-[Transfer] Ready for 512x512 Global LoveDA domain adaptation.
+[Transfer] 256x256 -> 1024x1024 weight transfer successful.
+[Transfer] Ready for 1024x1024 Global LoveDA domain adaptation.
 ======================================================================
 Diffusion timesteps: 2000
 ======================================================================
-512x512 DDPM Baseline Validation
+1024x1024 DDPM Baseline Validation
 ======================================================================
-[Reference] t=50   noise_mse=0.36053893
-[Reference] t=100  noise_mse=0.30706033
-[Reference] t=400  noise_mse=0.41570675
+[Reference] t=50   noise_mse=0.35484330
+[Reference] t=100  noise_mse=0.29657660
+[Reference] t=400  noise_mse=0.41538825
 ======================================================================
-[Baseline] 512 Reference values:
-  ref_t50  = 0.36053893
-  ref_t100 = 0.30706033
-  ref_t400 = 0.41570675
+[Baseline] 1024 Reference values:
+  ref_t50  = 0.35484330
+  ref_t100 = 0.29657660
+  ref_t400 = 0.41538825
 ======================================================================
-512x512 DOMAIN ADAPT FINETUNE
+1024x1024 DOMAIN ADAPT FINETUNE
 ======================================================================
-Trainable: 369.922 M / 370.065 M
+Trainable: 390.909 M / 391.052 M
 Train modules:
    downs
    mid
    ups
 ======================================================================
-Trainable parameters: 369,922,176
+Trainable parameters: 390,909,056
 ======================================================================
-Resuming 512 adaptation training
+Resuming 1024 adaptation training
 ======================================================================
 [Resume] File not found: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
 [Resume] Starting training from scratch.
-[Train] iter=0000100 loss=0.119934 grad=1.6220 time=56.4s
-[Train] iter=0000200 loss=0.069706 grad=0.6826 time=112.3s
-[Train] iter=0000300 loss=0.068284 grad=0.5164 time=168.3s
-[Train] iter=0000400 loss=0.067822 grad=0.6307 time=224.2s
-[Train] iter=0000500 loss=0.061839 grad=0.4198 time=280.1s
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0000600 loss=0.034308 grad=0.3001 time=343.7s
-[Train] iter=0000700 loss=0.056079 grad=0.4348 time=399.6s
-[Train] iter=0000800 loss=0.056579 grad=0.3590 time=455.5s
-[Train] iter=0000900 loss=0.059528 grad=0.4216 time=511.4s
-[Train] iter=0001000 loss=0.051258 grad=0.3174 time=567.4s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_1000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0001100 loss=0.091800 grad=0.3782 time=631.1s
-[Train] iter=0001200 loss=0.073982 grad=0.3230 time=687.0s
-[Train] iter=0001300 loss=0.045752 grad=0.2353 time=742.9s
-[Train] iter=0001400 loss=0.052544 grad=0.2298 time=799.1s
-[Train] iter=0001500 loss=0.055922 grad=0.3178 time=855.4s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_1000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_1500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0001600 loss=0.077849 grad=0.2923 time=917.8s
-[Train] iter=0001700 loss=0.066410 grad=0.3261 time=974.0s
-[Train] iter=0001800 loss=0.063529 grad=0.2662 time=1030.1s
-[Train] iter=0001900 loss=0.050095 grad=0.2459 time=1086.1s
-[Train] iter=0002000 loss=0.065050 grad=0.2288 time=1142.1s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_1500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_2000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0002100 loss=0.053395 grad=0.2220 time=1204.6s
-[Train] iter=0002200 loss=0.048665 grad=0.1947 time=1260.5s
-[Train] iter=0002300 loss=0.035488 grad=0.1831 time=1316.3s
-[Train] iter=0002400 loss=0.035527 grad=0.1978 time=1372.1s
-[Train] iter=0002500 loss=0.047044 grad=0.2044 time=1427.9s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_2000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_2500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-======================================================================
-Validation @ iteration 2522
-======================================================================
-[Val] noise_mse=0.03721098
-[Val] t=50   noise_mse=0.32476532
-[Val] t=100  noise_mse=0.19817658
-[Val] t=400  noise_mse=0.05280410
-[Val] score=0.55773311
-[Best] score=0.55773311
-[Best] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth
-[Train] iter=0002600 loss=0.051110 grad=0.2499 time=1711.1s
-[Train] iter=0002700 loss=0.049678 grad=0.2651 time=1766.8s
-[Train] iter=0002800 loss=0.049521 grad=0.2092 time=1822.5s
-[Train] iter=0002900 loss=0.061008 grad=0.2547 time=1878.3s
-[Train] iter=0003000 loss=0.066604 grad=0.2073 time=1934.1s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_2500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_3000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0003100 loss=0.031700 grad=0.1467 time=1997.5s
-[Train] iter=0003200 loss=0.053758 grad=0.1605 time=2053.2s
-[Train] iter=0003300 loss=0.061869 grad=0.1831 time=2109.0s
-[Train] iter=0003400 loss=0.059012 grad=0.2138 time=2164.7s
-[Train] iter=0003500 loss=0.042903 grad=0.1918 time=2220.5s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_3000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_3500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0003600 loss=0.073852 grad=0.2329 time=2282.6s
-[Train] iter=0003700 loss=0.068141 grad=0.2281 time=2338.3s
-[Train] iter=0003800 loss=0.061300 grad=0.2698 time=2394.1s
-[Train] iter=0003900 loss=0.051966 grad=0.1793 time=2449.9s
-[Train] iter=0004000 loss=0.058565 grad=0.1885 time=2505.6s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_3500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_4000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0004100 loss=0.062665 grad=0.2841 time=2567.5s
-[Train] iter=0004200 loss=0.073842 grad=0.2300 time=2623.2s
-[Train] iter=0004300 loss=0.062523 grad=0.1766 time=2679.0s
-[Train] iter=0004400 loss=0.046952 grad=0.1679 time=2734.8s
-[Train] iter=0004500 loss=0.054387 grad=0.2146 time=2790.6s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_4000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_4500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0004600 loss=0.046105 grad=0.1722 time=2853.9s
-[Train] iter=0004700 loss=0.049472 grad=0.1834 time=2909.7s
-[Train] iter=0004800 loss=0.032031 grad=0.1294 time=2965.5s
-[Train] iter=0004900 loss=0.039431 grad=0.1152 time=3021.3s
-[Train] iter=0005000 loss=0.052312 grad=0.1505 time=3077.1s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_4500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_5000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-======================================================================
-Validation @ iteration 5044
-======================================================================
-[Val] noise_mse=0.03542653
-[Val] t=50   noise_mse=0.29915218
-[Val] t=100  noise_mse=0.18749552
-[Val] t=400  noise_mse=0.05190944
-[Val] score=0.52174036
-[Best] score=0.52174036
-[Best] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth
-[Train] iter=0005100 loss=0.053750 grad=0.1657 time=3361.9s
-[Train] iter=0005200 loss=0.043347 grad=0.2181 time=3417.7s
-[Train] iter=0005300 loss=0.049366 grad=0.1513 time=3473.5s
-[Train] iter=0005400 loss=0.056665 grad=0.2063 time=3529.3s
-[Train] iter=0005500 loss=0.055102 grad=0.2464 time=3585.1s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_5000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_5500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0005600 loss=0.044657 grad=0.1384 time=3647.1s
-[Train] iter=0005700 loss=0.049926 grad=0.1349 time=3702.9s
-[Train] iter=0005800 loss=0.063103 grad=0.1700 time=3758.7s
-[Train] iter=0005900 loss=0.045269 grad=0.1389 time=3814.6s
-[Train] iter=0006000 loss=0.053887 grad=0.1528 time=3870.4s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_5500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_6000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0006100 loss=0.069669 grad=0.1712 time=3932.5s
-[Train] iter=0006200 loss=0.072866 grad=0.1782 time=3988.3s
-[Train] iter=0006300 loss=0.065030 grad=0.2673 time=4044.2s
-[Train] iter=0006400 loss=0.050397 grad=0.1598 time=4100.0s
-[Train] iter=0006500 loss=0.055302 grad=0.1579 time=4155.8s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_6000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_6500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0006600 loss=0.050863 grad=0.1662 time=4218.4s
-[Train] iter=0006700 loss=0.083072 grad=inf time=4274.1s
-[Train] iter=0006800 loss=0.047534 grad=0.1618 time=4329.9s
-[Train] iter=0006900 loss=0.054463 grad=0.1414 time=4385.7s
-[Train] iter=0007000 loss=0.059131 grad=0.2314 time=4441.6s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_6500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_7000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0007100 loss=0.048995 grad=0.1473 time=4503.7s
-[Train] iter=0007200 loss=0.047209 grad=0.1603 time=4559.5s
-[Train] iter=0007300 loss=0.035114 grad=0.1220 time=4615.3s
-[Train] iter=0007400 loss=0.036186 grad=0.0931 time=4671.1s
-[Train] iter=0007500 loss=0.048403 grad=0.1166 time=4726.9s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_7000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_7500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-======================================================================
-Validation @ iteration 7566
-======================================================================
-[Val] noise_mse=0.03565012
-[Val] t=50   noise_mse=0.30207973
-[Val] t=100  noise_mse=0.18787245
-[Val] t=400  noise_mse=0.05206175
-[Val] score=0.52497830
-[EarlyStop] no improvement 1/2
-[Train] iter=0007600 loss=0.057228 grad=0.1789 time=5004.6s
-[Train] iter=0007700 loss=0.045587 grad=0.1647 time=5060.4s
-[Train] iter=0007800 loss=0.047174 grad=0.1483 time=5116.2s
-[Train] iter=0007900 loss=0.063335 grad=0.1718 time=5172.0s
-[Train] iter=0008000 loss=0.056966 grad=0.1469 time=5227.8s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_7500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_8000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0008100 loss=0.045581 grad=0.1520 time=5291.3s
-[Train] iter=0008200 loss=0.040823 grad=0.1211 time=5347.2s
-[Train] iter=0008300 loss=0.066740 grad=0.1642 time=5403.0s
-[Train] iter=0008400 loss=0.048033 grad=0.1383 time=5458.9s
-[Train] iter=0008500 loss=0.050187 grad=0.1465 time=5514.7s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_8000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_8500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0008600 loss=0.056426 grad=0.1386 time=5578.4s
-[Train] iter=0008700 loss=0.085104 grad=0.1924 time=5634.2s
-[Train] iter=0008800 loss=0.061877 grad=0.2172 time=5690.1s
-[Train] iter=0008900 loss=0.048819 grad=0.1429 time=5745.9s
-[Train] iter=0009000 loss=0.048176 grad=0.0979 time=5801.7s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_8500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_9000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0009100 loss=0.057187 grad=0.1585 time=5863.9s
-[Train] iter=0009200 loss=0.078950 grad=inf time=5919.7s
-[Train] iter=0009300 loss=0.041930 grad=0.1132 time=5975.5s
-[Train] iter=0009400 loss=0.060233 grad=0.1309 time=6031.3s
-[Train] iter=0009500 loss=0.059770 grad=0.1626 time=6087.1s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_9000.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_9500.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-[Train] iter=0009600 loss=0.044985 grad=0.1354 time=6148.9s
-[Train] iter=0009700 loss=0.042472 grad=0.1332 time=6204.7s
-[Train] iter=0009800 loss=0.044169 grad=0.1350 time=6260.6s
-[Train] iter=0009900 loss=0.035646 grad=0.1068 time=6316.4s
-[Train] iter=0010000 loss=0.048439 grad=0.1068 time=6372.2s
-[Checkpoint] removed old: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_9500.pth
-[Checkpoint] saved: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/iter_10000.pth
-[Resume] updated: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/resume.txt
-======================================================================
-Validation @ iteration 10088
-======================================================================
-[Val] noise_mse=0.03570742
-[Val] t=50   noise_mse=0.30610444
-[Val] t=100  noise_mse=0.19290998
-[Val] t=400  noise_mse=0.05183358
-[Val] score=0.53398492
-[EarlyStop] no improvement 2/2
-======================================================================
-[EarlyStop] stopping training
-[EarlyStop] best_score=0.52174036
-======================================================================
-
-================================================================================
-DDPM 512x512 GLOBAL LOVE DA DOMAIN ADAPTATION FINISHED
-================================================================================
-Iteration       : 10088
-Best score      : 0.52174036
-Best checkpoint : DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth
-Final checkpoint: DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/final.pth
-================================================================================
+Traceback (most recent call last):
+  File "/root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/ddpm/ddpm_adapt_train.py", line 859, in <module>
+    main()
+  File "/root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/ddpm/ddpm_adapt_train.py", line 753, in main
+    loss, grad_norm = train_step(
+  File "/root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/ddpm/ddpm_adapt_train.py", line 433, in train_step
+    predicted_noise = model(model_input, t)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/ddpm/utils/unet.py", line 271, in forward
+    x = layer(torch.cat((x, feats.pop()), dim=1), t)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/ddpm/utils/unet.py", line 155, in forward
+    x = self.res_block(x, time_emb)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/ddpm/utils/unet.py", line 107, in forward
+    h = self.block1(x)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/ddpm/utils/unet.py", line 91, in forward
+    return self.block(x)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/container.py", line 217, in forward
+    input = module(input)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1532, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1541, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/modules/normalization.py", line 287, in forward
+    return F.group_norm(
+  File "/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/nn/functional.py", line 2588, in group_norm
+    return torch.group_norm(input, num_groups, weight, bias, eps, torch.backends.cudnn.enabled)
+torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 384.00 MiB. GPU 

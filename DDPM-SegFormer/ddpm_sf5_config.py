@@ -3,9 +3,9 @@ json_path = 'DDPM-SegFormer/metrics/domain_labels.json'
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
-batch_size = 4
+batch_size = 1
 
-ddpm_timestep = [100]
+ddpm_timestep = [50, 100, 400]
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
@@ -99,7 +99,7 @@ model = dict(
         dropout=0.2,
         image_size=256,
         n_timestep=2000,
-        checkpoint='DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best.pth'
+        checkpoint='DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best_512.pth'
     ),
     backbone=dict(
         type='MixVisionTransformer',
@@ -201,7 +201,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=50),
+    logger=dict(type='LoggerHook', interval=1),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
