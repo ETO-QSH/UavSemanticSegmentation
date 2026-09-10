@@ -1752,3 +1752,27 @@ Did not find last_checkpoint to be resumed.
 09/10 21:39:42 - mmengine - INFO - Epoch(train)  [6][150/281]  base_lr: 8.3500e-05 lr: 8.3500e-05  eta: 4:55:18  time: 6.0410  data_time: 0.0227  memory: 14970  grad_norm: 1.0965  loss: 0.3315  decode.loss_ce: 0.1590  decode.loss_dice: 0.0382  decode.loss_safe_focal: 0.0208  decode.loss_lovasz: 0.1135  decode.acc_seg: 80.0609
 09/10 21:44:43 - mmengine - INFO - Epoch(train)  [6][200/281]  base_lr: 8.3500e-05 lr: 8.3500e-05  eta: 4:50:15  time: 5.9855  data_time: 0.0221  memory: 14974  grad_norm: 0.7667  loss: 0.3121  decode.loss_ce: 0.1490  decode.loss_dice: 0.0364  decode.loss_safe_focal: 0.0190  decode.loss_lovasz: 0.1078  decode.acc_seg: 80.4556
 09/10 21:49:43 - mmengine - INFO - Epoch(train)  [6][250/281]  base_lr: 8.3500e-05 lr: 8.3500e-05  eta: 4:45:13  time: 6.0057  data_time: 0.0218  memory: 14944  grad_norm: 1.1159  loss: 0.3555  decode.loss_ce: 0.1819  decode.loss_dice: 0.0372  decode.loss_safe_focal: 0.0244  decode.loss_lovasz: 0.1120  decode.acc_seg: 76.5833
+09/10 21:52:45 - mmengine - INFO - Exp name: sf5_loveda_config_20260910_190011
+09/10 21:52:45 - mmengine - INFO - Saving checkpoint at 6 epochs
+
+======================================================================
+  LoveDA Class-wise IoU (%)
+======================================================================
+  background           50.94
+  building             61.16
+  road                 63.62
+  water                68.65
+  barren               27.52
+  vegetation           43.53
+  agricultural         52.82
+  vehicle             100.00
+----------------------------------------------------------------------
+  mIoU                 58.53
+  aAcc                 68.70
+======================================================================
+
+09/10 21:53:20 - mmengine - INFO - Epoch(val) [6][24/24]    loveda/background_IoU: 0.5094  loveda/building_IoU: 0.6116  loveda/road_IoU: 0.6362  loveda/water_IoU: 0.6865  loveda/barren_IoU: 0.2752  loveda/vegetation_IoU: 0.4353  loveda/agricultural_IoU: 0.5282  loveda/vehicle_IoU: 1.0000  loveda/mIoU: 0.5853  loveda/mAcc: 0.7187  loveda/aAcc: 0.6870  data_time: 0.0471  time: 0.9142
+09/10 21:53:20 - mmengine - INFO - [Checkpoint] mIoU=58.53% < 60.0%, deleted /root/autodl-tmp/UavSemanticSegmentation/QuadHead/work_dirs/sf5_loveda/epoch_6.pth
+/root/miniconda3/envs/uav/lib/python3.10/site-packages/torch/utils/checkpoint.py:464: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.4 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  warnings.warn(
+09/10 21:58:22 - mmengine - INFO - Epoch(train)  [7][ 50/281]  base_lr: 7.5250e-05 lr: 7.5250e-05  eta: 4:37:00  time: 5.9602  data_time: 0.0217  memory: 15017  grad_norm: 0.9037  loss: 0.3073  decode.loss_ce: 0.1470  decode.loss_dice: 0.0347  decode.loss_safe_focal: 0.0184  decode.loss_lovasz: 0.1072  decode.acc_seg: 76.0303
