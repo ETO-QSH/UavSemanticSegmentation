@@ -78,7 +78,7 @@ test_pipeline = val_pipeline
 
 model = dict(
     type='DDPMSegFormer',
-    ddpm_mode='512_3x3',
+    ddpm_mode='1024_1x1',
     ddpm_timestep=ddpm_timestep,
     data_preprocessor=dict(
         type='SegDataPreProcessor',
@@ -94,10 +94,10 @@ model = dict(
         out_channel=3,
         inner_channel=128,
         channel_mults=[1, 2, 4, 8, 8],
-        attn_res=[16],
+        image_size=512,
+        attn_res=[32],
         res_blocks=2,
         dropout=0.2,
-        image_size=256,
         n_timestep=2000,
         checkpoint='DDPM-SegFormer/work_dirs/ddpm_loveda_adapt/best_512.pth'
     ),
@@ -201,7 +201,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=1),
+    logger=dict(type='LoggerHook', interval=100),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
@@ -256,17 +256,3 @@ load_from = None
 log_processor = dict(by_epoch=True)
 log_level = 'INFO'
 resume = False
-
-tta_model = dict(
-    type='SegTTAModel',
-    tta_cfg=dict(
-        flip_direction=['horizontal', 'vertical', 'diagonal']
-    )
-)
-
-tta_pipeline = [
-    dict(type='LoadImageFromFile'),
-    dict(type='LoadAnnotations'),
-    dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys)
-]

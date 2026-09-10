@@ -260,8 +260,7 @@ class DomainClsHead(nn.Module):
 
 @MODELS.register_module()
 class LightweightDomainModel(BaseModel):
-    def __init__(self, backbone, decode_head, data_preprocessor=None, init_cfg=None,
-                 domain_class_weight=None, label_smoothing=0.0):
+    def __init__(self, backbone, decode_head, data_preprocessor=None, init_cfg=None, domain_class_weight=None, label_smoothing=0.0):
         super().__init__(init_cfg=init_cfg, data_preprocessor=data_preprocessor)
         self.backbone = MODELS.build(backbone)
         self.decode_head = MODELS.build(decode_head)
@@ -380,7 +379,7 @@ def plot_training_curves(json_path):
     plt.title('Domain Classification Training Metrics', fontsize=11)
     plt.tight_layout()
 
-    out_path = 'QuadHead/domain_curves.png'
+    out_path = 'Domain/work_dirs/domain_curves.png'
     plt.savefig(out_path, dpi=200, bbox_inches='tight')
     plt.close()
     print(f"[Plot] Training curves saved to {out_path}")
@@ -692,17 +691,17 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
             print(f"  ... and {len(errors)-30} more")
 
     plot_confidence_distribution(
-        results, 'QuadHead/domain_confidence.png', 
+        results, 'Domain/work_dirs/domain_confidence.png', 
         title=f'Full Inference Confidence Distribution\nAcc={acc:.4f} | UVDD={uav_acc:.4f} | LoveDA={loveda_acc:.4f}'
     )
 
 
 def main():
     parser = argparse.ArgumentParser(description='Lightweight CNN Domain Classification')
-    parser.add_argument('--config', type=str, default='QuadHead/domain_config.py')
+    parser.add_argument('--config', type=str, default='Domain/domain_config.py')
     parser.add_argument('--mode', type=str, default='train', choices=['train', 'full'])
-    parser.add_argument('--work-dir', type=str, default='QuadHead/work_dirs/domain_resnet18')
-    parser.add_argument('--out', type=str, default='QuadHead/domain_results.json')
+    parser.add_argument('--work-dir', type=str, default='Domain/work_dirs/domain_resnet18')
+    parser.add_argument('--out', type=str, default='Domain/work_dirs/domain_results.json')
     parser.add_argument('--checkpoint', type=str, default=None)
     parser.add_argument('--max-epochs', type=int, default=32)
     parser.add_argument('--resume', action='store_true')

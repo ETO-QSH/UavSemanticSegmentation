@@ -550,7 +550,7 @@ def freeze_for_domain_adapt(model, adapt_size):
     for p in model.parameters():
         p.requires_grad = False
 
-    train_modules = ["downs", "mid", "ups"]
+    train_modules = ["init_conv", "downs", "mid", "ups"]
 
     for name, module in model.named_modules():
         if name in train_modules:

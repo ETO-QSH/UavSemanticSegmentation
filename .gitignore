@@ -1,16 +1,12 @@
 __pycache__/
 
-test_organized/
 TestOrganized/
 checkpoints/
-predictions/
-submission/
 work_dirs/
 pretrain/
+resource/
 dataset/
 results/
-wheels/
-res/
 
 .idea/
 .venv/

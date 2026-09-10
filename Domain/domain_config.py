@@ -1,7 +1,7 @@
 import math
 
 
-json_path = 'QuadHead/domain_labels.json'
+json_path = 'Domain/work_dirs/domain_labels.json'
 
 crop_size = (1024, 1024)
 num_domains = 2
@@ -117,7 +117,7 @@ custom_hooks = [
     ),
     dict(
         type='DomainMetricsLogger',
-        json_path='QuadHead/domain_metrics.json'
+        json_path='Domain/work_dirs/domain_metrics.json'
     )
 ]
 

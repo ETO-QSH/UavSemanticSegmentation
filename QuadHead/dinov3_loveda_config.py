@@ -1,4 +1,4 @@
-json_path = 'QuadHead/domain_labels.json'
+json_path = 'Domain/work_dirs/domain_labels.json'
 
 crop_size = (1024, 1024)
 num_classes = 9
@@ -215,17 +215,3 @@ load_from = None
 log_processor = dict(by_epoch=True)
 log_level = 'INFO'
 resume = False
-
-tta_model = dict(
-    type='SegTTAModel',
-    tta_cfg=dict(
-        flip_direction=['horizontal', 'vertical', 'diagonal'],
-    )
-)
-
-tta_pipeline = [
-    dict(type='LoadImageFromFile'),
-    dict(type='LoadAnnotations'),
-    dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys),
-]

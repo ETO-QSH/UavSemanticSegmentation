@@ -1,4 +1,4 @@
-json_path = 'QuadHead/domain_labels.json'
+json_path = 'Domain/work_dirs/domain_labels.json'
 
 crop_size = (1024, 1024)
 num_classes = 9
@@ -64,8 +64,6 @@ val_dataloader = dict(
     )
 )
 
-test_dataloader = val_dataloader
-
 val_evaluator = dict(
     type='LoveDAIoUMetric',
     ignore_index=ignore_index,
@@ -73,6 +71,7 @@ val_evaluator = dict(
 )
 
 test_evaluator = val_evaluator
+test_dataloader = val_dataloader
 
 model = dict(
     type='EncoderDecoder',
@@ -120,37 +119,25 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.30,
+                loss_weight=0.4,
                 class_weight=class_weight
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.15,
+                loss_weight=0.2,
                 ignore_index=ignore_index
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.10,
+                loss_weight=0.1,
                 gamma=2.0,
                 class_weight=class_weight,
                 ignore_index=ignore_index
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.30,
+                loss_weight=0.3,
                 reduction='none'
-            ),
-            dict(
-                type='ForeBackLoss',
-                loss_weight=0.15,
-                background_class=1,
-                ignore_index=ignore_index,
-                boundary_width=3,
-                boundary_weight=2.0,
-                bg2fg_weight=0.25,
-                interior_weight=0.25,
-                hard_threshold=0.25,
-                gamma=2.0
             )
         ]
     ),
@@ -178,13 +165,13 @@ optim_wrapper = dict(
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=5, end=32)
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=16)
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=32,
+    max_epochs=16,
     val_interval=1
 )
 
@@ -248,17 +235,3 @@ load_from = None
 log_processor = dict(by_epoch=True)
 log_level = 'INFO'
 resume = False
-
-tta_model = dict(
-    type='SegTTAModel',
-    tta_cfg=dict(
-        flip_direction=['horizontal', 'vertical', 'diagonal']
-    )
-)
-
-tta_pipeline = [
-    dict(type='LoadImageFromFile'),
-    dict(type='LoadAnnotations'),
-    dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys)
-]

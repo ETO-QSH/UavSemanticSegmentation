@@ -924,10 +924,10 @@ class DDPMSegFormer(BaseModel):
 
         t1, t2, t3, t4 = transformer_features
 
-        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'])
-        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'])
-        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'])
-        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'])
+        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'], window_size=4, chunk_rows=8)
+        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'], window_size=8, chunk_rows=4)
+        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'], window_size=16, chunk_rows=2)
+        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'], window_size=32, chunk_rows=1)
 
         return (
             self.fusion_norm1(fusion1),
@@ -942,10 +942,10 @@ class DDPMSegFormer(BaseModel):
 
         t1, t2, t3, t4 = transformer_features
 
-        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'])
-        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'])
-        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'])
-        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'])
+        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'], window_size=4, chunk_rows=8)
+        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'], window_size=8, chunk_rows=4)
+        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'], window_size=16, chunk_rows=2)
+        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'], window_size=32, chunk_rows=1)
 
         return {
             'D1': ddpm_features['D1'], 'D2': ddpm_features['D2'], 
@@ -995,7 +995,6 @@ def main():
     parser.add_argument('--eval-only', action='store_true')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--amp', action='store_true')
-    parser.add_argument('--tta', action='store_true')
     args = parser.parse_args()
 
     register_all_modules()
@@ -1031,16 +1030,8 @@ def main():
     print('=' * 60)
 
     runner = Runner.from_cfg(cfg)
-
-    if args.eval_only:
-        if args.tta:
-            cfg.test_dataloader.dataset.pipeline = cfg.tta_pipeline
-            cfg.tta_model.module = cfg.model
-            cfg.model = cfg.tta_model
-        runner.test()
-    else:
-        runner.train()
-
+    runner.test() if args.eval_only else runner.train()
+       
 
 if __name__ == '__main__':
     main()

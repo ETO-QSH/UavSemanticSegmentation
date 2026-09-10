@@ -10,7 +10,7 @@ from collections import defaultdict
 def main():
     parser = argparse.ArgumentParser(description="准备 domain 标注 JSON")
     parser.add_argument("--csv", type=str, default="domain/uvdd.csv")
-    parser.add_argument("--out", type=str, default="domain/domain_labels.json")
+    parser.add_argument("--out", type=str, default="Domain/work_dirs/domain_labels.json")
     parser.add_argument("--dataset-train-img", type=str, default="dataset/train/images")
     parser.add_argument("--dataset-train-mask", type=str, default="dataset/train/masks")
     parser.add_argument("--cheater-img", type=str, default="cheater/TestOrganized/images")

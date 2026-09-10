@@ -289,10 +289,10 @@ def save_feature_pdf(image_paths, model, device, pdf_path, gt_paths):
                 ax.set_box_aspect(1)
 
             stage_info = [
-                ('D12', 'T1', 'Fusion1', 'Stage 1'),
-                ('D3', 'T2', 'Fusion2', 'Stage 2'),
-                ('D4', 'T3', 'Fusion3', 'Stage 3'),
-                ('D5', 'T4', 'Fusion4', 'Stage 4')
+                ('D1', 'T1', 'Fusion1', 'Stage 1'),
+                ('D2', 'T2', 'Fusion2', 'Stage 2'),
+                ('D3', 'T3', 'Fusion3', 'Stage 3'),
+                ('D4', 'T4', 'Fusion4', 'Stage 4')
             ]
 
             title_rows = [1, 3, 5, 7]
@@ -305,7 +305,7 @@ def save_feature_pdf(image_paths, model, device, pdf_path, gt_paths):
 
                 target_hw = features[sf_name].shape[-2:]
 
-                ddpm_map = feature_heatmap(features[ddpm_name], target_hw)
+                ddpm_map = feature_heatmap(features[ddpm_name])
                 sf_map = feature_heatmap(features[sf_name])
                 fusion_map = feature_heatmap(features[fusion_name])
 

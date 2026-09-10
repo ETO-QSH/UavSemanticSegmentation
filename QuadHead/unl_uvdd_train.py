@@ -553,7 +553,6 @@ def main():
     parser.add_argument('--eval-only', action='store_true')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--amp', action='store_true')
-    parser.add_argument('--tta', action='store_true')
     args = parser.parse_args()
 
     register_all_modules()
@@ -588,15 +587,7 @@ def main():
     print('=' * 60)
 
     runner = Runner.from_cfg(cfg)
-    
-    if args.eval_only:
-        if args.tta:
-            cfg.test_dataloader.dataset.pipeline = cfg.tta_pipeline
-            cfg.tta_model.module = cfg.model
-            cfg.model = cfg.tta_model
-        runner.test()
-    else:
-        runner.train()
+    runner.test() if args.eval_only else runner.train()
 
 
 if __name__ == '__main__':

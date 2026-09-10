@@ -166,12 +166,12 @@ def process_domain(model, samples, domain_name, output_dir):
 
 def main():
     parser = argparse.ArgumentParser(description='Dual-domain validation inference')
-    parser.add_argument('--json', type=str, default='QuadHead/domain_labels.json')
+    parser.add_argument('--json', type=str, default='Domain/work_dirs/domain_labels.json')
     parser.add_argument('--uvdd-config', type=str, default='QuadHead/unl_uvdd_config.py')
     parser.add_argument('--uvdd-checkpoint', type=str, default='QuadHead/work_dirs/unl_uvdd/best_uvdd_mIoU_epoch_26.pth')
     parser.add_argument('--loveda-config', type=str, default='QuadHead/sf5_loveda_config.py')
     parser.add_argument('--loveda-checkpoint', type=str, default='QuadHead/work_dirs/sf5_loveda/best_epoch_15_t2.pth')
-    parser.add_argument('--output-dir', type=str, default='QuadHead/predictions')
+    parser.add_argument('--output-dir', type=str, default='Domain/work_dirs/predictions')
     args = parser.parse_args()
 
     register_all_modules()
