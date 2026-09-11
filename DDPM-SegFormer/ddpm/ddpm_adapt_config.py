@@ -51,7 +51,8 @@ max_iters = train_num * 4
 min_val_iters = train_num * 2
 
 use_ema = True
-ema_decay = round(0.5 ** (1 / ((train_num + batch_size - 1) // batch_size)), 6)
+steps_per_epoch = (train_num + batch_size - 1) // batch_size
+ema_decay = round(0.5 ** (4 / steps_per_epoch), 6)
 
 use_amp = True
 seed = 42

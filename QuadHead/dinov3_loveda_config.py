@@ -64,15 +64,15 @@ val_dataloader = dict(
     )
 )
 
-test_dataloader = val_dataloader
-
 val_evaluator = dict(
     type='LoveDAIoUMetric',
     ignore_index=ignore_index,
     num_classes=num_classes
 )
 
+test_dataloader = val_dataloader
 test_evaluator = val_evaluator
+test_pipeline = val_pipeline
 
 model = dict(
     type='EncoderDecoder',

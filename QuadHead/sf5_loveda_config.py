@@ -70,8 +70,9 @@ val_evaluator = dict(
     num_classes=num_classes
 )
 
-test_evaluator = val_evaluator
 test_dataloader = val_dataloader
+test_evaluator = val_evaluator
+test_pipeline = val_pipeline
 
 model = dict(
     type='EncoderDecoder',
