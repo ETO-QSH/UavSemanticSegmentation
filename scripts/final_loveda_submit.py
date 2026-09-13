@@ -10,8 +10,8 @@ from tqdm import tqdm
 
 import mmcv
 mmcv.__version__ = '2.0.0'
-sys.path.insert(0, 'DDPM-SegFormer')
-import ddpm_sf5_train
+sys.path.insert(0, 'QuadHead')
+import sf5_loveda_train
 
 from mmseg.apis import init_model, inference_model
 from mmseg.utils import register_all_modules
@@ -35,7 +35,7 @@ LOVE_DA_MASKS = [
 ]
 
 JSON_PATH = r'Domain/work_dirs/domain_labels.json'
-CONFIG = r'DDPM-SegFormer/ddpm_sf5_config.py'
+CONFIG = r'QuadHead/sf5_loveda_config.py'
 
 
 def file_md5(path):
