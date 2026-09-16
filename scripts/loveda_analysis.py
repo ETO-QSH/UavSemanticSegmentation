@@ -35,7 +35,7 @@ USE_EMA = False
 NUM_CLASSES = 9
 IGNORE_INDEX = 0
 VEHICLE_CLASS = 8
-VALID_CLASSES = list(range(1, 8))
+VALID_CLASSES = [1, 2, 3, 4, 5, 6, 7]
 
 CLASS_NAMES = {
     0: 'ignore',
@@ -155,8 +155,6 @@ def get_gt_mask(data_batch, index):
 
     if hasattr(data_sample, 'gt_sem_seg'):
         gt = data_sample.gt_sem_seg.data
-    elif hasattr(data_sample, 'gt_sem_seg') and hasattr(data_sample.gt_sem_seg, 'data'):
-        gt = data_sample.gt_sem_seg.data
     else:
         raise RuntimeError('Cannot find gt_sem_seg in data sample')
 
@@ -240,13 +238,20 @@ def create_streaming_stats():
         'top2_top3_margin_sum': np.zeros(num_classes, dtype=np.float64),
         'top1_top3_margin_sum': np.zeros(num_classes, dtype=np.float64),
         'bg_to_fg': 0,
-        'fg_to_bg': 0
+        'fg_to_bg': 0,
+        'pair_counts': np.zeros((num_classes, num_classes), dtype=np.int64),
+        'pair_conf_sum': np.zeros((num_classes, num_classes), dtype=np.float64),
+        'pair_gt_prob_sum': np.zeros((num_classes, num_classes), dtype=np.float64),
+        'pair_pred_prob_sum': np.zeros((num_classes, num_classes), dtype=np.float64),
+        'pair_margin_sum': np.zeros((num_classes, num_classes), dtype=np.float64)
     }
 
     return stats
 
 
 def confidence_to_hist(confidence, bins):
+    confidence = np.asarray(confidence, dtype=np.float32)
+    confidence = np.clip(confidence, 0.0, 1.0)
     indices = np.minimum((confidence * bins).astype(np.int32), bins)
     return np.bincount(indices, minlength=bins + 1)
 
@@ -271,8 +276,10 @@ def histogram_to_plot_hist(hist, plot_bins):
     for i in range(plot_bins):
         start = int(i * source_bins / plot_bins)
         end = int((i + 1) * source_bins / plot_bins)
+
         if end <= start:
             end = start + 1
+
         result[i] = hist[start:end].sum()
 
     return result
@@ -358,11 +365,8 @@ def update_streaming_stats(stats, gt, pred, conf, prob):
         threshold_correct_conf = class_conf[class_correct]
         threshold_wrong_conf = class_conf[~class_correct]
 
-        threshold_correct_hist = confidence_to_hist(threshold_correct_conf, 100)
-        threshold_wrong_hist = confidence_to_hist(threshold_wrong_conf, 100)
-
-        stats['threshold_correct_hist'][gt_index] += threshold_correct_hist
-        stats['threshold_wrong_hist'][gt_index] += threshold_wrong_hist
+        stats['threshold_correct_hist'][gt_index] += confidence_to_hist(threshold_correct_conf, 100)
+        stats['threshold_wrong_hist'][gt_index] += confidence_to_hist(threshold_wrong_conf, 100)
 
     for gt_index, gt_class in enumerate(VALID_CLASSES):
         gt_mask = gt_valid == gt_class
@@ -398,9 +402,6 @@ def update_streaming_stats(stats, gt, pred, conf, prob):
     sorted_prob = np.take_along_axis(topk_prob, order, axis=1)
 
     gt_indices = np.searchsorted(np.asarray(VALID_CLASSES), gt_valid)
-    gt_ranks = np.empty(len(gt_indices), dtype=np.int64)
-
-    rows = np.arange(len(gt_indices))
     gt_ranks = np.argmax(order == gt_indices[:, None], axis=1)
 
     for gt_index, gt_class in enumerate(VALID_CLASSES):
@@ -427,6 +428,31 @@ def update_streaming_stats(stats, gt, pred, conf, prob):
             stats['top3_conf_sum'][gt_index] += np.sum(class_sorted_prob[:, 2], dtype=np.float64)
             stats['top2_top3_margin_sum'][gt_index] += np.sum(class_sorted_prob[:, 1] - class_sorted_prob[:, 2], dtype=np.float64)
             stats['top1_top3_margin_sum'][gt_index] += np.sum(class_sorted_prob[:, 0] - class_sorted_prob[:, 2], dtype=np.float64)
+
+    for gt_index, gt_class in enumerate(VALID_CLASSES):
+        gt_mask = gt == gt_class
+
+        if not np.any(gt_mask):
+            continue
+
+        for pred_index, pred_class in enumerate(VALID_CLASSES):
+            pair_mask = gt_mask & (pred == pred_class)
+
+            if not np.any(pair_mask):
+                continue
+
+            count = int(np.count_nonzero(pair_mask))
+
+            stats['pair_counts'][gt_index, pred_index] += count
+
+            pair_conf = conf[pair_mask]
+            pair_gt_prob = prob[pair_mask, gt_class]
+            pair_pred_prob = prob[pair_mask, pred_class]
+
+            stats['pair_conf_sum'][gt_index, pred_index] += np.sum(pair_conf, dtype=np.float64)
+            stats['pair_gt_prob_sum'][gt_index, pred_index] += np.sum(pair_gt_prob, dtype=np.float64)
+            stats['pair_pred_prob_sum'][gt_index, pred_index] += np.sum(pair_pred_prob, dtype=np.float64)
+            stats['pair_margin_sum'][gt_index, pred_index] += np.sum(pair_pred_prob - pair_gt_prob, dtype=np.float64)
 
 
 def compute_confidence_statistics_streaming(stats):
@@ -481,7 +507,368 @@ def compute_error_pairs_streaming(stats):
     if len(rows) == 0:
         return pd.DataFrame(columns=['gt_class_id', 'gt_class', 'pred_class_id', 'pred_class', 'pixels', 'mean_confidence', 'median_confidence'])
 
-    return pd.DataFrame(rows).sort_values('pixels', ascending=False)
+    return pd.DataFrame(rows).sort_values('pixels', ascending=False).reset_index(drop=True)
+
+
+def compute_pairwise_analysis(stats, output_dir):
+    rows = []
+    summary_rows = []
+    pair_dir = output_dir / 'pairwise'
+    ensure_dir(pair_dir)
+
+    for gt_index, gt_class in enumerate(VALID_CLASSES):
+        gt_total = int(stats['class_pixels'][gt_index])
+
+        for pred_index, pred_class in enumerate(VALID_CLASSES):
+            if gt_class == pred_class:
+                continue
+
+            count = int(stats['pair_counts'][gt_index, pred_index])
+
+            if count == 0:
+                continue
+
+            mean_conf = stats['pair_conf_sum'][gt_index, pred_index] / count
+            mean_gt_prob = stats['pair_gt_prob_sum'][gt_index, pred_index] / count
+            mean_pred_prob = stats['pair_pred_prob_sum'][gt_index, pred_index] / count
+            mean_margin = stats['pair_margin_sum'][gt_index, pred_index] / count
+
+            rows.append({
+                'GT_ID': gt_class,
+                'GT_Class': CLASS_NAMES[gt_class],
+                'Pred_ID': pred_class,
+                'Pred_Class': CLASS_NAMES[pred_class],
+                'Pixels': count,
+                'GT_Total': gt_total,
+                'Percent_of_GT': count / gt_total * 100 if gt_total > 0 else 0.0,
+                'Mean_Top1_Confidence': mean_conf,
+                'Mean_GT_Probability': mean_gt_prob,
+                'Mean_Pred_Probability': mean_pred_prob,
+                'Mean_Pred_GT_Margin': mean_margin
+            })
+
+    df = pd.DataFrame(rows)
+
+    if len(df) > 0:
+        df = df.sort_values('Pixels', ascending=False).reset_index(drop=True)
+
+    df.to_csv(output_dir / 'pairwise_analysis.csv', index=False)
+    df.to_csv(output_dir / 'pair_analysis.csv', index=False)
+
+    for class_a_index in range(len(VALID_CLASSES)):
+        class_a = VALID_CLASSES[class_a_index]
+
+        for class_b_index in range(class_a_index + 1, len(VALID_CLASSES)):
+            class_b = VALID_CLASSES[class_b_index]
+
+            a_to_b = int(stats['pair_counts'][class_a_index, class_b_index])
+            b_to_a = int(stats['pair_counts'][class_b_index, class_a_index])
+
+            a_total = int(stats['class_pixels'][class_a_index])
+            b_total = int(stats['class_pixels'][class_b_index])
+
+            a_tp = int(stats['pair_counts'][class_a_index, class_a_index])
+            b_tp = int(stats['pair_counts'][class_b_index, class_b_index])
+
+            binary_total = a_total + b_total
+            binary_correct = a_tp + b_tp
+
+            pair_accuracy = binary_correct / binary_total if binary_total > 0 else 0.0
+
+            a_to_b_conf = stats['pair_conf_sum'][class_a_index, class_b_index] / a_to_b if a_to_b > 0 else 0.0
+            b_to_a_conf = stats['pair_conf_sum'][class_b_index, class_a_index] / b_to_a if b_to_a > 0 else 0.0
+
+            a_to_b_a_prob = stats['pair_gt_prob_sum'][class_a_index, class_b_index] / a_to_b if a_to_b > 0 else 0.0
+            a_to_b_b_prob = stats['pair_pred_prob_sum'][class_a_index, class_b_index] / a_to_b if a_to_b > 0 else 0.0
+
+            b_to_a_b_prob = stats['pair_gt_prob_sum'][class_b_index, class_a_index] / b_to_a if b_to_a > 0 else 0.0
+            b_to_a_a_prob = stats['pair_pred_prob_sum'][class_b_index, class_a_index] / b_to_a if b_to_a > 0 else 0.0
+
+            a_to_b_margin = stats['pair_margin_sum'][class_a_index, class_b_index] / a_to_b if a_to_b > 0 else 0.0
+            b_to_a_margin = stats['pair_margin_sum'][class_b_index, class_a_index] / b_to_a if b_to_a > 0 else 0.0
+
+            pair_rows = [
+                {
+                    'GT_Class': CLASS_NAMES[class_a],
+                    'GT_ID': class_a,
+                    'Pred_Class': CLASS_NAMES[class_b],
+                    'Pred_ID': class_b,
+                    'Direction': f'{CLASS_NAMES[class_a]} -> {CLASS_NAMES[class_b]}',
+                    'Pixels': a_to_b,
+                    'Percent_of_GT': a_to_b / a_total * 100 if a_total > 0 else 0.0,
+                    'Mean_Top1_Confidence': a_to_b_conf,
+                    'Mean_GT_Probability': a_to_b_a_prob,
+                    'Mean_Pred_Probability': a_to_b_b_prob,
+                    'Mean_Pred_GT_Margin': a_to_b_margin
+                },
+                {
+                    'GT_Class': CLASS_NAMES[class_b],
+                    'GT_ID': class_b,
+                    'Pred_Class': CLASS_NAMES[class_a],
+                    'Pred_ID': class_a,
+                    'Direction': f'{CLASS_NAMES[class_b]} -> {CLASS_NAMES[class_a]}',
+                    'Pixels': b_to_a,
+                    'Percent_of_GT': b_to_a / b_total * 100 if b_total > 0 else 0.0,
+                    'Mean_Top1_Confidence': b_to_a_conf,
+                    'Mean_GT_Probability': b_to_a_b_prob,
+                    'Mean_Pred_Probability': b_to_a_a_prob,
+                    'Mean_Pred_GT_Margin': b_to_a_margin
+                }
+            ]
+
+            pair_df = pd.DataFrame(pair_rows)
+            pair_name = f'{CLASS_NAMES[class_a]}_vs_{CLASS_NAMES[class_b]}.csv'
+            pair_df.to_csv(pair_dir / pair_name, index=False)
+
+            summary_rows.append({
+                'Class_A_ID': class_a,
+                'Class_A': CLASS_NAMES[class_a],
+                'Class_B_ID': class_b,
+                'Class_B': CLASS_NAMES[class_b],
+                'A_Total': a_total,
+                'B_Total': b_total,
+                'A_TP': a_tp,
+                'B_TP': b_tp,
+                'A_to_B': a_to_b,
+                'B_to_A': b_to_a,
+                'A_to_B_Percent_of_A_GT': a_to_b / a_total * 100 if a_total > 0 else 0.0,
+                'B_to_A_Percent_of_B_GT': b_to_a / b_total * 100 if b_total > 0 else 0.0,
+                'A_to_B_Percent_of_A_FN': a_to_b / (a_total - a_tp) * 100 if a_total - a_tp > 0 else 0.0,
+                'B_to_A_Percent_of_B_FN': b_to_a / (b_total - b_tp) * 100 if b_total - b_tp > 0 else 0.0,
+                'A_to_B_Mean_Confidence': a_to_b_conf,
+                'B_to_A_Mean_Confidence': b_to_a_conf,
+                'A_to_B_Mean_A_Probability': a_to_b_a_prob,
+                'A_to_B_Mean_B_Probability': a_to_b_b_prob,
+                'B_to_A_Mean_B_Probability': b_to_a_b_prob,
+                'B_to_A_Mean_A_Probability': b_to_a_a_prob,
+                'A_to_B_Margin': a_to_b_margin,
+                'B_to_A_Margin': b_to_a_margin,
+                'Binary_Pair_Accuracy': pair_accuracy
+            })
+
+    summary_df = pd.DataFrame(summary_rows)
+
+    if len(summary_df) > 0:
+        summary_df = summary_df.sort_values('A_to_B', ascending=False).reset_index(drop=True)
+
+    summary_df.to_csv(output_dir / 'pairwise_summary.csv', index=False)
+    summary_df.to_csv(output_dir / 'pair_analysis_summary.csv', index=False)
+
+    print()
+    print('=' * 150)
+    print('Pairwise Class Analysis')
+    print('=' * 150)
+
+    if len(summary_df) > 0:
+        display_columns = [
+            'Class_A',
+            'Class_B',
+            'A_to_B',
+            'B_to_A',
+            'A_to_B_Percent_of_A_GT',
+            'B_to_A_Percent_of_B_GT',
+            'A_to_B_Percent_of_A_FN',
+            'B_to_A_Percent_of_B_FN',
+            'A_to_B_Mean_Confidence',
+            'B_to_A_Mean_Confidence',
+            'Binary_Pair_Accuracy'
+        ]
+
+        print(summary_df[display_columns].to_string(index=False, float_format=lambda x: f'{x:.4f}'))
+
+    print()
+    print(f'Saved: {output_dir / "pair_analysis.csv"}')
+    print(f'Saved: {output_dir / "pair_analysis_summary.csv"}')
+
+    return df, summary_df
+
+
+def compute_class_decision_summary(stats, output_dir):
+    rows = []
+
+    for class_index, cls in enumerate(VALID_CLASSES):
+        total = int(stats['class_pixels'][class_index])
+        tp = int(stats['pair_counts'][class_index, class_index])
+        fn = total - tp
+
+        candidate_rows = []
+
+        for pred_index, pred_class in enumerate(VALID_CLASSES):
+            if pred_class == cls:
+                continue
+
+            count = int(stats['pair_counts'][class_index, pred_index])
+
+            if count == 0:
+                continue
+
+            percent_fn = count / fn * 100 if fn > 0 else 0.0
+            mean_conf = stats['pair_conf_sum'][class_index, pred_index] / count
+            mean_gt_prob = stats['pair_gt_prob_sum'][class_index, pred_index] / count
+            mean_pred_prob = stats['pair_pred_prob_sum'][class_index, pred_index] / count
+            margin = stats['pair_margin_sum'][class_index, pred_index] / count
+
+            candidate_rows.append({
+                'pred_class': pred_class,
+                'count': count,
+                'percent_fn': percent_fn,
+                'mean_conf': mean_conf,
+                'mean_gt_prob': mean_gt_prob,
+                'mean_pred_prob': mean_pred_prob,
+                'margin': margin
+            })
+
+        candidate_rows.sort(key=lambda x: x['count'], reverse=True)
+
+        row = {
+            'Class_ID': cls,
+            'Class': CLASS_NAMES[cls],
+            'GT_Pixels': total,
+            'TP': tp,
+            'FN': fn
+        }
+
+        for rank in range(3):
+            prefix = f'Top{rank + 1}'
+
+            if rank < len(candidate_rows):
+                item = candidate_rows[rank]
+
+                row[f'{prefix}_Confused_With'] = CLASS_NAMES[item['pred_class']]
+                row[f'{prefix}_Pixels'] = item['count']
+                row[f'{prefix}_Percent_of_FN'] = item['percent_fn']
+                row[f'{prefix}_Mean_Confidence'] = item['mean_conf']
+                row[f'{prefix}_Mean_GT_Probability'] = item['mean_gt_prob']
+                row[f'{prefix}_Mean_Pred_Probability'] = item['mean_pred_prob']
+                row[f'{prefix}_Pred_GT_Margin'] = item['margin']
+            else:
+                row[f'{prefix}_Confused_With'] = ''
+                row[f'{prefix}_Pixels'] = 0
+                row[f'{prefix}_Percent_of_FN'] = 0.0
+                row[f'{prefix}_Mean_Confidence'] = 0.0
+                row[f'{prefix}_Mean_GT_Probability'] = 0.0
+                row[f'{prefix}_Mean_Pred_Probability'] = 0.0
+                row[f'{prefix}_Pred_GT_Margin'] = 0.0
+
+        rows.append(row)
+
+    df = pd.DataFrame(rows)
+
+    df.to_csv(output_dir / 'class_decision_summary.csv', index=False)
+
+    print()
+    print('=' * 120)
+    print('Class Decision Summary')
+    print('=' * 120)
+
+    display_columns = [
+        'Class',
+        'GT_Pixels',
+        'TP',
+        'FN',
+        'Top1_Confused_With',
+        'Top1_Pixels',
+        'Top1_Percent_of_FN',
+        'Top1_Mean_Confidence',
+        'Top1_Mean_GT_Probability',
+        'Top1_Mean_Pred_Probability',
+        'Top1_Pred_GT_Margin',
+        'Top2_Confused_With',
+        'Top2_Pixels',
+        'Top2_Percent_of_FN',
+        'Top3_Confused_With',
+        'Top3_Pixels',
+        'Top3_Percent_of_FN'
+    ]
+
+    print(df[display_columns].to_string(index=False, float_format=lambda x: f'{x:.4f}'))
+
+    print()
+    print(f'Saved: {output_dir / "class_decision_summary.csv"}')
+
+    return df
+
+
+def compute_class_tp_fp_fn_detail(stats, confusion, output_dir):
+    detail_dir = output_dir / 'class_tp_fp_fn'
+    ensure_dir(detail_dir)
+
+    for class_index, cls in enumerate(VALID_CLASSES):
+        total_gt = int(stats['class_pixels'][class_index])
+        tp = int(confusion[class_index, class_index])
+        fn = total_gt - tp
+        fp = int(confusion[:, class_index].sum() - tp)
+
+        rows = []
+
+        rows.append({
+            'Class': CLASS_NAMES[cls],
+            'Class_ID': cls,
+            'Type': 'TP',
+            'Related_Class': CLASS_NAMES[cls],
+            'Pixels': tp,
+            'Percent_of_GT': tp / total_gt * 100 if total_gt > 0 else 0.0,
+            'Percent_of_FN': 0.0,
+            'Mean_Top1_Confidence': stats['pair_conf_sum'][class_index, class_index] / tp if tp > 0 else 0.0,
+            'Mean_GT_Probability': stats['pair_gt_prob_sum'][class_index, class_index] / tp if tp > 0 else 0.0,
+            'Mean_Pred_Probability': stats['pair_pred_prob_sum'][class_index, class_index] / tp if tp > 0 else 0.0,
+            'Mean_Pred_GT_Margin': stats['pair_margin_sum'][class_index, class_index] / tp if tp > 0 else 0.0
+        })
+
+        for pred_index, pred_class in enumerate(VALID_CLASSES):
+            if pred_class == cls:
+                continue
+
+            count = int(stats['pair_counts'][class_index, pred_index])
+
+            if count == 0:
+                continue
+
+            rows.append({
+                'Class': CLASS_NAMES[cls],
+                'Class_ID': cls,
+                'Type': 'FN',
+                'Related_Class': CLASS_NAMES[pred_class],
+                'Pixels': count,
+                'Percent_of_GT': count / total_gt * 100 if total_gt > 0 else 0.0,
+                'Percent_of_FN': count / fn * 100 if fn > 0 else 0.0,
+                'Mean_Top1_Confidence': stats['pair_conf_sum'][class_index, pred_index] / count,
+                'Mean_GT_Probability': stats['pair_gt_prob_sum'][class_index, pred_index] / count,
+                'Mean_Pred_Probability': stats['pair_pred_prob_sum'][class_index, pred_index] / count,
+                'Mean_Pred_GT_Margin': stats['pair_margin_sum'][class_index, pred_index] / count
+            })
+
+        for gt_index, gt_class in enumerate(VALID_CLASSES):
+            if gt_class == cls:
+                continue
+
+            count = int(stats['pair_counts'][gt_index, class_index])
+
+            if count == 0:
+                continue
+
+            gt_total = int(stats['class_pixels'][gt_index])
+            gt_tp = int(stats['pair_counts'][gt_index, gt_index])
+            gt_fn = gt_total - gt_tp
+
+            rows.append({
+                'Class': CLASS_NAMES[cls],
+                'Class_ID': cls,
+                'Type': 'FP',
+                'Related_Class': CLASS_NAMES[gt_class],
+                'Pixels': count,
+                'Percent_of_GT': count / gt_total * 100 if gt_total > 0 else 0.0,
+                'Percent_of_FN': count / gt_fn * 100 if gt_fn > 0 else 0.0,
+                'Mean_Top1_Confidence': stats['pair_conf_sum'][gt_index, class_index] / count,
+                'Mean_GT_Probability': stats['pair_gt_prob_sum'][gt_index, class_index] / count,
+                'Mean_Pred_Probability': stats['pair_pred_prob_sum'][gt_index, class_index] / count,
+                'Mean_Pred_GT_Margin': stats['pair_margin_sum'][gt_index, class_index] / count
+            })
+
+        df = pd.DataFrame(rows)
+        df = df.sort_values(['Type', 'Pixels'], ascending=[True, False])
+
+        df.to_csv(detail_dir / f'{cls}_{CLASS_NAMES[cls]}.csv', index=False)
 
 
 def plot_confusion_matrix(confusion, output_dir):
@@ -499,7 +886,13 @@ def plot_confusion_matrix(confusion, output_dir):
 
 def plot_normalized_confusion_matrix(confusion, output_dir):
     row_sum = confusion.sum(axis=1, keepdims=True)
-    normalized = np.divide(confusion, row_sum, out=np.zeros_like(confusion, dtype=np.float64), where=row_sum != 0)
+
+    normalized = np.divide(
+        confusion,
+        row_sum,
+        out=np.zeros_like(confusion, dtype=np.float64),
+        where=row_sum != 0
+    )
 
     labels = [CLASS_NAMES[c] for c in VALID_CLASSES]
 
@@ -615,11 +1008,11 @@ def plot_individual_confidence_streaming(stats, output_dir):
         plt.xlabel('Confidence (%)')
         plt.ylabel('Pixel Count')
         plt.xlim(0, 100)
-        plt.title(f"{CLASS_NAMES[cls]} Confidence Distribution")
+        plt.title(f'{CLASS_NAMES[cls]} Confidence Distribution')
         plt.legend()
         plt.grid(alpha=0.3)
         plt.tight_layout()
-        plt.savefig(confidence_dir / f"{cls}_{CLASS_NAMES[cls]}_confidence.png", dpi=200)
+        plt.savefig(confidence_dir / f'{cls}_{CLASS_NAMES[cls]}_confidence.png', dpi=200)
         plt.close()
 
 
@@ -752,6 +1145,7 @@ def compute_confidence_threshold_analysis_streaming(stats, confusion, output_dir
     print('Confidence Threshold Analysis')
     print('=' * 100)
     print(threshold_df.to_string(index=False, float_format=lambda x: f'{x:.4f}'))
+
     print()
     print(f'Saved: {output_dir / "confidence_threshold_analysis.csv"}')
 
@@ -773,7 +1167,7 @@ def compute_topk_confidence_statistics_streaming(stats, output_dir):
             rank1 = int(stats['topk_rank_counts'][index, 1])
             rank2 = int(stats['topk_rank_counts'][index, 2])
             rank3 = int(stats['topk_rank_counts'][index, 3])
-            rank4plus = int(stats['topk_rank_counts'][index, 4] + stats['topk_rank_counts'][index, 5] + stats['topk_rank_counts'][index, 6] + stats['topk_rank_counts'][index, 7])
+            rank4plus = int(stats['topk_rank_counts'][index, 4:].sum())
 
         rows.append({
             'class_id': cls,
@@ -830,8 +1224,498 @@ def compute_topk_confidence_statistics_streaming(stats, output_dir):
     return df
 
 
+def save_pairwise_matrix(stats, output_dir):
+    matrix = stats['pair_counts'].astype(np.int64)
+
+    labels = [CLASS_NAMES[c] for c in VALID_CLASSES]
+
+    matrix_df = pd.DataFrame(matrix, index=labels, columns=labels)
+    matrix_df.index.name = 'GT'
+
+    matrix_df.to_csv(output_dir / 'pairwise_confusion_matrix.csv')
+
+
+def save_probability_matrix(stats, output_dir):
+    rows = []
+
+    for gt_index, gt_class in enumerate(VALID_CLASSES):
+        for pred_index, pred_class in enumerate(VALID_CLASSES):
+            count = int(stats['pair_counts'][gt_index, pred_index])
+
+            if count == 0:
+                continue
+
+            rows.append({
+                'GT_ID': gt_class,
+                'GT_Class': CLASS_NAMES[gt_class],
+                'Pred_ID': pred_class,
+                'Pred_Class': CLASS_NAMES[pred_class],
+                'Pixels': count,
+                'Mean_Confidence': stats['pair_conf_sum'][gt_index, pred_index] / count,
+                'Mean_GT_Probability': stats['pair_gt_prob_sum'][gt_index, pred_index] / count,
+                'Mean_Pred_Probability': stats['pair_pred_prob_sum'][gt_index, pred_index] / count,
+                'Mean_Pred_GT_Margin': stats['pair_margin_sum'][gt_index, pred_index] / count
+            })
+
+    df = pd.DataFrame(rows)
+
+    if len(df) > 0:
+        df = df.sort_values('Pixels', ascending=False).reset_index(drop=True)
+
+    df.to_csv(output_dir / 'probability_by_confusion.csv', index=False)
+
+    return df
+
+
+def print_top_confusions(error_df):
+    print()
+    print('=' * 110)
+    print('Top 20 Directional Confusions')
+    print('=' * 110)
+
+    if len(error_df) == 0:
+        print('No errors.')
+        return
+
+    display_columns = [
+        'gt_class',
+        'pred_class',
+        'pixels',
+        'mean_confidence',
+        'median_confidence'
+    ]
+
+    print(error_df.head(20)[display_columns].to_string(index=False, float_format=lambda x: f'{x:.6f}'))
+
+
+def print_top_pairwise(summary_df):
+    print()
+    print('=' * 130)
+    print('Top Pairwise Confusion Groups')
+    print('=' * 130)
+
+    if len(summary_df) == 0:
+        print('No pairwise errors.')
+        return
+
+    display_columns = [
+        'Class_A',
+        'Class_B',
+        'A_to_B',
+        'B_to_A',
+        'A_to_B_Percent_of_A_FN',
+        'B_to_A_Percent_of_B_FN',
+        'A_to_B_Mean_Confidence',
+        'B_to_A_Mean_Confidence',
+        'Binary_Pair_Accuracy'
+    ]
+
+    print(summary_df.head(21)[display_columns].to_string(index=False, float_format=lambda x: f'{x:.6f}'))
+
+
+def save_summary_txt(output_dir, metrics_df, confidence_df, error_df, pairwise_summary_df, total_pixels, valid_pixels):
+    path = output_dir / 'analysis_summary.txt'
+
+    miou = metrics_df['IoU'].mean()
+    mean_precision = metrics_df['Precision'].mean()
+    mean_recall = metrics_df['Recall'].mean()
+
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('=' * 100 + '\n')
+        f.write('LoveDA SegFormer Prediction Analysis Summary\n')
+        f.write('=' * 100 + '\n\n')
+
+        f.write(f'Total pixels: {total_pixels:,}\n')
+        f.write(f'Valid pixels: {valid_pixels:,}\n')
+        f.write(f'Ignored pixels: {total_pixels - valid_pixels:,}\n')
+        f.write(f'mIoU: {miou * 100:.6f}%\n')
+        f.write(f'mPrecision: {mean_precision * 100:.6f}%\n')
+        f.write(f'mRecall: {mean_recall * 100:.6f}%\n\n')
+
+        f.write('=' * 100 + '\n')
+        f.write('Class Metrics\n')
+        f.write('=' * 100 + '\n')
+        f.write(metrics_df.to_string(index=False) + '\n\n')
+
+        f.write('=' * 100 + '\n')
+        f.write('Confidence Statistics\n')
+        f.write('=' * 100 + '\n')
+        f.write(confidence_df.to_string(index=False) + '\n\n')
+
+        f.write('=' * 100 + '\n')
+        f.write('Top Directional Errors\n')
+        f.write('=' * 100 + '\n')
+        f.write(error_df.head(50).to_string(index=False) + '\n\n')
+
+        f.write('=' * 100 + '\n')
+        f.write('Pairwise Summary\n')
+        f.write('=' * 100 + '\n')
+        f.write(pairwise_summary_df.to_string(index=False) + '\n')
+
+
+
+def plot_pair_analysis_overview(pairwise_df, output_dir):
+    plot_dir = output_dir / 'analysis_plots'
+    ensure_dir(plot_dir)
+    if pairwise_df.empty:
+        return
+
+    df = pairwise_df.copy()
+    df['Direction'] = df['GT_Class'].astype(str) + ' → ' + df['Pred_Class'].astype(str)
+    top = df.sort_values('Pixels', ascending=False).head(42).iloc[::-1]
+
+    plt.figure(figsize=(14, 12))
+    plt.barh(top['Direction'], top['Pixels'])
+    plt.xlabel('Pixels')
+    plt.ylabel('Confusion Direction')
+    plt.title('All Directional Confusions')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '01_all_directional_confusions.png', dpi=200)
+    plt.close()
+
+    top = df.sort_values('Percent_of_GT', ascending=False).head(42).iloc[::-1]
+    plt.figure(figsize=(14, 12))
+    plt.barh(top['Direction'], top['Percent_of_GT'])
+    plt.xlabel('Percent of GT (%)')
+    plt.ylabel('Confusion Direction')
+    plt.title('Directional Confusions by Percent of GT')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '02_directional_confusions_percent_gt.png', dpi=200)
+    plt.close()
+
+    top = df.sort_values('Mean_Top1_Confidence', ascending=False).head(42).iloc[::-1]
+    plt.figure(figsize=(14, 12))
+    plt.barh(top['Direction'], top['Mean_Top1_Confidence'])
+    plt.xlabel('Mean Top1 Confidence')
+    plt.ylabel('Confusion Direction')
+    plt.xlim(0, 1)
+    plt.title('Directional Confusion Confidence')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '03_directional_confusion_confidence.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(12, 9))
+    pivot = df.pivot_table(index='GT_Class', columns='Pred_Class', values='Pixels', aggfunc='sum', fill_value=0)
+    sns.heatmap(pivot, annot=True, fmt='d', cmap='Reds')
+    plt.xlabel('Predicted Class')
+    plt.ylabel('Ground Truth Class')
+    plt.title('Directional Error Matrix')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '04_directional_error_matrix.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(12, 9))
+    pivot = df.pivot_table(index='GT_Class', columns='Pred_Class', values='Mean_Top1_Confidence', aggfunc='mean', fill_value=0)
+    sns.heatmap(pivot, annot=True, fmt='.3f', cmap='Oranges', vmin=0, vmax=1)
+    plt.xlabel('Predicted Class')
+    plt.ylabel('Ground Truth Class')
+    plt.title('Mean Confidence by Confusion')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '05_confusion_confidence_matrix.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(12, 9))
+    pivot = df.pivot_table(index='GT_Class', columns='Pred_Class', values='Mean_Pred_GT_Margin', aggfunc='mean', fill_value=0)
+    sns.heatmap(pivot, annot=True, fmt='.3f', cmap='coolwarm', center=0)
+    plt.xlabel('Predicted Class')
+    plt.ylabel('Ground Truth Class')
+    plt.title('Prediction Probability Margin by Confusion')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '06_confusion_margin_matrix.png', dpi=200)
+    plt.close()
+
+
+def plot_pairwise_summary_analysis(summary_df, output_dir):
+    plot_dir = output_dir / 'analysis_plots'
+    ensure_dir(plot_dir)
+    if summary_df.empty:
+        return
+
+    df = summary_df.copy()
+    df['Pair'] = df['Class_A'].astype(str) + ' ↔ ' + df['Class_B'].astype(str)
+
+    top = df.sort_values('A_to_B_Percent_of_A_FN', ascending=False).head(21).iloc[::-1]
+    plt.figure(figsize=(14, 10))
+    plt.barh(top['Pair'], top['A_to_B_Percent_of_A_FN'], label='A → B')
+    plt.barh(top['Pair'], top['B_to_A_Percent_of_B_FN'], left=top['A_to_B_Percent_of_A_FN'], label='B → A')
+    plt.xlabel('Percent of FN (%)')
+    plt.ylabel('Class Pair')
+    plt.title('Bidirectional Confusion Contribution to FN')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plot_dir / '07_pairwise_fn_contribution.png', dpi=200)
+    plt.close()
+
+    top = df.sort_values('Binary_Pair_Accuracy', ascending=True).iloc[::-1]
+    plt.figure(figsize=(14, 10))
+    plt.barh(top['Pair'], top['Binary_Pair_Accuracy'] * 100)
+    plt.xlabel('Binary Pair Accuracy (%)')
+    plt.ylabel('Class Pair')
+    plt.xlim(0, 100)
+    plt.title('Class-Pair Binary Accuracy')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '08_pairwise_binary_accuracy.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(12, 9))
+    matrix = np.full((len(VALID_CLASSES), len(VALID_CLASSES)), np.nan, dtype=np.float64)
+    for _, row in df.iterrows():
+        a = VALID_CLASSES.index(int(row['Class_A_ID']))
+        b = VALID_CLASSES.index(int(row['Class_B_ID']))
+        matrix[a, b] = float(row['Binary_Pair_Accuracy'])
+        matrix[b, a] = float(row['Binary_Pair_Accuracy'])
+    labels = [CLASS_NAMES[c] for c in VALID_CLASSES]
+    sns.heatmap(matrix * 100, annot=True, fmt='.2f', cmap='YlOrRd', vmin=0, vmax=100, xticklabels=labels, yticklabels=labels)
+    plt.xlabel('Class')
+    plt.ylabel('Class')
+    plt.title('Binary Pair Accuracy Matrix (%)')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '09_binary_pair_accuracy_matrix.png', dpi=200)
+    plt.close()
+
+    x = np.arange(len(df))
+    width = 0.36
+    ordered = df.sort_values('A_to_B', ascending=False)
+    plt.figure(figsize=(16, 9))
+    plt.bar(x - width / 2, ordered['A_to_B'], width, label='A → B')
+    plt.bar(x + width / 2, ordered['B_to_A'], width, label='B → A')
+    plt.xticks(x, ordered['Pair'], rotation=60, ha='right')
+    plt.ylabel('Pixels')
+    plt.title('Bidirectional Confusion Counts for All Class Pairs')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plot_dir / '10_all_pairwise_confusion_counts.png', dpi=200)
+    plt.close()
+
+
+def plot_class_decision_analysis(decision_df, output_dir):
+    plot_dir = output_dir / 'analysis_plots'
+    ensure_dir(plot_dir)
+    if decision_df.empty:
+        return
+
+    rows = []
+    for _, row in decision_df.iterrows():
+        for rank in range(1, 4):
+            name = row.get(f'Top{rank}_Confused_With', '')
+            count = row.get(f'Top{rank}_Pixels', 0)
+            if name:
+                rows.append({'Class': row['Class'], 'Rank': f'Top{rank}', 'Confused_With': name, 'Pixels': count, 'Percent_of_FN': row.get(f'Top{rank}_Percent_of_FN', 0)})
+    long_df = pd.DataFrame(rows)
+
+    if not long_df.empty:
+        pivot = long_df.pivot_table(index='Class', columns='Confused_With', values='Pixels', aggfunc='sum', fill_value=0)
+        plt.figure(figsize=(14, 8))
+        pivot.plot(kind='bar', stacked=True, ax=plt.gca())
+        plt.xlabel('Ground Truth Class')
+        plt.ylabel('Pixels')
+        plt.title('Top-3 Confused Classes by Ground Truth')
+        plt.xticks(rotation=30)
+        plt.legend(title='Predicted Class', bbox_to_anchor=(1.02, 1), loc='upper left')
+        plt.tight_layout()
+        plt.savefig(plot_dir / '11_top3_confusion_by_class.png', dpi=200)
+        plt.close()
+
+        pivot = long_df.pivot_table(index='Class', columns='Confused_With', values='Percent_of_FN', aggfunc='sum', fill_value=0)
+        plt.figure(figsize=(14, 8))
+        pivot.plot(kind='bar', stacked=True, ax=plt.gca())
+        plt.xlabel('Ground Truth Class')
+        plt.ylabel('Percent of FN (%)')
+        plt.title('Top-3 Confusions as Percent of FN')
+        plt.xticks(rotation=30)
+        plt.legend(title='Predicted Class', bbox_to_anchor=(1.02, 1), loc='upper left')
+        plt.tight_layout()
+        plt.savefig(plot_dir / '12_top3_confusion_fn_percent.png', dpi=200)
+        plt.close()
+
+
+def plot_probability_confusion_analysis(probability_df, output_dir):
+    plot_dir = output_dir / 'analysis_plots'
+    ensure_dir(plot_dir)
+    if probability_df.empty:
+        return
+
+    df = probability_df[probability_df['GT_Class'] != probability_df['Pred_Class']].copy()
+    if df.empty:
+        return
+
+    df['Direction'] = df['GT_Class'].astype(str) + ' → ' + df['Pred_Class'].astype(str)
+
+    for column, filename, title, xlabel, cmap in [
+        ('Mean_GT_Probability', '13_error_gt_probability.png', 'GT Probability on Wrong Predictions', 'Mean GT Probability', 'Blues'),
+        ('Mean_Pred_Probability', '14_error_pred_probability.png', 'Predicted-Class Probability on Wrong Predictions', 'Mean Predicted Probability', 'Oranges'),
+        ('Mean_Pred_GT_Margin', '15_error_probability_margin.png', 'Predicted vs GT Probability Margin', 'Mean Predicted - GT Probability', 'coolwarm')
+    ]:
+        top = df.sort_values(column, ascending=False).head(42).iloc[::-1]
+        plt.figure(figsize=(14, 12))
+        plt.barh(top['Direction'], top[column])
+        plt.xlabel(xlabel)
+        plt.ylabel('Confusion Direction')
+        if column != 'Mean_Pred_GT_Margin':
+            plt.xlim(0, 1)
+        plt.title(title)
+        plt.tight_layout()
+        plt.savefig(plot_dir / filename, dpi=200)
+        plt.close()
+
+    plt.figure(figsize=(12, 9))
+    pivot = df.pivot_table(index='GT_Class', columns='Pred_Class', values='Mean_GT_Probability', aggfunc='mean', fill_value=0)
+    sns.heatmap(pivot, annot=True, fmt='.3f', cmap='Blues', vmin=0, vmax=1)
+    plt.xlabel('Predicted Class')
+    plt.ylabel('Ground Truth Class')
+    plt.title('Mean GT Probability for Confused Pixels')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '16_gt_probability_matrix.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(12, 9))
+    pivot = df.pivot_table(index='GT_Class', columns='Pred_Class', values='Mean_Pred_Probability', aggfunc='mean', fill_value=0)
+    sns.heatmap(pivot, annot=True, fmt='.3f', cmap='Oranges', vmin=0, vmax=1)
+    plt.xlabel('Predicted Class')
+    plt.ylabel('Ground Truth Class')
+    plt.title('Mean Predicted Probability for Confused Pixels')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '17_pred_probability_matrix.png', dpi=200)
+    plt.close()
+
+
+def plot_threshold_analysis(threshold_df, output_dir):
+    plot_dir = output_dir / 'analysis_plots'
+    ensure_dir(plot_dir)
+    if threshold_df.empty:
+        return
+
+    df = threshold_df.copy()
+    x = np.arange(len(df))
+    width = 0.35
+
+    plt.figure(figsize=(13, 8))
+    plt.bar(x - width / 2, df['original_IoU'] * 100, width, label='Original IoU')
+    plt.bar(x + width / 2, df['best_IoU'] * 100, width, label='Best Threshold IoU')
+    plt.xticks(x, df['class_name'], rotation=30)
+    plt.ylabel('IoU (%)')
+    plt.ylim(0, 100)
+    plt.title('Confidence Threshold Potential by Class')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plot_dir / '18_threshold_iou_comparison.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(13, 8))
+    plt.bar(x, df['best_threshold'] * 100)
+    plt.xticks(x, df['class_name'], rotation=30)
+    plt.ylabel('Best Threshold (%)')
+    plt.ylim(0, 100)
+    plt.title('Best Confidence Threshold by Class')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '19_best_confidence_threshold.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(13, 8))
+    plt.bar(x, df['delta_IoU'] * 100)
+    plt.xticks(x, df['class_name'], rotation=30)
+    plt.ylabel('IoU Improvement (percentage points)')
+    plt.title('Potential IoU Gain from Confidence Thresholding')
+    plt.tight_layout()
+    plt.savefig(plot_dir / '20_threshold_iou_gain.png', dpi=200)
+    plt.close()
+
+
+def plot_topk_analysis(topk_df, output_dir):
+    plot_dir = output_dir / 'analysis_plots'
+    ensure_dir(plot_dir)
+    if topk_df.empty:
+        return
+
+    x = np.arange(len(topk_df))
+    width = 0.25
+    plt.figure(figsize=(13, 8))
+    plt.bar(x - width, topk_df['GT_Top1_percent'], width, label='GT is Top1')
+    plt.bar(x, topk_df['GT_Top2_percent'], width, label='GT is Top2')
+    plt.bar(x + width, topk_df['GT_Top3_percent'], width, label='GT is Top3')
+    plt.xticks(x, topk_df['class_name'], rotation=30)
+    plt.ylabel('Percent (%)')
+    plt.ylim(0, 100)
+    plt.title('GT Rank Distribution by Class')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plot_dir / '21_gt_topk_rank_distribution.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(13, 8))
+    plt.bar(x - width, topk_df['Top1_conf_mean'], width, label='Top1')
+    plt.bar(x, topk_df['Top2_conf_mean'], width, label='Top2')
+    plt.bar(x + width, topk_df['Top3_conf_mean'], width, label='Top3')
+    plt.xticks(x, topk_df['class_name'], rotation=30)
+    plt.ylabel('Probability')
+    plt.ylim(0, 1)
+    plt.title('Top1 / Top2 / Top3 Confidence by Class')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plot_dir / '22_topk_confidence_by_class.png', dpi=200)
+    plt.close()
+
+    plt.figure(figsize=(13, 8))
+    plt.bar(x - width, topk_df['Top1_Top2_margin_mean'], width, label='Top1-Top2')
+    plt.bar(x, topk_df['Top2_Top3_margin_mean'], width, label='Top2-Top3')
+    plt.bar(x + width, topk_df['Top1_Top3_margin_mean'], width, label='Top1-Top3')
+    plt.xticks(x, topk_df['class_name'], rotation=30)
+    plt.ylabel('Probability Margin')
+    plt.title('Top-K Probability Margins by Class')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plot_dir / '23_topk_probability_margins.png', dpi=200)
+    plt.close()
+
+
+def plot_class_detail_analysis(output_dir):
+    detail_dir = output_dir / 'class_tp_fp_fn'
+    plot_dir = output_dir / 'analysis_plots'
+    ensure_dir(plot_dir)
+    for cls in VALID_CLASSES:
+        path = detail_dir / f'{cls}_{CLASS_NAMES[cls]}.csv'
+        if not path.exists():
+            continue
+        df = pd.read_csv(path)
+        if df.empty:
+            continue
+
+        fn = df[df['Type'] == 'FN'].copy().sort_values('Pixels', ascending=False)
+        fp = df[df['Type'] == 'FP'].copy().sort_values('Pixels', ascending=False)
+        if not fn.empty:
+            fn = fn.head(10).iloc[::-1]
+            plt.figure(figsize=(11, 7))
+            plt.barh(fn['Related_Class'], fn['Pixels'])
+            plt.xlabel('Pixels')
+            plt.ylabel('Predicted Class')
+            plt.title(f'{CLASS_NAMES[cls]} FN Breakdown')
+            plt.tight_layout()
+            plt.savefig(plot_dir / f'24_{cls}_{CLASS_NAMES[cls]}_fn_breakdown.png', dpi=200)
+            plt.close()
+        if not fp.empty:
+            fp = fp.head(10).iloc[::-1]
+            plt.figure(figsize=(11, 7))
+            plt.barh(fp['Related_Class'], fp['Pixels'])
+            plt.xlabel('Pixels')
+            plt.ylabel('Ground Truth Class')
+            plt.title(f'{CLASS_NAMES[cls]} FP Breakdown')
+            plt.tight_layout()
+            plt.savefig(plot_dir / f'25_{cls}_{CLASS_NAMES[cls]}_fp_breakdown.png', dpi=200)
+            plt.close()
+
+
+def plot_all_analysis_results(output_dir, pairwise_df, pairwise_summary_df, decision_df, probability_df, threshold_df, topk_df):
+    plot_pair_analysis_overview(pairwise_df, output_dir)
+    plot_pairwise_summary_analysis(pairwise_summary_df, output_dir)
+    plot_class_decision_analysis(decision_df, output_dir)
+    plot_probability_confusion_analysis(probability_df, output_dir)
+    plot_threshold_analysis(threshold_df, output_dir)
+    plot_topk_analysis(topk_df, output_dir)
+    plot_class_detail_analysis(output_dir)
+
 def main():
     ensure_dir(OUTPUT_DIR)
+
     output_dir = Path(OUTPUT_DIR)
 
     print('=' * 80)
@@ -844,11 +1728,16 @@ def main():
     print('Ignore class 0: excluded')
     print('Vehicle class 8: excluded')
     print('Streaming statistics: enabled')
+    print('Pairwise analysis: enabled')
+    print('Top-K analysis: enabled')
+    print('Confidence analysis: enabled')
     print('=' * 80)
 
     cfg = Config.fromfile(CONFIG_PATH)
     cfg.work_dir = OUTPUT_DIR
     cfg.launcher = 'none'
+
+    register_all_modules()
 
     model = init_model(cfg, checkpoint=None, device=DEVICE)
     model = load_checkpoint(model, CHECKPOINT_PATH, USE_EMA)
@@ -867,6 +1756,7 @@ def main():
 
     total_pixels = 0
     valid_pixels = 0
+    image_count = 0
 
     for data_batch in tqdm(dataloader, desc='Inference'):
         logits = get_logits(model, data_batch)
@@ -875,6 +1765,8 @@ def main():
         confidence, prediction = torch.max(probabilities, dim=1)
 
         for i in range(prediction.shape[0]):
+            image_count += 1
+
             gt = get_gt_mask(data_batch, i).detach().cpu().numpy().astype(np.int64)
             pred = prediction[i].detach().cpu().numpy().astype(np.int64)
             conf = confidence[i].detach().cpu().numpy().astype(np.float32)
@@ -895,6 +1787,7 @@ def main():
                 prob = probabilities[i].permute(1, 2, 0).detach().cpu().numpy().astype(np.float32)
 
             total_pixels += gt.size
+
             valid_gt = np.isin(gt, VALID_CLASSES)
             valid_pixels += int(valid_gt.sum())
 
@@ -916,19 +1809,36 @@ def main():
     threshold_df = compute_confidence_threshold_analysis_streaming(stats, confusion, output_dir)
     topk_df = compute_topk_confidence_statistics_streaming(stats, output_dir)
 
+    pairwise_df, pairwise_summary_df = compute_pairwise_analysis(stats, output_dir)
+    decision_df = compute_class_decision_summary(stats, output_dir)
+
+    compute_class_tp_fp_fn_detail(stats, confusion, output_dir)
+
+    save_pairwise_matrix(stats, output_dir)
+    probability_df = save_probability_matrix(stats, output_dir)
+
     miou = metrics_df['IoU'].mean()
     mean_precision = metrics_df['Precision'].mean()
     mean_recall = metrics_df['Recall'].mean()
 
-    print(f'Total pixels: {total_pixels}')
-    print(f'Valid pixels: {valid_pixels}')
-    print(f'Ignored pixels: {total_pixels - valid_pixels}')
     print()
-    print(f'mIoU: {miou * 100:.4f}%')
-    print(f'mPrecision: {mean_precision * 100:.4f}%')
-    print(f'mRecall: {mean_recall * 100:.4f}%')
+    print('=' * 80)
+    print('Overall Result')
+    print('=' * 80)
+
+    print(f'Images:        {image_count:,}')
+    print(f'Total pixels:  {total_pixels:,}')
+    print(f'Valid pixels:  {valid_pixels:,}')
+    print(f'Ignored pixels:{total_pixels - valid_pixels:,}')
     print()
-    print(metrics_df.to_string(index=False))
+    print(f'mIoU:          {miou * 100:.6f}%')
+    print(f'mPrecision:    {mean_precision * 100:.6f}%')
+    print(f'mRecall:       {mean_recall * 100:.6f}%')
+    print()
+    print(metrics_df.to_string(index=False, float_format=lambda x: f'{x:.6f}'))
+
+    print_top_confusions(error_df)
+    print_top_pairwise(pairwise_summary_df)
 
     metrics_df.to_csv(output_dir / 'class_metrics.csv', index=False)
     confidence_df.to_csv(output_dir / 'confidence_by_class.csv', index=False)
@@ -937,6 +1847,7 @@ def main():
     np.save(output_dir / 'confusion_matrix.npy', confusion)
 
     summary = {
+        'num_images': int(image_count),
         'num_classes_evaluated': len(VALID_CLASSES),
         'valid_classes': VALID_CLASSES,
         'excluded_classes': [IGNORE_INDEX, VEHICLE_CLASS],
@@ -945,11 +1856,23 @@ def main():
         'ignored_pixels': int(total_pixels - valid_pixels),
         'mIoU': float(miou),
         'mPrecision': float(mean_precision),
-        'mRecall': float(mean_recall)
+        'mRecall': float(mean_recall),
+        'background_to_foreground_errors': int(stats['bg_to_fg']),
+        'foreground_to_background_errors': int(stats['fg_to_bg'])
     }
 
     with open(output_dir / 'summary.json', 'w', encoding='utf-8') as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)
+
+    save_summary_txt(
+        output_dir,
+        metrics_df,
+        confidence_df,
+        error_df,
+        pairwise_summary_df,
+        total_pixels,
+        valid_pixels
+    )
 
     plot_confusion_matrix(confusion, output_dir)
     plot_normalized_confusion_matrix(confusion, output_dir)
@@ -963,12 +1886,39 @@ def main():
     plot_error_pair_confidence(error_df, output_dir)
     plot_foreground_background_errors_streaming(stats, output_dir)
     plot_individual_tp_fp_fn(metrics_df, output_dir)
+    plot_all_analysis_results(output_dir, pairwise_df, pairwise_summary_df, decision_df, probability_df, threshold_df, topk_df)
 
     print()
     print('=' * 80)
     print('Saved')
     print('=' * 80)
+
     print(f'Output directory: {OUTPUT_DIR}')
+    print()
+    print('Main results:')
+    print('  class_metrics.csv')
+    print('  confidence_by_class.csv')
+    print('  error_pairs.csv')
+    print('  pair_analysis.csv')
+    print('  pair_analysis_summary.csv')
+    print('  pairwise_analysis.csv')
+    print('  pairwise_summary.csv')
+    print('  pairwise_confusion_matrix.csv')
+    print('  probability_by_confusion.csv')
+    print('  class_decision_summary.csv')
+    print('  confidence_threshold_analysis.csv')
+    print('  topk_confidence_statistics.csv')
+    print('  analysis_summary.txt')
+    print('  summary.json')
+    print('  confusion_matrix.npy')
+    print()
+    print('Directories:')
+    print('  pairwise/')
+    print('  class_tp_fp_fn/')
+    print('  confidence_by_class/')
+    print('  tp_fp_fn_by_class/')
+    print()
+    print('Figures:')
     print('  confusion_matrix.png')
     print('  confusion_matrix_normalized.png')
     print('  tp_fp_fn.png')
@@ -979,13 +1929,31 @@ def main():
     print('  top_error_pairs.png')
     print('  top_error_pair_confidence.png')
     print('  foreground_background_errors.png')
-    print('  class_metrics.csv')
-    print('  confidence_by_class.csv')
-    print('  error_pairs.csv')
-    print('  confusion_matrix.npy')
-    print('  summary.json')
-    print('  confidence_threshold_analysis.csv')
-    print('  topk_confidence_statistics.csv')
+    print('  analysis_plots/')
+    print('    01_all_directional_confusions.png')
+    print('    02_directional_confusions_percent_gt.png')
+    print('    03_directional_confusion_confidence.png')
+    print('    04_directional_error_matrix.png')
+    print('    05_confusion_confidence_matrix.png')
+    print('    06_confusion_margin_matrix.png')
+    print('    07_pairwise_fn_contribution.png')
+    print('    08_pairwise_binary_accuracy.png')
+    print('    09_binary_pair_accuracy_matrix.png')
+    print('    10_all_pairwise_confusion_counts.png')
+    print('    11_top3_confusion_by_class.png')
+    print('    12_top3_confusion_fn_percent.png')
+    print('    13_error_gt_probability.png')
+    print('    14_error_pred_probability.png')
+    print('    15_error_probability_margin.png')
+    print('    16_gt_probability_matrix.png')
+    print('    17_pred_probability_matrix.png')
+    print('    18_threshold_iou_comparison.png')
+    print('    19_best_confidence_threshold.png')
+    print('    20_threshold_iou_gain.png')
+    print('    21_gt_topk_rank_distribution.png')
+    print('    22_topk_confidence_by_class.png')
+    print('    23_topk_probability_margins.png')
+    print('    24/25_*_fn_breakdown.png')
     print('=' * 80)
 
 

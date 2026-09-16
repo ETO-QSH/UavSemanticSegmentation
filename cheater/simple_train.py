@@ -1,14 +1,14 @@
 import os
 import json
-import torch
+import argparse
 import numpy as np
-import torch.nn as nn
-import torch.nn.functional as F
 
 from PIL import Image
 from tqdm import tqdm
-from pathlib import Path
-from collections import Counter
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
 
 import mmcv
 mmcv.__version__ = '2.0.0'
@@ -16,12 +16,10 @@ mmcv.__version__ = '2.0.0'
 from mmengine.hooks import Hook
 from mmengine.config import Config
 from mmengine.runner import Runner
-from mmengine.registry import HOOKS
-from mmengine.registry import MODELS
+from mmengine.registry import MODELS, HOOKS
 
-from mmseg.registry import METRICS
-from mmseg.registry import DATASETS
 from mmseg.datasets import BaseSegDataset
+from mmseg.registry import DATASETS, METRICS
 from mmseg.utils import register_all_modules
 from mmseg.evaluation.metrics.iou_metric import IoUMetric
 
@@ -38,19 +36,23 @@ PALETTE = {
     "vehicle": [255, 0, 0],
 }
 
+NUM_CLASSES = len(PALETTE)
+CLASS_NAMES = list(PALETTE.keys())
+
 
 @DATASETS.register_module()
 class UAVDataset(BaseSegDataset):
     METAINFO = dict(
-        classes=tuple(PALETTE.keys()),
+        classes=tuple(CLASS_NAMES),
         palette=list(PALETTE.values()),
-        label_map={i: i for i in range(len(PALETTE))},
+        label_map={i: i for i in range(NUM_CLASSES)},
         reduce_zero_label=False,
     )
+
     def __init__(self, **kwargs):
         super().__init__(
-            img_suffix=".png",
-            seg_map_suffix=".png",
+            img_suffix='.png',
+            seg_map_suffix='.png',
             reduce_zero_label=False,
             **kwargs
         )
@@ -72,7 +74,7 @@ class SafeFocalLoss(nn.Module):
         self.gamma = gamma
         self.loss_weight = loss_weight
         self.loss_name = 'loss_safe_focal'
-        self.ignore_index = ignore_index 
+        self.ignore_index = ignore_index
 
         if class_weight is not None:
             self.register_buffer('class_weight', torch.tensor(class_weight))
@@ -82,8 +84,7 @@ class SafeFocalLoss(nn.Module):
     def forward(self, pred, target, **kwargs):
         N, C = pred.shape[:2]
         logp = F.log_softmax(pred, dim=1)
-        logp = logp.permute(0, 2, 3, 1)
-        logp = logp.reshape(-1, C)
+        logp = logp.permute(0, 2, 3, 1).reshape(-1, C)
         target = target.reshape(-1).long()
 
         if self.ignore_index is not None:
@@ -94,13 +95,11 @@ class SafeFocalLoss(nn.Module):
             target = target[valid_mask]
 
         ce = -logp[range(len(target)), target]
-
         pt = torch.exp(-ce)
         focal_weight = (1 - pt) ** self.gamma
 
         if self.class_weight is not None:
-            cw = self.class_weight[target]
-            loss = cw * focal_weight * ce
+            loss = self.class_weight[target] * focal_weight * ce
         else:
             loss = focal_weight * ce
 
@@ -111,34 +110,26 @@ class SafeFocalLoss(nn.Module):
 class MetricsRecorderHook(Hook):
     priority = 'VERY_LOW'
 
-    def __init__(self, json_path, keep_line, stop_miou,):
+    def __init__(self, json_path, keep_line, stop_miou):
         self.json_path = json_path
         self.keep_line = keep_line
         self.stop_miou = stop_miou
-
         self.history = {"Epochs": {}}
-
         self._epoch_losses = []
         self._json_path_final = None
 
     def before_run(self, runner):
-        if not os.path.isabs(self.json_path):
-            self._json_path_final = os.path.join(runner.work_dir, self.json_path)
-        else:
-            self._json_path_final = self.json_path
-
+        self._json_path_final = self.json_path if os.path.isabs(self.json_path) else os.path.join(runner.work_dir, self.json_path)
         os.makedirs(os.path.dirname(self._json_path_final) or '.', exist_ok=True)
 
         if os.path.exists(self._json_path_final):
             try:
                 with open(self._json_path_final, 'r', encoding='utf-8') as f:
                     loaded = json.load(f)
-                if isinstance(loaded, dict) and "Epochs" in loaded:
+                if isinstance(loaded, dict) and 'Epochs' in loaded:
                     self.history = loaded
-                else:
-                    self.history = {"Epochs": {}}
             except Exception:
-                self.history = {"Epochs": {}}
+                pass
 
     def after_train_iter(self, runner, batch_idx, data_batch=None, outputs=None):
         if isinstance(outputs, dict) and 'loss' in outputs:
@@ -150,35 +141,33 @@ class MetricsRecorderHook(Hook):
     def after_train_epoch(self, runner):
         epoch = runner.epoch + 1
         key = str(epoch)
-
-        if key not in self.history["Epochs"]:
-            self.history["Epochs"][key] = {}
+        self.history['Epochs'].setdefault(key, {})
 
         if self._epoch_losses:
-            avg_loss = (sum(self._epoch_losses) / len(self._epoch_losses))
-            self.history["Epochs"][key]['loss'] = round(avg_loss, 2)
+            epochs_loss = round(sum(self._epoch_losses) / len(self._epoch_losses), 2)
+            self.history['Epochs'][key]['loss'] = epochs_loss
             self._epoch_losses = []
-
         self._save()
 
     def after_val_epoch(self, runner, metrics=None):
         if metrics is None:
-            metrics = (runner.message_hub.get_info('metrics') or {})
+            metrics = runner.message_hub.get_info('metrics') or {}
 
         miou = metrics.get('mIoU', 0.0)
-        epoch = runner.epoch
-        key = str(epoch)
+        if isinstance(miou, torch.Tensor):
+            miou = miou.item()
+        miou = float(miou)
 
-        if key not in self.history["Epochs"]:
-            self.history["Epochs"][key] = {}
+        epoch = runner.epoch
+        self.history['Epochs'].setdefault(str(epoch), {})
 
         for k in ['mIoU', 'mAcc', 'aAcc']:
             if k in metrics:
                 val = metrics[k]
                 if isinstance(val, torch.Tensor):
                     val = val.item()
-                self.history["Epochs"][key][k.lower()] = round(float(val), 2)
-                
+                self.history['Epochs'][str(epoch)][k.lower()] = round(float(val), 2)
+
         self._save()
 
         ckpt_path = os.path.join(runner.work_dir, f'epoch_{epoch}.pth')
@@ -186,22 +175,20 @@ class MetricsRecorderHook(Hook):
         if miou < self.keep_line:
             if os.path.exists(ckpt_path):
                 os.remove(ckpt_path)
-                runner.logger.info(f'[Checkpoint] mIoU={miou:.2f}% < {self.keep_line}%, ' f'deleted {ckpt_path}')
+                runner.logger.info(f'[Checkpoint] mIoU={miou:.2f}% < {self.keep_line}%, deleted {ckpt_path}')
         else:
-            runner.logger.info(f'[Checkpoint] mIoU={miou:.2f}% >= {self.keep_line}%, ' f'keeping {ckpt_path}')
+            runner.logger.info(f'[Checkpoint] mIoU={miou:.2f}% >= {self.keep_line}%, keeping {ckpt_path}')
 
-        miou = float(miou)
         if miou >= self.stop_miou:
-            runner.logger.info(f'\n[EarlyStop] ' f'mIoU={miou:.4f}% >= ' f'{self.stop_miou:.4f}%, ' f'stopping training.')
+            runner.logger.info(f'[EarlyStop] mIoU={miou:.4f}% >= {self.stop_miou:.4f}%, stopping training.')
             runner.train_loop._max_epochs = runner.epoch
 
     def _save(self):
-        with open( self._json_path_final, 'w', encoding='utf-8') as f:
+        with open(self._json_path_final, 'w', encoding='utf-8') as f:
             json.dump(self.history, f, indent=4, ensure_ascii=False)
 
 
 def compute_class_weight(mask_dir):
-    NUM_CLASSES = len(PALETTE)
     counts = np.zeros(NUM_CLASSES, dtype=np.int64)
 
     for fname in tqdm(sorted(os.listdir(mask_dir)), desc='Computing class weights'):
@@ -225,12 +212,14 @@ def compute_class_weight(mask_dir):
     return [round(float(x), 4) for x in weights]
 
 
-def check_mask_dataset(mask_dir, palette):
+def check_mask_dataset(mask_dir):
+    from collections import Counter
+    from pathlib import Path
+
     mask_files = sorted(Path(mask_dir).glob('*.png'))
     if not mask_files:
         raise RuntimeError(f'No masks found: {mask_dir}')
 
-    class_names = list(palette.keys())
     id_counter = Counter()
     modes = Counter()
 
@@ -257,28 +246,74 @@ def check_mask_dataset(mask_dir, palette):
     print('Class distribution:')
 
     total = sum(id_counter.values())
-    for idx, name in enumerate(class_names):
+    for idx, name in enumerate(CLASS_NAMES):
         count = id_counter.get(idx, 0)
         ratio = count / total * 100 if total else 0
         print(f'  {idx}: {name:<12} {count:>12,} ({ratio:6.2f}%)')
 
     print('Mask check PASSED: all masks are single-channel and IDs are in 0~8.\n')
 
+    return len(mask_files)
+
 
 def main():
+    parser = argparse.ArgumentParser(description='SegFormer-B5 Simple Training')
+    parser.add_argument('--config', type=str, default='cheater/simple_config.py')
+    parser.add_argument('--work-dir', type=str, default='cheater/work_dirs/sf5_simple')
+    parser.add_argument('--load-from', type=str, default=None)
+    parser.add_argument('--max-epochs', type=int, default=None)
+    parser.add_argument('--eval-only', action='store_true')
+    parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--amp', action='store_true')
+    args = parser.parse_args()
+
     register_all_modules()
 
-    check_mask_dataset('cheater/TestOrganized/masks', PALETTE)
-    
-    cfg = Config.fromfile("cheater/simple_config.py")
-    cfg.work_dir = "cheater/work_dirs"
+    data_root = 'cheater/TestOrganized/'
+    mask_dir = os.path.join(data_root, 'masks')
 
-    class_weight = compute_class_weight("cheater/TestOrganized/masks")
+    n_samples = check_mask_dataset(mask_dir)
+    class_weight = compute_class_weight(mask_dir)
+
+    cfg = Config.fromfile(args.config)
+    cfg.work_dir = args.work_dir
+
     cfg.model.decode_head.loss_decode[0]['class_weight'] = class_weight
+    cfg.model.decode_head.loss_decode[2]['class_weight'] = class_weight
+
+    bs = cfg.train_dataloader.batch_size
+    iters_per_epoch = (n_samples + bs - 1) // bs
+    cfg.custom_hooks[0]['momentum'] = round(0.5 ** (1 / iters_per_epoch), 6)
+
+    if args.load_from:
+        cfg.load_from = args.load_from
+
+    if args.max_epochs:
+        cfg.train_cfg.max_epochs = args.max_epochs
+
+    if args.resume:
+        cfg.resume = True
+
+    if args.amp:
+        cfg.optim_wrapper.type = 'AmpOptimWrapper'
+        cfg.optim_wrapper.loss_scale = 'dynamic'
+
+    print('=' * 60)
+    print('  SegFormer-B5 - Simple')
+    print(f'  Data: {data_root} ({n_samples} images, train = val, no augmentation)')
+    print('=' * 60)
+    print(f'  Config: {args.config}')
+    print(f'  Work dir: {cfg.work_dir}')
+    print(f'  Max epochs: {cfg.train_cfg.max_epochs}')
+    print(f'  Batch size: {bs}')
+    print(f'  EMA momentum: {cfg.custom_hooks[0]["momentum"]}')
+    print(f'  AMP: {args.amp}')
+    print(f'  Resume: {args.resume}')
+    print('=' * 60)
 
     runner = Runner.from_cfg(cfg)
-    runner.train()
+    runner.test() if args.eval_only else runner.train()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
