@@ -40,10 +40,10 @@ train_dataloader = dict(
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=True),
     dataset=dict(
-        type='LoveDA50Dataset',
+        type='LoveDASDataset',
         image_dirs=LOVE_DA_IMAGES,
         mask_dirs=LOVE_DA_MASKS,
-        num_samples=50,
+        num_samples=4191,
         pipeline=train_pipeline
     )
 )
@@ -54,28 +54,26 @@ val_dataloader = dict(
     persistent_workers=True,
     sampler=dict(type='DefaultSampler', shuffle=False),
     dataset=dict(
-        type='LoveDA50Dataset',
+        type='LoveDASDataset',
         image_dirs=LOVE_DA_IMAGES,
         mask_dirs=LOVE_DA_MASKS,
-        num_samples=50,
+        num_samples=400,
         pipeline=val_pipeline
     )
 )
-
-test_dataloader = val_dataloader
 
 val_evaluator = dict(
     type='FGBGMetric',
     ignore_index=ignore_index
 )
 
+test_dataloader = val_dataloader
 test_evaluator = val_evaluator
-
 test_pipeline = val_pipeline
 
 model = dict(
     type='FGBGDDPMModel',
-    in_channel=6,
+    in_channel=3,
     out_channel=3,
     inner_channel=128,
     norm_groups=32,
@@ -84,8 +82,9 @@ model = dict(
     res_blocks=2,
     dropout=0.0,
     with_noise_level_emb=True,
+    use_noise=True,
     image_size=256,
-    num_timesteps=1000,
+    num_timesteps=2000,
     train_timesteps=[50, 100],
     pretrained=pretrained,
     fg_classes=[2, 3, 4, 5, 6, 7, 8],
@@ -100,16 +99,21 @@ optim_wrapper = dict(
     loss_scale='dynamic',
     optimizer=dict(
         type='AdamW',
-        lr=1e-4,
+        lr=1e-5,
         betas=(0.9, 0.999),
         weight_decay=0.01
+    ),
+    paramwise_cfg=dict(
+        custom_keys=dict(
+            fg_head=dict(lr_mult=10.0)
+        )
     ),
     clip_grad=dict(max_norm=1.0)
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=0.1, by_epoch=True, begin=0, end=3),
-    dict(type='PolyLR', eta_min=0, power=1.0, by_epoch=True, begin=3, end=32)
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
+    dict(type='PolyLR', power=1.0, eta_min=0, by_epoch=True, begin=5, end=32)
 ]
 
 train_cfg = dict(
@@ -123,7 +127,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=10),
+    logger=dict(type='LoggerHook', interval=400),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
@@ -132,17 +136,25 @@ default_hooks = dict(
         save_last=True,
         save_optimizer=True,
         save_best='loveda/mIoU',
-        save_param_scheduler=True
+        save_param_scheduler=True,
     ),
     sampler_seed=dict(type='DistSamplerSeedHook')
 )
 
+half_momentum = round(0.5 ** (1 / ((4191 + batch_size - 1) // batch_size)), 6)
+
 custom_hooks = [
     dict(
+        type='EMAHook',
+        ema_type='ExponentialMovingAverage',
+        momentum=half_momentum,
+        priority='ABOVE_NORMAL'
+    ),
+    dict(
         type='MetricsRecorderHook',
-        json_path='../../cheater/ddpm_pretrained_metrics.json',
-        keep_line=60.0,
-        stop_miou=90.0
+        json_path='../../metrics/pretrained_metrics.json',
+        keep_line=75.0,
+        stop_miou=96.0
     )
 ]
 

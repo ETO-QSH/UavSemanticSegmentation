@@ -5,7 +5,7 @@ num_classes = 9
 ignore_index = 0
 batch_size = 1
 
-ddpm_timestep = [50, 100, 400]
+ddpm_timestep = [50, 100]
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 

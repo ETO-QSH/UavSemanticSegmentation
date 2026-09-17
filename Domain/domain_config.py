@@ -1,6 +1,3 @@
-import math
-
-
 json_path = 'Domain/work_dirs/domain_labels.json'
 
 crop_size = (1024, 1024)

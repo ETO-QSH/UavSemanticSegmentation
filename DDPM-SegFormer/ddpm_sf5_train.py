@@ -719,7 +719,7 @@ class LocalCrossAttention(nn.Module):
 class DDPMSegFormer(BaseModel):
     def __init__(
         self, data_preprocessor, backbone, decode_head, 
-        cross_attention=None, ddpm=None, ddpm_timestep=None, ddpm_mode='512_3x3',
+        cross_attention=None, ddpm=None, ddpm_timestep=None, ddpm_mode='1024_1x1',
         train_cfg=None, test_cfg=None, init_cfg=None, **kwargs
     ):
         super().__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)

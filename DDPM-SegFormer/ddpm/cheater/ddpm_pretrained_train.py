@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import math
 import argparse
 import numpy as np
 
@@ -19,7 +20,7 @@ from mmengine.runner import Runner
 from mmengine.model import BaseModel
 from mmengine.evaluator import BaseMetric
 from mmengine.structures import PixelData
-from mmengine.registry import MODELS, DATASETS, METRICS
+from mmengine.registry import HOOKS, METRICS, MODELS, DATASETS
 
 from mmseg.datasets import BaseSegDataset
 from mmseg.utils import register_all_modules
@@ -56,7 +57,7 @@ LOVE_DA_MASKS = [
 
 
 @DATASETS.register_module()
-class LoveDA50Dataset(BaseSegDataset):
+class LoveDASDataset(BaseSegDataset):
     METAINFO = dict(
         classes=tuple(CLASS_NAMES),
         palette=list(PALETTE.values()),
@@ -64,7 +65,7 @@ class LoveDA50Dataset(BaseSegDataset):
         reduce_zero_label=False,
     )
 
-    def __init__(self, image_dirs, mask_dirs, num_samples=50, **kwargs):
+    def __init__(self, image_dirs, mask_dirs, num_samples, **kwargs):
         self.image_dirs = image_dirs
         self.mask_dirs = mask_dirs
         self.num_samples = num_samples
@@ -95,7 +96,7 @@ class LoveDA50Dataset(BaseSegDataset):
         data_list = sorted(data_list, key=lambda x: x['img_path'])
         data_list = data_list[:self.num_samples]
 
-        print(f'[LoveDA50Dataset] total={len(data_list)} samples')
+        print(f'[LoveDASDataset] total={len(data_list)} samples')
 
         return data_list
 
@@ -112,7 +113,7 @@ class FGBGDDPMModel(BaseModel):
         self, in_channel=6, out_channel=3, inner_channel=128, norm_groups=32,
         channel_mults=(1, 2, 4, 8, 8), attn_res=(16,), res_blocks=2,
         dropout=0.0, with_noise_level_emb=True, image_size=256,
-        num_timesteps=1000, train_timesteps=(50, 100), pretrained=None,
+        num_timesteps=2000, train_timesteps=(50, 100), use_noise=False, pretrained=None,
         fg_classes=(2, 3, 4, 5, 6, 7, 8), bg_classes=(1,),
         ignore_index=0, fg_weight=1.0, bg_weight=1.0
     ):
@@ -134,35 +135,54 @@ class FGBGDDPMModel(BaseModel):
         self.fg_head = nn.Conv2d(inner_channel, 1, 1)
 
         self.train_timesteps = tuple(train_timesteps)
+        self.num_timesteps = int(num_timesteps)
         self.fg_classes = tuple(fg_classes)
         self.bg_classes = tuple(bg_classes)
         self.ignore_index = ignore_index
         self.fg_weight = fg_weight
         self.bg_weight = bg_weight
+        self.use_noise = use_noise
+
+        timesteps = torch.arange(self.num_timesteps + 1, dtype=torch.float64) / self.num_timesteps + 8e-3
+
+        alphas = timesteps / (1 + 8e-3) * math.pi / 2
+        alphas = torch.cos(alphas).pow(2)
+        alphas = alphas / alphas[0]
+
+        betas = 1 - alphas[1:] / alphas[:-1]
+        betas = betas.clamp(max=0.999)
+
+        alphas_cumprod = torch.cumprod(1.0 - betas, dim=0)
+        alphas_cumprod_prev = torch.cat([torch.ones(1, dtype=torch.float64), alphas_cumprod[:-1]])
+
+        self.register_buffer('sqrt_alphas_cumprod_prev', torch.sqrt(alphas_cumprod_prev.float()))
 
         if pretrained:
             self.load_pretrained(pretrained)
 
     def load_pretrained(self, path):
         checkpoint = torch.load(path, map_location='cpu')
-        state_dict = checkpoint.get('state_dict', checkpoint.get('model', checkpoint))
+        state_dict = checkpoint
+    
         new_state_dict = {}
-
+    
         for key, value in state_dict.items():
-            if key.startswith('module.'):
-                key = key[7:]
-            if key.startswith('unet.'):
-                key = key[5:]
-            new_state_dict[key] = value
-
+            if key.startswith('denoise_fn.'):
+                key = key[11:]
+                new_state_dict[key] = value
+    
         result = self.unet.load_state_dict(new_state_dict, strict=False)
-
+    
         print(f'[DDPM] Loaded pretrained: {path}')
+        print(f'[DDPM] Loaded keys: {len(new_state_dict)}')
         print(f'[DDPM] Missing keys: {len(result.missing_keys)}')
         print(f'[DDPM] Unexpected keys: {len(result.unexpected_keys)}')
-
+    
         for key in result.missing_keys:
             print(f'  missing: {key}')
+    
+        for key in result.unexpected_keys:
+            print(f'  unexpected: {key}')
 
     def normalize_input(self, x):
         if isinstance(x, list):
@@ -183,10 +203,6 @@ class FGBGDDPMModel(BaseModel):
 
     def get_image(self, inputs):
         x = self.normalize_input(inputs)
-
-        if x.shape[1] == 3 and self.unet.init_conv.in_channels == 6:
-            x = torch.cat([x, x], dim=1)
-
         return x
 
     def get_gt(self, data_samples, size):
@@ -194,20 +210,42 @@ class FGBGDDPMModel(BaseModel):
         gt = F.interpolate(gt.unsqueeze(1).float(), size=size, mode='nearest').squeeze(1).long()
         return gt
 
+    def get_noise_level(self, timestep, batch_size, device):
+        low = self.sqrt_alphas_cumprod_prev[timestep - 1]
+        high = self.sqrt_alphas_cumprod_prev[timestep]
+        noise_level = torch.rand(batch_size, device=device, dtype=low.dtype)
+        noise_level = low.to(device) + (high.to(device) - low.to(device)) * noise_level
+        return noise_level
+
+    def q_sample(self, x_start, noise_level, noise=None):
+        if noise is None:
+            noise = torch.randn_like(x_start)
+
+        noise_level = noise_level.to(x_start.dtype)
+
+        return noise_level * x_start + (1.0 - noise_level ** 2).sqrt() * noise
+
     def fg_bg_loss(self, logits, target):
         valid = target >= 0
 
         if not valid.any():
             return logits.sum() * 0.0
 
-        logit = logits[:, 0][valid]
-        y = target[valid]
+        logit = logits[:, 0][valid].float()
+        y = target[valid].float()
 
         bce = F.binary_cross_entropy_with_logits(logit, y)
 
-        prob = torch.sigmoid(logit)
-        inter = (prob * y).sum()
-        dice = 1.0 - (2.0 * inter + 1.0) / (prob.sum() + y.sum() + 1.0)
+        prob_fg = torch.sigmoid(logit)
+        prob_bg = 1.0 - prob_fg
+
+        inter_fg = (prob_fg * y).sum()
+        inter_bg = (prob_bg * (1.0 - y)).sum()
+
+        dice_fg = 1.0 - (2.0 * inter_fg + 1.0) / (prob_fg.sum() + y.sum() + 1.0)
+        dice_bg = 1.0 - (2.0 * inter_bg + 1.0) / (prob_bg.sum() + (1.0 - y).sum() + 1.0)
+
+        dice = 0.5 * (dice_fg + dice_bg)
 
         return 0.5 * bce + 0.5 * dice
 
@@ -219,8 +257,14 @@ class FGBGDDPMModel(BaseModel):
         total_loss = 0.0
 
         for timestep in self.train_timesteps:
-            time = torch.full((x.shape[0],), float(timestep) / 1000.0, device=x.device, dtype=x.dtype)
-            _, decoder_features = self.unet(x, time, feat_need=True)
+            noise_level = self.get_noise_level(timestep, x.shape[0], x.device)
+
+            if self.use_noise:
+                x_input = self.q_sample(x, noise_level.view(-1, 1, 1, 1))
+            else:
+                x_input = x
+
+            _, decoder_features = self.unet(x_input, noise_level.to(x.dtype), feat_need=True)
             logits = self.fg_head(decoder_features[0])
             total_loss = total_loss + self.fg_bg_loss(logits, target)
 
@@ -231,8 +275,14 @@ class FGBGDDPMModel(BaseModel):
         logits_sum = None
 
         for timestep in self.train_timesteps:
-            time = torch.full((x.shape[0],), float(timestep) / 1000.0, device=x.device, dtype=x.dtype)
-            _, decoder_features = self.unet(x, time, feat_need=True)
+            noise_level = self.get_noise_level(timestep, x.shape[0], x.device)
+
+            if self.use_noise:
+                x_input = self.q_sample(x, noise_level.view(-1, 1, 1, 1))
+            else:
+                x_input = x
+
+            _, decoder_features = self.unet(x_input, noise_level.to(x.dtype), feat_need=True)
             logits = self.fg_head(decoder_features[0])
             logits_sum = logits if logits_sum is None else logits_sum + logits
 
@@ -246,8 +296,15 @@ class FGBGDDPMModel(BaseModel):
 
     def _forward(self, inputs, data_samples=None):
         x = self.get_image(inputs)
-        time = torch.full((x.shape[0],), float(self.train_timesteps[0]) / 1000.0, device=x.device, dtype=x.dtype)
-        _, decoder_features = self.unet(x, time, feat_need=True)
+        timestep = self.train_timesteps[0]
+        noise_level = self.get_noise_level(timestep, x.shape[0], x.device)
+
+        if self.use_noise:
+            x_input = self.q_sample(x, noise_level.view(-1, 1, 1, 1))
+        else:
+            x_input = x
+
+        _, decoder_features = self.unet(x_input, noise_level.to(x.dtype), feat_need=True)
         return self.fg_head(decoder_features[0])
 
     def forward(self, inputs, data_samples=None, mode='tensor'):
@@ -310,7 +367,7 @@ class FGBGMetric(BaseMetric):
         aacc = float(np.trace(conf) / conf.sum()) if conf.sum() else 0.0
 
         print('=' * 80)
-        print('LoveDA 50-shot FG/BG Validation')
+        print('LoveDA FG/BG Validation')
         print(f'FG IoU   : {iou[1]:.4f}')
         print(f'BG IoU   : {iou[0]:.4f}')
         print(f'mIoU     : {miou:.4f}')
@@ -444,8 +501,8 @@ def main():
 
     print('=' * 60)
     print('  DDPM - LoveDA Foreground / Background Adaptation')
-    print('  Train: LoveDA Train + Val, first 50 samples')
-    print('  Val:   same 50 samples')
+    print('  Train: LoveDA Train + Val samples')
+    print('  Val: 400 samples')
     print('=' * 60)
     print(f'  Config: {args.config}')
     print(f'  Work dir: {cfg.work_dir}')

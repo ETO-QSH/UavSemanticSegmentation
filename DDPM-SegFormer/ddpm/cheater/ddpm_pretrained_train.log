@@ -1,27 +1,30 @@
 nohup: ignoring input
-================================================================================
-DDPM LoveDA FG/BG Adaptation
-================================================================================
-Config     : DDPM-SegFormer/ddpm/cheater/ddpm_pretrained_config.py
-Work dir   : DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained
-Batch size : 1
-Crop size  : (512, 512)
-Epochs     : 16
-LR         : 0.0001
-Pretrained : pretrain/ddpm_pretrained.pth
-Timesteps  : [50, 100]
-Add noise  : False
-AMP        : True
-Resume     : auto
-================================================================================
-09/15 20:12:13 - mmengine - INFO - 
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+============================================================
+  DDPM - LoveDA Foreground / Background Adaptation
+  Train: LoveDA Train + Val samples
+  Val: 400 samples
+============================================================
+  Config: DDPM-SegFormer/ddpm/cheater/ddpm_pretrained_config.py
+  Work dir: DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained
+  Max epochs: 32
+  Batch size: 1
+  AMP: False
+  Resume: True
+============================================================
+09/17 21:41:41 - mmengine - INFO - 
 ------------------------------------------------------------
 System environment:
     sys.platform: linux
     Python: 3.10.20 (main, Jun 11 2026, 15:17:37) [GCC 14.3.0]
     CUDA available: True
     MUSA available: False
-    numpy_random_seed: 1529733033
+    numpy_random_seed: 1524389772
     GPU 0: NVIDIA GeForce RTX 3090
     CUDA_HOME: /usr/local/cuda
     NVCC: Cuda compilation tools, release 12.1, V12.1.105
@@ -50,13 +53,13 @@ Runtime environment:
     cudnn_benchmark: True
     mp_cfg: {'mp_start_method': 'fork', 'opencv_num_threads': 0}
     dist_cfg: {'backend': 'nccl'}
-    seed: 1529733033
+    seed: 1524389772
     Distributed launcher: none
     Distributed training: False
     GPU number: 1
 ------------------------------------------------------------
 
-09/15 20:12:13 - mmengine - INFO - Config:
+09/17 21:41:41 - mmengine - INFO - Config:
 LOVE_DA_IMAGES = [
     'resource/dataset/LoveDA/Train/Rural/images_png',
     'resource/dataset/LoveDA/Train/Urban/images_png',
@@ -71,20 +74,23 @@ LOVE_DA_MASKS = [
 ]
 batch_size = 1
 crop_size = (
-    512,
-    512,
+    256,
+    256,
 )
 custom_hooks = [
     dict(
+        ema_type='ExponentialMovingAverage',
         momentum=0.999835,
-        priority='NORMAL',
-        type='EMAHook',
-        update_buffers=True),
-    dict(filename='ddpm_pretrained_metrics.json', type='MetricsJSONHook'),
+        priority='ABOVE_NORMAL',
+        type='EMAHook'),
+    dict(
+        json_path='../../metrics/pretrained_metrics.json',
+        keep_line=75.0,
+        stop_miou=96.0,
+        type='MetricsRecorderHook'),
 ]
 default_hooks = dict(
     checkpoint=dict(
-        by_epoch=True,
         interval=1,
         max_keep_ckpts=1,
         save_best='loveda/mIoU',
@@ -102,14 +108,18 @@ env_cfg = dict(
     dist_cfg=dict(backend='nccl'),
     mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0))
 half_momentum = 0.999835
+ignore_index = 0
 load_from = None
 log_level = 'INFO'
-log_processor = dict(by_epoch=True, window_size=50)
-max_epochs = 16
+log_processor = dict(by_epoch=True, window_size=10)
 model = dict(
     attn_res=[
-        32,
+        16,
     ],
+    bg_classes=[
+        1,
+    ],
+    bg_weight=1.0,
     channel_mults=[
         1,
         2,
@@ -118,27 +128,22 @@ model = dict(
         8,
     ],
     dropout=0.0,
-    fg_bg=dict(
-        bg_classes=[
-            1,
-        ],
-        bg_weight=1.0,
-        fg_classes=[
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-        ],
-        fg_weight=1.0,
-        ignore_index=0),
-    image_size=512,
+    fg_classes=[
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+    ],
+    fg_weight=1.0,
+    ignore_index=0,
+    image_size=256,
     in_channel=3,
     inner_channel=128,
     norm_groups=32,
-    num_timesteps=1000,
+    num_timesteps=2000,
     out_channel=3,
     pretrained='pretrain/ddpm_pretrained.pth',
     res_blocks=2,
@@ -147,13 +152,27 @@ model = dict(
         100,
     ],
     type='FGBGDDPMModel',
+    use_noise=True,
     with_noise_level_emb=True)
+num_classes = 9
 optim_wrapper = dict(
-    optimizer=dict(lr=0.0001, type='AdamW', weight_decay=0.0001),
+    clip_grad=dict(max_norm=1.0),
+    loss_scale='dynamic',
+    optimizer=dict(
+        betas=(
+            0.9,
+            0.999,
+        ), lr=1e-05, type='AdamW', weight_decay=0.01),
+    paramwise_cfg=dict(custom_keys=dict(fg_head=dict(lr_mult=10.0))),
     type='AmpOptimWrapper')
 param_scheduler = [
-    dict(begin=0, by_epoch=True, end=3, start_factor=0.1, type='LinearLR'),
-    dict(begin=3, by_epoch=True, end=16, eta_min=0, power=1.0, type='PolyLR'),
+    dict(
+        begin=0,
+        by_epoch=True,
+        end=5,
+        start_factor=0.1111111111111111,
+        type='LinearLR'),
+    dict(begin=5, by_epoch=True, end=32, eta_min=0, power=1.0, type='PolyLR'),
 ]
 pretrained = 'pretrain/ddpm_pretrained.pth'
 resume = True
@@ -173,21 +192,31 @@ test_dataloader = dict(
             'resource/dataset/LoveDA/Val/Rural/masks_png',
             'resource/dataset/LoveDA/Val/Urban/masks_png',
         ],
+        num_samples=400,
         pipeline=[
             dict(type='LoadImageFromFile'),
             dict(type='LoadAnnotations'),
             dict(keep_ratio=False, scale=(
-                512,
-                512,
+                256,
+                256,
             ), type='Resize'),
             dict(type='PackSegInputs'),
         ],
-        type='LoveDAAllDataset'),
+        type='LoveDASDataset'),
     num_workers=4,
     persistent_workers=True,
     sampler=dict(shuffle=False, type='DefaultSampler'))
-test_evaluator = dict(ignore_index=0, prefix='loveda', type='FGBGMetric')
-train_cfg = dict(max_epochs=16, type='EpochBasedTrainLoop', val_interval=1)
+test_evaluator = dict(ignore_index=0, type='FGBGMetric')
+test_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(keep_ratio=False, scale=(
+        256,
+        256,
+    ), type='Resize'),
+    dict(type='PackSegInputs'),
+]
+train_cfg = dict(max_epochs=32, type='EpochBasedTrainLoop', val_interval=1)
 train_dataloader = dict(
     batch_size=1,
     dataset=dict(
@@ -203,16 +232,17 @@ train_dataloader = dict(
             'resource/dataset/LoveDA/Val/Rural/masks_png',
             'resource/dataset/LoveDA/Val/Urban/masks_png',
         ],
+        num_samples=4191,
         pipeline=[
             dict(type='LoadImageFromFile'),
             dict(type='LoadAnnotations'),
             dict(keep_ratio=False, scale=(
-                512,
-                512,
+                256,
+                256,
             ), type='Resize'),
             dict(type='PackSegInputs'),
         ],
-        type='LoveDAAllDataset'),
+        type='LoveDASDataset'),
     num_workers=4,
     persistent_workers=True,
     sampler=dict(shuffle=True, type='DefaultSampler'))
@@ -220,8 +250,8 @@ train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(keep_ratio=False, scale=(
-        512,
-        512,
+        256,
+        256,
     ), type='Resize'),
     dict(type='PackSegInputs'),
 ]
@@ -241,61 +271,57 @@ val_dataloader = dict(
             'resource/dataset/LoveDA/Val/Rural/masks_png',
             'resource/dataset/LoveDA/Val/Urban/masks_png',
         ],
+        num_samples=400,
         pipeline=[
             dict(type='LoadImageFromFile'),
             dict(type='LoadAnnotations'),
             dict(keep_ratio=False, scale=(
-                512,
-                512,
+                256,
+                256,
             ), type='Resize'),
             dict(type='PackSegInputs'),
         ],
-        type='LoveDAAllDataset'),
+        type='LoveDASDataset'),
     num_workers=4,
     persistent_workers=True,
     sampler=dict(shuffle=False, type='DefaultSampler'))
-val_evaluator = dict(ignore_index=0, prefix='loveda', type='FGBGMetric')
+val_evaluator = dict(ignore_index=0, type='FGBGMetric')
 val_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(keep_ratio=False, scale=(
-        512,
-        512,
+        256,
+        256,
     ), type='Resize'),
     dict(type='PackSegInputs'),
 ]
 work_dir = 'DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained'
 
-================================================================================
-Loading DDPM pretrained weights
-pretrain/ddpm_pretrained.pth
-================================================================================
-Loaded parameters: 362
-Total U-Net parameters: 362
-Missing parameters: 0
-================================================================================
-09/15 20:12:19 - mmengine - INFO - Distributed training is not used, all SyncBatchNorm (SyncBN) layers in the model will be automatically reverted to BatchNormXd layers if they are used.
-09/15 20:12:19 - mmengine - INFO - Hooks will be executed in the following order:
+[DDPM] Loaded pretrained: pretrain/ddpm_pretrained.pth
+[DDPM] Loaded keys: 362
+[DDPM] Missing keys: 0
+[DDPM] Unexpected keys: 0
+09/17 21:41:46 - mmengine - INFO - Distributed training is not used, all SyncBatchNorm (SyncBN) layers in the model will be automatically reverted to BatchNormXd layers if they are used.
+09/17 21:41:46 - mmengine - INFO - Hooks will be executed in the following order:
 before_run:
 (VERY_HIGH   ) RuntimeInfoHook                    
-(NORMAL      ) EMAHook                            
-(NORMAL      ) MetricsJSONHook                    
+(ABOVE_NORMAL) EMAHook                            
 (BELOW_NORMAL) LoggerHook                         
+(VERY_LOW    ) MetricsRecorderHook                
  -------------------- 
 after_load_checkpoint:
-(NORMAL      ) EMAHook                            
+(ABOVE_NORMAL) EMAHook                            
  -------------------- 
 before_train:
 (VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
 (NORMAL      ) IterTimerHook                      
-(NORMAL      ) EMAHook                            
 (VERY_LOW    ) CheckpointHook                     
  -------------------- 
 before_train_epoch:
 (VERY_HIGH   ) RuntimeInfoHook                    
 (NORMAL      ) IterTimerHook                      
 (NORMAL      ) DistSamplerSeedHook                
-(NORMAL      ) MetricsJSONHook                    
  -------------------- 
 before_train_iter:
 (VERY_HIGH   ) RuntimeInfoHook                    
@@ -303,24 +329,25 @@ before_train_iter:
  -------------------- 
 after_train_iter:
 (VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
 (NORMAL      ) IterTimerHook                      
-(NORMAL      ) EMAHook                            
-(NORMAL      ) MetricsJSONHook                    
 (BELOW_NORMAL) LoggerHook                         
 (LOW         ) ParamSchedulerHook                 
 (VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) MetricsRecorderHook                
  -------------------- 
 after_train_epoch:
 (NORMAL      ) IterTimerHook                      
 (LOW         ) ParamSchedulerHook                 
 (VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) MetricsRecorderHook                
  -------------------- 
 before_val:
 (VERY_HIGH   ) RuntimeInfoHook                    
  -------------------- 
 before_val_epoch:
+(ABOVE_NORMAL) EMAHook                            
 (NORMAL      ) IterTimerHook                      
-(NORMAL      ) EMAHook                            
  -------------------- 
 before_val_iter:
 (NORMAL      ) IterTimerHook                      
@@ -331,18 +358,18 @@ after_val_iter:
  -------------------- 
 after_val_epoch:
 (VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
 (NORMAL      ) IterTimerHook                      
-(NORMAL      ) EMAHook                            
-(NORMAL      ) MetricsJSONHook                    
 (BELOW_NORMAL) LoggerHook                         
 (LOW         ) ParamSchedulerHook                 
 (VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) MetricsRecorderHook                
  -------------------- 
 after_val:
 (VERY_HIGH   ) RuntimeInfoHook                    
  -------------------- 
 before_save_checkpoint:
-(NORMAL      ) EMAHook                            
+(ABOVE_NORMAL) EMAHook                            
  -------------------- 
 after_train:
 (VERY_HIGH   ) RuntimeInfoHook                    
@@ -352,8 +379,8 @@ before_test:
 (VERY_HIGH   ) RuntimeInfoHook                    
  -------------------- 
 before_test_epoch:
+(ABOVE_NORMAL) EMAHook                            
 (NORMAL      ) IterTimerHook                      
-(NORMAL      ) EMAHook                            
  -------------------- 
 before_test_iter:
 (NORMAL      ) IterTimerHook                      
@@ -364,8 +391,8 @@ after_test_iter:
  -------------------- 
 after_test_epoch:
 (VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
 (NORMAL      ) IterTimerHook                      
-(NORMAL      ) EMAHook                            
 (BELOW_NORMAL) LoggerHook                         
  -------------------- 
 after_test:
@@ -374,72 +401,23 @@ after_test:
 after_run:
 (BELOW_NORMAL) LoggerHook                         
  -------------------- 
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Train/Rural/images_png
-  Masks : resource/dataset/LoveDA/Train/Rural/masks_png
-  Matched: 1366
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Train/Urban/images_png
-  Masks : resource/dataset/LoveDA/Train/Urban/masks_png
-  Matched: 1156
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Val/Rural/images_png
-  Masks : resource/dataset/LoveDA/Val/Rural/masks_png
-  Matched: 992
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Val/Urban/images_png
-  Masks : resource/dataset/LoveDA/Val/Urban/masks_png
-  Matched: 677
-================================================================================
-LoveDA Dataset
-Images: 4191
-================================================================================
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Train/Rural/images_png
-  Masks : resource/dataset/LoveDA/Train/Rural/masks_png
-  Matched: 1366
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Train/Urban/images_png
-  Masks : resource/dataset/LoveDA/Train/Urban/masks_png
-  Matched: 1156
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Val/Rural/images_png
-  Masks : resource/dataset/LoveDA/Val/Rural/masks_png
-  Matched: 992
-LoveDA directory:
-  Images: resource/dataset/LoveDA/Val/Urban/images_png
-  Masks : resource/dataset/LoveDA/Val/Urban/masks_png
-  Matched: 677
-================================================================================
-LoveDA Dataset
-Images: 4191
-================================================================================
-09/15 20:12:19 - mmengine - WARNING - The value of momentum in EMA is usually a small number,which is different from the conventional notion of momentum but got 0.999835. Please make sure the value is correct.
-09/15 20:12:19 - mmengine - INFO - Auto resumed from the latest checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained/epoch_3.pth.
-Loads checkpoint by local backend from path: /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained/epoch_3.pth
-09/15 20:12:23 - mmengine - INFO - Load checkpoint from /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained/epoch_3.pth
-09/15 20:12:23 - mmengine - INFO - resumed epoch: 3, iter: 12573
-09/15 20:12:23 - mmengine - WARNING - "FileClient" will be deprecated in future. Please use io functions in https://mmengine.readthedocs.io/en/latest/api/fileio.html#file-io
-09/15 20:12:23 - mmengine - WARNING - "HardDiskBackend" is the alias of "LocalBackend" and the former will be deprecated in future.
-09/15 20:12:23 - mmengine - INFO - Checkpoints will be saved to /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained.
-09/15 20:15:48 - mmengine - INFO - Epoch(train)  [4][ 400/4191]  lr: 1.0000e-04  eta: 7:41:03  time: 0.4987  data_time: 0.0133  memory: 20850  loss: nan
-09/15 20:16:02 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260915_201212
-09/15 20:19:07 - mmengine - INFO - Epoch(train)  [4][ 800/4191]  lr: 1.0000e-04  eta: 7:31:48  time: 0.4982  data_time: 0.0128  memory: 20850  loss: nan
-09/15 20:22:27 - mmengine - INFO - Epoch(train)  [4][1200/4191]  lr: 1.0000e-04  eta: 7:26:20  time: 0.4986  data_time: 0.0130  memory: 20850  loss: nan
-09/15 20:24:20 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260915_201212
-09/15 20:25:46 - mmengine - INFO - Epoch(train)  [4][1600/4191]  lr: 1.0000e-04  eta: 7:22:01  time: 0.4986  data_time: 0.0131  memory: 20850  loss: nan
-09/15 20:29:05 - mmengine - INFO - Epoch(train)  [4][2000/4191]  lr: 1.0000e-04  eta: 7:18:09  time: 0.4989  data_time: 0.0132  memory: 20850  loss: nan
-09/15 20:32:25 - mmengine - INFO - Epoch(train)  [4][2400/4191]  lr: 1.0000e-04  eta: 7:14:25  time: 0.4992  data_time: 0.0134  memory: 20850  loss: nan
-09/15 20:32:38 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260915_201212
-09/15 20:35:44 - mmengine - INFO - Epoch(train)  [4][2800/4191]  lr: 1.0000e-04  eta: 7:10:51  time: 0.4972  data_time: 0.0122  memory: 20850  loss: nan
-09/15 20:39:03 - mmengine - INFO - Epoch(train)  [4][3200/4191]  lr: 1.0000e-04  eta: 7:07:15  time: 0.4975  data_time: 0.0127  memory: 20850  loss: nan
-09/15 20:40:56 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260915_201212
-09/15 20:42:22 - mmengine - INFO - Epoch(train)  [4][3600/4191]  lr: 1.0000e-04  eta: 7:03:42  time: 0.4977  data_time: 0.0128  memory: 20850  loss: nan
-09/15 20:45:41 - mmengine - INFO - Epoch(train)  [4][4000/4191]  lr: 1.0000e-04  eta: 7:00:11  time: 0.4976  data_time: 0.0131  memory: 20850  loss: nan
-09/15 20:47:16 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260915_201212
-09/15 20:47:16 - mmengine - INFO - Saving checkpoint at 4 epochs
-09/15 20:50:59 - mmengine - INFO - Epoch(val)  [4][ 400/4191]    eta: 0:33:06  time: 0.5167  data_time: 0.0020  memory: 20850  
-09/15 20:54:26 - mmengine - INFO - Epoch(val)  [4][ 800/4191]    eta: 0:29:25  time: 0.5198  data_time: 0.0022  memory: 8953  
-09/15 20:57:53 - mmengine - INFO - Epoch(val)  [4][1200/4191]    eta: 0:25:53  time: 0.5170  data_time: 0.0021  memory: 8953  
-09/15 21:01:19 - mmengine - INFO - Epoch(val)  [4][1600/4191]    eta: 0:22:23  time: 0.5167  data_time: 0.0020  memory: 8953  
-09/15 21:04:46 - mmengine - INFO - Epoch(val)  [4][2000/4191]    eta: 0:18:55  time: 0.5150  data_time: 0.0020  memory: 8953  
+[LoveDASDataset] total=4191 samples
+09/17 21:41:46 - mmengine - INFO - paramwise_options -- fg_head.weight:lr=0.0001
+09/17 21:41:46 - mmengine - INFO - paramwise_options -- fg_head.weight:weight_decay=0.01
+09/17 21:41:46 - mmengine - INFO - paramwise_options -- fg_head.weight:lr_mult=10.0
+09/17 21:41:46 - mmengine - INFO - paramwise_options -- fg_head.bias:lr=0.0001
+09/17 21:41:46 - mmengine - INFO - paramwise_options -- fg_head.bias:weight_decay=0.01
+09/17 21:41:46 - mmengine - INFO - paramwise_options -- fg_head.bias:lr_mult=10.0
+[LoveDASDataset] total=400 samples
+09/17 21:41:46 - mmengine - WARNING - The value of momentum in EMA is usually a small number,which is different from the conventional notion of momentum but got 0.999835. Please make sure the value is correct.
+09/17 21:41:46 - mmengine - INFO - Auto resumed from the latest checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained/epoch_16.pth.
+Loads checkpoint by local backend from path: /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained/epoch_16.pth
+09/17 21:41:51 - mmengine - INFO - Load checkpoint from /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained/epoch_16.pth
+09/17 21:41:51 - mmengine - INFO - resumed epoch: 16, iter: 67056
+09/17 21:41:51 - mmengine - WARNING - "FileClient" will be deprecated in future. Please use io functions in https://mmengine.readthedocs.io/en/latest/api/fileio.html#file-io
+09/17 21:41:51 - mmengine - WARNING - "HardDiskBackend" is the alias of "LocalBackend" and the former will be deprecated in future.
+09/17 21:41:51 - mmengine - INFO - Checkpoints will be saved to /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained.
+09/17 21:44:28 - mmengine - INFO - Epoch(train) [17][ 400/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:15:51  time: 0.3857  data_time: 0.0050  memory: 20117  grad_norm: 1.6273  loss: 0.1594
+09/17 21:47:03 - mmengine - INFO - Epoch(train) [17][ 800/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:09:57  time: 0.3864  data_time: 0.0054  memory: 13626  grad_norm: 1.9194  loss: 0.1365
+09/17 21:47:59 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260917_214140
+09/17 21:49:38 - mmengine - INFO - Epoch(train) [17][1200/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:06:28  time: 0.3862  data_time: 0.0055  memory: 13626  grad_norm: 1.3917  loss: 0.0979
