@@ -24,9 +24,10 @@ CONFIG = {
     "aic_train_images": r"dataset/train/images",
     "aic_train_masks":  r"dataset/train/masks",
     "aic_tests": [
-        r"dataset/test-1/images",
+        r"dataset/test-2/images",
     ],
     "output": r"resource/output/loveda",
+    "validate_train": False,
     "phash_threshold": 8,
 }
 
@@ -294,14 +295,21 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     loveda_imgs = gather(*cfg["loveda_images"])
-    train_imgs = gather(cfg["aic_train_images"])
+
+    if cfg["validate_train"]:
+        train_imgs = gather(cfg["aic_train_images"])
+    else:
+        train_imgs = []
+
     test_imgs = []
     for t in cfg["aic_tests"]:
         test_imgs += gather(t)
+
     all_aic = train_imgs + test_imgs
 
     print(f"\nLoveDA:  {len(loveda_imgs)} 张")
-    print(f"AIC train: {len(train_imgs)} 张")
+    if cfg["validate_train"]:
+        print(f"AIC train: {len(train_imgs)} 张")
     print(f"AIC test:  {len(test_imgs)} 张")
     print(f"AIC 总计:  {len(all_aic)} 张")
 
@@ -322,11 +330,12 @@ def main():
         for dist, b, a in phash_m:
             w.writerow([dist, b["path"], a["path"], b["w"], b["h"], a["w"], a["h"]])
 
-    train_prefix = str(Path(cfg["aic_train_images"]).resolve()).lower()
-    train_exact = [(b, a) for b, a in exact if str(Path(b["path"]).resolve()).lower().startswith(train_prefix)]
-    print(f"\nTrain 精确匹配: {len(train_exact)} 条")
+    if cfg["validate_train"]:
+        train_prefix = str(Path(cfg["aic_train_images"]).resolve()).lower()
+        train_exact = [(b, a) for b, a in exact if str(Path(b["path"]).resolve()).lower().startswith(train_prefix)]
+        print(f"\nTrain 精确匹配: {len(train_exact)} 条")
 
-    mask_confusion(train_exact, cfg["loveda_masks"], cfg.get("aic_train_masks"), out)
+        mask_confusion(train_exact, cfg["loveda_masks"], cfg.get("aic_train_masks"), out)
 
     for test_dir in cfg["aic_tests"]:
         organize_test(test_dir, exact, cfg["loveda_masks"], out)

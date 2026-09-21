@@ -318,7 +318,11 @@ class LightweightDomainModel(BaseModel):
         logits = self._forward(inputs)
         targets = torch.tensor([ds.get('gt_domain', 0) for ds in data_samples], dtype=torch.long, device=logits.device)
         weight = self.domain_class_weight.to(logits.device) if self.domain_class_weight is not None else None
-        loss = F.cross_entropy(logits, targets, weight=weight, label_smoothing=self.label_smoothing)
+        ce_loss = F.cross_entropy(logits, targets, weight=weight, label_smoothing=0.0)
+        probs = F.softmax(logits, dim=1)
+        p_true = probs.gather(1, targets.unsqueeze(1)).squeeze(1)
+        confidence_loss = (1.0 - p_true).pow(2).mean()
+        loss = ce_loss + 0.5 * confidence_loss
         return dict(loss=loss)
 
     def predict(self, inputs, data_samples=None):
@@ -407,7 +411,7 @@ def plot_training_curves(json_path):
     plt.title('Domain Classification Training Metrics', fontsize=11)
     plt.tight_layout()
 
-    out_path = 'Domain/work_dirs/domain_curves.png'
+    out_path = 'submit/work_dirs/domain_resnet18/domain_curves.png'
     plt.savefig(out_path, dpi=200, bbox_inches='tight')
     plt.close()
     print(f"[Plot] Training curves saved to {out_path}")
@@ -588,6 +592,8 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
     all_samples = data.get('samples', [])
     print(f"[INFO] Total samples: {len(all_samples)}")
 
+    domain_map = {'uvdd': 0, 'loveda': 1}
+
     results = []
     correct = 0
     uav_correct = 0
@@ -596,8 +602,14 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
     loveda_total = 0
 
     for s in tqdm(all_samples, desc='Full inference'):
-        img_path = s['img_path']
-        gt_domain = s['domain']
+        img_path = s['image']
+        domain = s['domain']
+
+        if domain not in domain_map:
+            print(f"[WARNING] Unknown domain: {domain}, skipping")
+            continue
+
+        gt_domain = domain_map[domain]
         basename = os.path.basename(img_path)
 
         img_tensor = _preprocess(img_path)
@@ -629,7 +641,7 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
             'basename': basename,
             'split': s.get('split', 'unknown'),
             'gt_domain': gt_domain,
-            'gt_domain_name': s.get('domain_name', 'unknown'),
+            'gt_domain_name': domain,
             'pred_domain': pred,
             'pred_domain_name': 'UVDD' if pred == 0 else 'LoveDA',
             'confidence': round(conf, 6),
@@ -719,7 +731,7 @@ def run_full_inference(cfg, checkpoint_path, out_path, device='cuda:0'):
             print(f"  ... and {len(errors)-30} more")
 
     plot_confidence_distribution(
-        results, 'Domain/work_dirs/domain_confidence.png', 
+        results, 'submit/work_dirs/domain_resnet18/domain_confidence.png',
         title=f'Full Inference Confidence Distribution\nAcc={acc:.4f} | UVDD={uav_acc:.4f} | LoveDA={loveda_acc:.4f}'
     )
 
@@ -731,7 +743,7 @@ def main():
     parser.add_argument('--work-dir', type=str, default='submit/work_dirs/domain_resnet18')
     parser.add_argument('--out', type=str, default='submit/work_dirs/domain_results.json')
     parser.add_argument('--checkpoint', type=str, default=None)
-    parser.add_argument('--max-epochs', type=int, default=32)
+    parser.add_argument('--max-epochs', type=int, default=None)
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--amp', action='store_true')
     args = parser.parse_args()

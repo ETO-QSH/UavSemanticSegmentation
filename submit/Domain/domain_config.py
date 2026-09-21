@@ -8,8 +8,7 @@ domain_class_weight = [0.5, 0.5]
 
 train_pipeline = [
     dict(type='LoadImageFromFile'),
-    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.8, 1.25), keep_ratio=True),
-    dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=1.0),
+    dict(type='Resize', scale=crop_size, keep_ratio=True),
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
     dict(type='PhotoMetricDistortion', brightness_delta=6, contrast_range=(0.85, 1.15), saturation_range=(0.85, 1.15), hue_delta=6),
@@ -66,22 +65,22 @@ model = dict(
 
 optim_wrapper = dict(
     type='OptimWrapper',
-    optimizer=dict(type='AdamW', lr=1e-4, betas=(0.9, 0.999), weight_decay=0.05),
+    optimizer=dict(type='AdamW', lr=1e-5, betas=(0.9, 0.999), weight_decay=0.05),
     paramwise_cfg=dict(
         custom_keys={
             'backbone': dict(lr_mult=1.0),
-            'decode_head': dict(lr_mult=4.0),
+            'decode_head': dict(lr_mult=1.0),
         }
     ),
     clip_grad=dict(max_norm=1.0)
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=0.1, by_epoch=True, begin=0, end=5),
-    dict(type='CosineAnnealingLR', eta_min=1e-6, by_epoch=True, begin=5, end=32)
+    dict(type='LinearLR', start_factor=0.1, by_epoch=True, begin=0, end=3),
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=8)
 ]
 
-train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=32, val_interval=1)
+train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=8, val_interval=1)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
@@ -92,7 +91,7 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=8,
+        max_keep_ckpts=1,
         save_best='domain/score',
         save_last=True,
         rule='greater',
@@ -111,7 +110,7 @@ custom_hooks = [
     ),
     dict(
         type='DomainMetricsLogger',
-        json_path='Domain/work_dirs/domain_metrics.json'
+        json_path='submit/metrics/domain_metrics.json'
     )
 ]
 

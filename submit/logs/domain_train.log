@@ -1,0 +1,669 @@
+nohup: ignoring input
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+[ClassWeight] UVDD(test): 0, LoveDA(test): 0
+[ClassWeight] domain_class_weight: [0.5, 0.5]
+============================================================
+  Domain Classification - ResNet18 Pretrained
+  Resolution: 1024x1024
+  Epochs: 50 | Label Smoothing: 0.1 | Dropout: 0.5
+  Target: 99.5%+ accuracy
+============================================================
+09/19 17:52:25 - mmengine - INFO - 
+------------------------------------------------------------
+System environment:
+    sys.platform: linux
+    Python: 3.10.20 (main, Jun 11 2026, 15:17:37) [GCC 14.3.0]
+    CUDA available: True
+    MUSA available: False
+    numpy_random_seed: 416628065
+    GPU 0: NVIDIA GeForce RTX 3090
+    CUDA_HOME: /root/miniconda3
+    NVCC: Cuda compilation tools, release 13.3, V13.3.73
+    GCC: gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+    PyTorch: 2.3.0+cu121
+    PyTorch compiling details: PyTorch built with:
+  - GCC 9.3
+  - C++ Version: 201703
+  - Intel(R) oneAPI Math Kernel Library Version 2022.2-Product Build 20220804 for Intel(R) 64 architecture applications
+  - Intel(R) MKL-DNN v3.3.6 (Git Hash 86e6af5974177e513fd3fee58425e1063e7f1361)
+  - OpenMP 201511 (a.k.a. OpenMP 4.5)
+  - LAPACK is enabled (usually provided by MKL)
+  - NNPACK is enabled
+  - CPU capability usage: AVX512
+  - CUDA Runtime 12.1
+  - NVCC architecture flags: -gencode;arch=compute_50,code=sm_50;-gencode;arch=compute_60,code=sm_60;-gencode;arch=compute_70,code=sm_70;-gencode;arch=compute_75,code=sm_75;-gencode;arch=compute_80,code=sm_80;-gencode;arch=compute_86,code=sm_86;-gencode;arch=compute_90,code=sm_90
+  - CuDNN 8.9.2
+  - Magma 2.6.1
+  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, CUDA_VERSION=12.1, CUDNN_VERSION=8.9.2, CXX_COMPILER=/opt/rh/devtoolset-9/root/usr/bin/c++, CXX_FLAGS= -D_GLIBCXX_USE_CXX11_ABI=0 -fabi-version=11 -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOROCTRACER -DUSE_FBGEMM -DUSE_QNNPACK -DUSE_PYTORCH_QNNPACK -DUSE_XNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-type-limits -Wno-array-bounds -Wno-unknown-pragmas -Wno-unused-parameter -Wno-unused-function -Wno-unused-result -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=pedantic -Wno-error=old-style-cast -Wno-missing-braces -fdiagnostics-color=always -faligned-new -Wno-unused-but-set-variable -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, PERF_WITH_AVX512=1, TORCH_VERSION=2.3.0, USE_CUDA=ON, USE_CUDNN=ON, USE_CUSPARSELT=1, USE_EXCEPTION_PTR=1, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=1, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, 
+
+    TorchVision: 0.18.0+cu121
+    OpenCV: 5.0.0
+    MMEngine: 0.10.7
+
+Runtime environment:
+    cudnn_benchmark: True
+    mp_cfg: {'mp_start_method': 'fork', 'opencv_num_threads': 0}
+    dist_cfg: {'backend': 'nccl'}
+    seed: 416628065
+    Distributed launcher: none
+    Distributed training: False
+    GPU number: 1
+------------------------------------------------------------
+
+09/19 17:52:25 - mmengine - INFO - Config:
+batch_size = 4
+crop_size = (
+    1024,
+    1024,
+)
+custom_hooks = [
+    dict(
+        ema_type='ExponentialMovingAverage',
+        momentum=0.999604,
+        priority='ABOVE_NORMAL',
+        type='EMAHook'),
+    dict(
+        json_path='Domain/work_dirs/domain_metrics.json',
+        type='DomainMetricsLogger'),
+]
+default_hooks = dict(
+    checkpoint=dict(
+        interval=1,
+        max_keep_ckpts=1,
+        rule='greater',
+        save_best='domain/score',
+        save_last=True,
+        type='CheckpointHook'),
+    logger=dict(interval=250, type='LoggerHook'),
+    param_scheduler=dict(type='ParamSchedulerHook'),
+    sampler_seed=dict(type='DistSamplerSeedHook'),
+    timer=dict(type='IterTimerHook'))
+default_scope = 'mmseg'
+domain_class_weight = [
+    0.5,
+    0.5,
+]
+env_cfg = dict(
+    cudnn_benchmark=True,
+    dist_cfg=dict(backend='nccl'),
+    mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0))
+half_momentum = 0.999604
+json_path = 'submit/domain_labels.json'
+load_from = None
+log_level = 'INFO'
+log_processor = dict(by_epoch=True)
+model = dict(
+    backbone=dict(out_channels=512, pretrained=True, type='ResNet18Backbone'),
+    data_preprocessor=dict(
+        bgr_to_rgb=True,
+        mean=[
+            123.675,
+            116.28,
+            103.53,
+        ],
+        pad_val=0,
+        seg_pad_val=0,
+        size=(
+            1024,
+            1024,
+        ),
+        std=[
+            58.395,
+            57.12,
+            57.375,
+        ],
+        type='SegDataPreProcessor'),
+    decode_head=dict(
+        dropout_ratio=0.5,
+        in_channels=512,
+        num_domains=2,
+        type='DomainClsHead'),
+    domain_class_weight=[
+        0.5,
+        0.5,
+    ],
+    label_smoothing=0.1,
+    type='LightweightDomainModel')
+num_domains = 2
+optim_wrapper = dict(
+    clip_grad=dict(max_norm=1.0),
+    optimizer=dict(
+        betas=(
+            0.9,
+            0.999,
+        ), lr=1e-05, type='AdamW', weight_decay=0.05),
+    paramwise_cfg=dict(
+        custom_keys=dict(
+            backbone=dict(lr_mult=1.0), decode_head=dict(lr_mult=1.0))),
+    type='OptimWrapper')
+param_scheduler = [
+    dict(begin=0, by_epoch=True, end=3, start_factor=0.1, type='LinearLR'),
+    dict(
+        begin=3, by_epoch=True, end=8, eta_min=1e-06,
+        type='CosineAnnealingLR'),
+]
+resume = True
+test_cfg = dict(type='TestLoop')
+test_dataloader = dict(
+    batch_size=4,
+    dataset=dict(
+        json_path='submit/domain_labels.json',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(keep_ratio=True, scale=(
+                1024,
+                1024,
+            ), type='Resize'),
+            dict(type='PackSegInputs'),
+        ],
+        split='val',
+        type='DomainDataset'),
+    num_workers=8,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+test_evaluator = dict(type='DomainAccuracy')
+train_cfg = dict(max_epochs=8, type='EpochBasedTrainLoop', val_interval=1)
+train_dataloader = dict(
+    batch_size=4,
+    dataset=dict(
+        json_path='submit/domain_labels.json',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(keep_ratio=True, scale=(
+                1024,
+                1024,
+            ), type='Resize'),
+            dict(direction='horizontal', prob=0.5, type='RandomFlip'),
+            dict(direction='vertical', prob=0.5, type='RandomFlip'),
+            dict(
+                brightness_delta=6,
+                contrast_range=(
+                    0.85,
+                    1.15,
+                ),
+                hue_delta=6,
+                saturation_range=(
+                    0.85,
+                    1.15,
+                ),
+                type='PhotoMetricDistortion'),
+            dict(type='PackSegInputs'),
+        ],
+        split='train',
+        type='DomainDataset'),
+    num_workers=8,
+    persistent_workers=True,
+    sampler=dict(shuffle=True, type='DefaultSampler'))
+train_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(keep_ratio=True, scale=(
+        1024,
+        1024,
+    ), type='Resize'),
+    dict(direction='horizontal', prob=0.5, type='RandomFlip'),
+    dict(direction='vertical', prob=0.5, type='RandomFlip'),
+    dict(
+        brightness_delta=6,
+        contrast_range=(
+            0.85,
+            1.15,
+        ),
+        hue_delta=6,
+        saturation_range=(
+            0.85,
+            1.15,
+        ),
+        type='PhotoMetricDistortion'),
+    dict(type='PackSegInputs'),
+]
+val_cfg = dict(type='ValLoop')
+val_dataloader = dict(
+    batch_size=4,
+    dataset=dict(
+        json_path='submit/domain_labels.json',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(keep_ratio=True, scale=(
+                1024,
+                1024,
+            ), type='Resize'),
+            dict(type='PackSegInputs'),
+        ],
+        split='val',
+        type='DomainDataset'),
+    num_workers=8,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+val_evaluator = dict(type='DomainAccuracy')
+val_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(keep_ratio=True, scale=(
+        1024,
+        1024,
+    ), type='Resize'),
+    dict(type='PackSegInputs'),
+]
+vis_backends = [
+    dict(type='LocalVisBackend'),
+]
+visualizer = dict(
+    name='visualizer',
+    type='SegLocalVisualizer',
+    vis_backends=[
+        dict(type='LocalVisBackend'),
+    ])
+work_dir = 'submit/work_dirs/domain_resnet18'
+
+[ResNet18Backbone] Loaded ImageNet pretrained weights
+09/19 17:52:26 - mmengine - INFO - Distributed training is not used, all SyncBatchNorm (SyncBN) layers in the model will be automatically reverted to BatchNormXd layers if they are used.
+09/19 17:52:26 - mmengine - INFO - Hooks will be executed in the following order:
+before_run:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_load_checkpoint:
+(ABOVE_NORMAL) EMAHook                            
+ -------------------- 
+before_train:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_train_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+(NORMAL      ) DistSamplerSeedHook                
+ -------------------- 
+before_train_iter:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_train_iter:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+after_train_epoch:
+(NORMAL      ) IterTimerHook                      
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_val:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_val_epoch:
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+before_val_iter:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_val_iter:
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_val_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) DomainMetricsLogger                
+ -------------------- 
+after_val:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_save_checkpoint:
+(ABOVE_NORMAL) EMAHook                            
+ -------------------- 
+after_train:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_test:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_test_epoch:
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+before_test_iter:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_test_iter:
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_test_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_test:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+after_run:
+(BELOW_NORMAL) LoggerHook                         
+(VERY_LOW    ) DomainMetricsLogger                
+ -------------------- 
+[DomainDataset] split='train' | 6996 samples
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.0.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer1.1.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.0.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.0.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.0.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.0.downsample.1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer2.1.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.0.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.0.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.0.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.0.downsample.1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer3.1.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.0.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.0.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.0.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.0.downsample.1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.conv1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.conv1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.conv1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn1.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn1.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn1.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn1.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn1.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn1.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.conv2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.conv2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.conv2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn2.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn2.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn2.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn2.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn2.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- backbone.layer4.1.bn2.bias:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- decode_head.fc.weight:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- decode_head.fc.weight:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- decode_head.fc.weight:lr_mult=1.0
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- decode_head.fc.bias:lr=1e-05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- decode_head.fc.bias:weight_decay=0.05
+09/19 17:52:26 - mmengine - INFO - paramwise_options -- decode_head.fc.bias:lr_mult=1.0
+[DomainDataset] split='val' | 500 samples
+09/19 17:52:26 - mmengine - WARNING - The value of momentum in EMA is usually a small number,which is different from the conventional notion of momentum but got 0.999604. Please make sure the value is correct.
+Did not find last_checkpoint to be resumed.
+09/19 17:52:26 - mmengine - INFO - Auto resumed from the latest checkpoint None.
+09/19 17:52:26 - mmengine - WARNING - "FileClient" will be deprecated in future. Please use io functions in https://mmengine.readthedocs.io/en/latest/api/fileio.html#file-io
+09/19 17:52:26 - mmengine - WARNING - "HardDiskBackend" is the alias of "LocalBackend" and the former will be deprecated in future.
+09/19 17:52:26 - mmengine - INFO - Checkpoints will be saved to /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/domain_resnet18.
+09/19 17:53:05 - mmengine - INFO - Epoch(train) [1][ 250/1749]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:35:30  time: 0.1427  data_time: 0.0043  memory: 6272  grad_norm: 13.4451  loss: 0.6581
+09/19 17:53:41 - mmengine - INFO - Epoch(train) [1][ 500/1749]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:33:22  time: 0.1411  data_time: 0.0040  memory: 2048  grad_norm: 14.5445  loss: 0.6728
+09/19 17:54:16 - mmengine - INFO - Epoch(train) [1][ 750/1749]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:32:14  time: 0.1401  data_time: 0.0041  memory: 2048  grad_norm: 7.0612  loss: 0.2365
+09/19 17:54:51 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 17:54:51 - mmengine - INFO - Epoch(train) [1][1000/1749]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:31:24  time: 0.1415  data_time: 0.0041  memory: 2048  grad_norm: 11.6667  loss: 0.4892
+09/19 17:55:27 - mmengine - INFO - Epoch(train) [1][1250/1749]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:30:40  time: 0.1434  data_time: 0.0040  memory: 2048  grad_norm: 9.1133  loss: 0.3190
+09/19 17:56:03 - mmengine - INFO - Epoch(train) [1][1500/1749]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:30:00  time: 0.1416  data_time: 0.0041  memory: 2048  grad_norm: 6.8539  loss: 0.2294
+09/19 17:56:38 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 17:56:38 - mmengine - INFO - Saving checkpoint at 1 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    2 | 0.75-0.90:    7 | 0.90-0.95:   11 | 0.95-0.99:  121 | 0.99-1.00:  359
+[Polarization] 0.9755 | [Sharpness] 1.0000 | [Score] 0.9922
+09/19 17:56:46 - mmengine - INFO - Epoch(val) [1][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9889  domain/uav_conf_std: 0.0174  domain/loveda_conf_mean: 0.9862  domain/loveda_conf_std: 0.0439  domain/conf_correct_mean: 0.9878  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9755  domain/sharpness: 1.0000  domain/high_conf_ratio: 0.9960  domain/low_conf_ratio: 0.0020  domain/conf_ratio: 0.9970  domain/entropy: 0.0510  domain/entropy_norm: 0.9264  domain/score: 0.9922  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0077  time: 0.0555
+09/19 17:56:46 - mmengine - INFO - The best checkpoint with 0.9922 domain/score at 1 epoch is saved to best_domain_score_epoch_1.pth.
+09/19 17:57:23 - mmengine - INFO - Epoch(train) [2][ 250/1749]  base_lr: 5.5000e-06 lr: 5.5000e-06  eta: 0:28:47  time: 0.1426  data_time: 0.0041  memory: 2048  grad_norm: 5.0794  loss: 0.1946
+09/19 17:57:23 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 17:57:58 - mmengine - INFO - Epoch(train) [2][ 500/1749]  base_lr: 5.5000e-06 lr: 5.5000e-06  eta: 0:28:08  time: 0.1425  data_time: 0.0040  memory: 2048  grad_norm: 13.8015  loss: 0.4720
+09/19 17:58:33 - mmengine - INFO - Epoch(train) [2][ 750/1749]  base_lr: 5.5000e-06 lr: 5.5000e-06  eta: 0:27:30  time: 0.1403  data_time: 0.0040  memory: 2048  grad_norm: 7.2575  loss: 0.1805
+09/19 17:59:09 - mmengine - INFO - Epoch(train) [2][1000/1749]  base_lr: 5.5000e-06 lr: 5.5000e-06  eta: 0:26:51  time: 0.1396  data_time: 0.0041  memory: 2048  grad_norm: 10.4969  loss: 0.3310
+09/19 17:59:44 - mmengine - INFO - Epoch(train) [2][1250/1749]  base_lr: 5.5000e-06 lr: 5.5000e-06  eta: 0:26:14  time: 0.1438  data_time: 0.0044  memory: 2048  grad_norm: 4.3400  loss: 0.0810
+09/19 17:59:44 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:00:20 - mmengine - INFO - Epoch(train) [2][1500/1749]  base_lr: 5.5000e-06 lr: 5.5000e-06  eta: 0:25:37  time: 0.1413  data_time: 0.0040  memory: 2048  grad_norm: 6.3124  loss: 0.1478
+09/19 18:00:55 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:00:55 - mmengine - INFO - Saving checkpoint at 2 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    0 | 0.75-0.90:    0 | 0.90-0.95:    2 | 0.95-0.99:    7 | 0.99-1.00:  491
+[Polarization] 0.9982 | [Sharpness] 1.0000 | [Score] 0.9994
+09/19 18:01:02 - mmengine - INFO - Epoch(val) [2][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9991  domain/uav_conf_std: 0.0046  domain/loveda_conf_mean: 0.9991  domain/loveda_conf_std: 0.0074  domain/conf_correct_mean: 0.9991  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9982  domain/sharpness: 1.0000  domain/high_conf_ratio: 1.0000  domain/low_conf_ratio: 0.0000  domain/conf_ratio: 1.0000  domain/entropy: 0.0044  domain/entropy_norm: 0.9936  domain/score: 0.9994  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0072  time: 0.0559
+09/19 18:01:02 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/domain_resnet18/best_domain_score_epoch_1.pth is removed
+09/19 18:01:03 - mmengine - INFO - The best checkpoint with 0.9994 domain/score at 2 epoch is saved to best_domain_score_epoch_2.pth.
+09/19 18:01:40 - mmengine - INFO - Epoch(train) [3][ 250/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:24:27  time: 0.1446  data_time: 0.0050  memory: 2048  grad_norm: 3.3354  loss: 0.3399
+09/19 18:02:17 - mmengine - INFO - Epoch(train) [3][ 500/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:23:53  time: 0.1498  data_time: 0.0055  memory: 2048  grad_norm: 2.5604  loss: 0.0841
+09/19 18:02:17 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:02:53 - mmengine - INFO - Epoch(train) [3][ 750/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:23:19  time: 0.1502  data_time: 0.0054  memory: 2048  grad_norm: 5.4087  loss: 0.0920
+09/19 18:03:30 - mmengine - INFO - Epoch(train) [3][1000/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:22:44  time: 0.1480  data_time: 0.0051  memory: 2048  grad_norm: 0.5196  loss: 0.0058
+09/19 18:04:06 - mmengine - INFO - Epoch(train) [3][1250/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:22:10  time: 0.1443  data_time: 0.0046  memory: 2048  grad_norm: 0.9866  loss: 0.0137
+09/19 18:04:43 - mmengine - INFO - Epoch(train) [3][1500/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:21:34  time: 0.1458  data_time: 0.0047  memory: 2048  grad_norm: 1.0196  loss: 0.0146
+09/19 18:04:43 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:05:19 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:05:19 - mmengine - INFO - Saving checkpoint at 3 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    0 | 0.75-0.90:    0 | 0.90-0.95:    1 | 0.95-0.99:    4 | 0.99-1.00:  495
+[Polarization] 0.9988 | [Sharpness] 1.0000 | [Score] 0.9996
+09/19 18:05:27 - mmengine - INFO - Epoch(val) [3][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9991  domain/uav_conf_std: 0.0050  domain/loveda_conf_mean: 0.9998  domain/loveda_conf_std: 0.0011  domain/conf_correct_mean: 0.9994  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9988  domain/sharpness: 1.0000  domain/high_conf_ratio: 1.0000  domain/low_conf_ratio: 0.0000  domain/conf_ratio: 1.0000  domain/entropy: 0.0032  domain/entropy_norm: 0.9954  domain/score: 0.9996  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0062  time: 0.0542
+09/19 18:05:27 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/domain_resnet18/best_domain_score_epoch_2.pth is removed
+09/19 18:05:27 - mmengine - INFO - The best checkpoint with 0.9996 domain/score at 3 epoch is saved to best_domain_score_epoch_3.pth.
+09/19 18:06:05 - mmengine - INFO - Epoch(train) [4][ 250/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:20:25  time: 0.1450  data_time: 0.0046  memory: 2048  grad_norm: 0.2050  loss: 0.0016
+09/19 18:06:41 - mmengine - INFO - Epoch(train) [4][ 500/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:19:49  time: 0.1439  data_time: 0.0048  memory: 2048  grad_norm: 4.2662  loss: 0.4417
+09/19 18:07:17 - mmengine - INFO - Epoch(train) [4][ 750/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:19:14  time: 0.1456  data_time: 0.0047  memory: 2048  grad_norm: 0.0515  loss: 0.0008
+09/19 18:07:18 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:07:54 - mmengine - INFO - Epoch(train) [4][1000/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:18:38  time: 0.1456  data_time: 0.0045  memory: 2048  grad_norm: 0.0681  loss: 0.0010
+09/19 18:08:30 - mmengine - INFO - Epoch(train) [4][1250/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:18:02  time: 0.1426  data_time: 0.0044  memory: 2048  grad_norm: 0.0695  loss: 0.0010
+09/19 18:09:07 - mmengine - INFO - Epoch(train) [4][1500/1749]  base_lr: 1.0000e-05 lr: 1.0000e-05  eta: 0:17:26  time: 0.1431  data_time: 0.0046  memory: 2048  grad_norm: 15.9843  loss: 1.3622
+09/19 18:09:41 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:09:41 - mmengine - INFO - Saving checkpoint at 4 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    0 | 0.75-0.90:    1 | 0.90-0.95:   16 | 0.95-0.99:   36 | 0.99-1.00:  447
+[Polarization] 0.9907 | [Sharpness] 1.0000 | [Score] 0.9971
+09/19 18:09:45 - mmengine - INFO - Epoch(val) [4][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9920  domain/uav_conf_std: 0.0185  domain/loveda_conf_mean: 0.9998  domain/loveda_conf_std: 0.0010  domain/conf_correct_mean: 0.9953  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9907  domain/sharpness: 1.0000  domain/high_conf_ratio: 1.0000  domain/low_conf_ratio: 0.0000  domain/conf_ratio: 1.0000  domain/entropy: 0.0209  domain/entropy_norm: 0.9699  domain/score: 0.9971  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0059  time: 0.0271
+09/19 18:09:45 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:10:16 - mmengine - INFO - Epoch(train) [5][ 250/1749]  base_lr: 9.1406e-06 lr: 9.1406e-06  eta: 0:16:08  time: 0.1462  data_time: 0.0047  memory: 2048  grad_norm: 0.0311  loss: 0.0005
+09/19 18:10:52 - mmengine - INFO - Epoch(train) [5][ 500/1749]  base_lr: 9.1406e-06 lr: 9.1406e-06  eta: 0:15:33  time: 0.1455  data_time: 0.0045  memory: 2048  grad_norm: 3.5475  loss: 0.4903
+09/19 18:11:29 - mmengine - INFO - Epoch(train) [5][ 750/1749]  base_lr: 9.1406e-06 lr: 9.1406e-06  eta: 0:14:57  time: 0.1461  data_time: 0.0045  memory: 2048  grad_norm: 0.0718  loss: 0.0007
+09/19 18:11:57 - mmengine - INFO - Epoch(train) [5][1000/1749]  base_lr: 9.1406e-06 lr: 9.1406e-06  eta: 0:14:15  time: 0.1456  data_time: 0.0046  memory: 2048  grad_norm: 0.0290  loss: 0.0004
+09/19 18:11:57 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:12:33 - mmengine - INFO - Epoch(train) [5][1250/1749]  base_lr: 9.1406e-06 lr: 9.1406e-06  eta: 0:13:40  time: 0.1460  data_time: 0.0046  memory: 2048  grad_norm: 0.0629  loss: 0.0007
+09/19 18:13:09 - mmengine - INFO - Epoch(train) [5][1500/1749]  base_lr: 9.1406e-06 lr: 9.1406e-06  eta: 0:13:04  time: 0.1458  data_time: 0.0046  memory: 2048  grad_norm: 0.0149  loss: 0.0003
+09/19 18:13:45 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:13:45 - mmengine - INFO - Saving checkpoint at 5 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    0 | 0.75-0.90:    2 | 0.90-0.95:    4 | 0.95-0.99:   12 | 0.99-1.00:  482
+[Polarization] 0.9960 | [Sharpness] 1.0000 | [Score] 0.9986
+09/19 18:13:52 - mmengine - INFO - Epoch(val) [5][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9970  domain/uav_conf_std: 0.0163  domain/loveda_conf_mean: 0.9993  domain/loveda_conf_std: 0.0056  domain/conf_correct_mean: 0.9980  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9960  domain/sharpness: 1.0000  domain/high_conf_ratio: 0.9980  domain/low_conf_ratio: 0.0000  domain/conf_ratio: 0.9990  domain/entropy: 0.0084  domain/entropy_norm: 0.9878  domain/score: 0.9986  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0062  time: 0.0542
+09/19 18:14:29 - mmengine - INFO - Epoch(train) [6][ 250/1749]  base_lr: 6.8906e-06 lr: 6.8906e-06  eta: 0:11:54  time: 0.1453  data_time: 0.0046  memory: 2048  grad_norm: 0.0148  loss: 0.0002
+09/19 18:14:30 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:15:05 - mmengine - INFO - Epoch(train) [6][ 500/1749]  base_lr: 6.8906e-06 lr: 6.8906e-06  eta: 0:11:19  time: 0.1429  data_time: 0.0046  memory: 2048  grad_norm: 3.6239  loss: 0.1900
+09/19 18:15:41 - mmengine - INFO - Epoch(train) [6][ 750/1749]  base_lr: 6.8906e-06 lr: 6.8906e-06  eta: 0:10:43  time: 0.1447  data_time: 0.0045  memory: 2048  grad_norm: 0.0593  loss: 0.0003
+09/19 18:16:18 - mmengine - INFO - Epoch(train) [6][1000/1749]  base_lr: 6.8906e-06 lr: 6.8906e-06  eta: 0:10:07  time: 0.1445  data_time: 0.0045  memory: 2048  grad_norm: 0.0635  loss: 0.0004
+09/19 18:16:54 - mmengine - INFO - Epoch(train) [6][1250/1749]  base_lr: 6.8906e-06 lr: 6.8906e-06  eta: 0:09:32  time: 0.1458  data_time: 0.0046  memory: 2048  grad_norm: 0.4141  loss: 0.0020
+09/19 18:16:55 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:17:30 - mmengine - INFO - Epoch(train) [6][1500/1749]  base_lr: 6.8906e-06 lr: 6.8906e-06  eta: 0:08:56  time: 0.1444  data_time: 0.0045  memory: 2048  grad_norm: 0.0521  loss: 0.0006
+09/19 18:18:07 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:18:07 - mmengine - INFO - Saving checkpoint at 6 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    1 | 0.75-0.90:    1 | 0.90-0.95:    8 | 0.95-0.99:   56 | 0.99-1.00:  434
+[Polarization] 0.9893 | [Sharpness] 1.0000 | [Score] 0.9964
+09/19 18:18:14 - mmengine - INFO - Epoch(val) [6][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9910  domain/uav_conf_std: 0.0249  domain/loveda_conf_mean: 0.9997  domain/loveda_conf_std: 0.0030  domain/conf_correct_mean: 0.9947  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9893  domain/sharpness: 1.0000  domain/high_conf_ratio: 0.9980  domain/low_conf_ratio: 0.0020  domain/conf_ratio: 0.9980  domain/entropy: 0.0233  domain/entropy_norm: 0.9663  domain/score: 0.9964  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0067  time: 0.0556
+09/19 18:18:51 - mmengine - INFO - Epoch(train) [7][ 250/1749]  base_lr: 4.1094e-06 lr: 4.1094e-06  eta: 0:07:45  time: 0.1467  data_time: 0.0050  memory: 2048  grad_norm: 0.0226  loss: 0.0003
+09/19 18:19:27 - mmengine - INFO - Epoch(train) [7][ 500/1749]  base_lr: 4.1094e-06 lr: 4.1094e-06  eta: 0:07:09  time: 0.1445  data_time: 0.0045  memory: 2048  grad_norm: 0.0281  loss: 0.0004
+09/19 18:19:28 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:20:03 - mmengine - INFO - Epoch(train) [7][ 750/1749]  base_lr: 4.1094e-06 lr: 4.1094e-06  eta: 0:06:34  time: 0.1452  data_time: 0.0045  memory: 2048  grad_norm: 0.1765  loss: 0.0010
+09/19 18:20:39 - mmengine - INFO - Epoch(train) [7][1000/1749]  base_lr: 4.1094e-06 lr: 4.1094e-06  eta: 0:05:58  time: 0.1444  data_time: 0.0045  memory: 2048  grad_norm: 0.0170  loss: 0.0003
+09/19 18:21:15 - mmengine - INFO - Epoch(train) [7][1250/1749]  base_lr: 4.1094e-06 lr: 4.1094e-06  eta: 0:05:22  time: 0.1439  data_time: 0.0045  memory: 2048  grad_norm: 0.0111  loss: 0.0002
+09/19 18:21:51 - mmengine - INFO - Epoch(train) [7][1500/1749]  base_lr: 4.1094e-06 lr: 4.1094e-06  eta: 0:04:46  time: 0.1423  data_time: 0.0046  memory: 2048  grad_norm: 0.0092  loss: 0.0002
+09/19 18:21:52 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:22:27 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:22:27 - mmengine - INFO - Saving checkpoint at 7 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    0 | 0.75-0.90:    2 | 0.90-0.95:   11 | 0.95-0.99:   50 | 0.99-1.00:  437
+[Polarization] 0.9900 | [Sharpness] 1.0000 | [Score] 0.9969
+09/19 18:22:34 - mmengine - INFO - Epoch(val) [7][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9922  domain/uav_conf_std: 0.0160  domain/loveda_conf_mean: 0.9988  domain/loveda_conf_std: 0.0123  domain/conf_correct_mean: 0.9950  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9900  domain/sharpness: 1.0000  domain/high_conf_ratio: 1.0000  domain/low_conf_ratio: 0.0000  domain/conf_ratio: 1.0000  domain/entropy: 0.0227  domain/entropy_norm: 0.9672  domain/score: 0.9969  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0070  time: 0.0549
+09/19 18:23:11 - mmengine - INFO - Epoch(train) [8][ 250/1749]  base_lr: 1.8594e-06 lr: 1.8594e-06  eta: 0:03:35  time: 0.1453  data_time: 0.0045  memory: 2048  grad_norm: 4.6104  loss: 0.3106
+09/19 18:23:47 - mmengine - INFO - Epoch(train) [8][ 500/1749]  base_lr: 1.8594e-06 lr: 1.8594e-06  eta: 0:02:59  time: 0.1445  data_time: 0.0046  memory: 2048  grad_norm: 0.0107  loss: 0.0001
+09/19 18:24:23 - mmengine - INFO - Epoch(train) [8][ 750/1749]  base_lr: 1.8594e-06 lr: 1.8594e-06  eta: 0:02:23  time: 0.1457  data_time: 0.0044  memory: 2048  grad_norm: 0.0052  loss: 0.0001
+09/19 18:24:24 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:24:59 - mmengine - INFO - Epoch(train) [8][1000/1749]  base_lr: 1.8594e-06 lr: 1.8594e-06  eta: 0:01:47  time: 0.1431  data_time: 0.0045  memory: 2048  grad_norm: 0.0209  loss: 0.0004
+09/19 18:25:36 - mmengine - INFO - Epoch(train) [8][1250/1749]  base_lr: 1.8594e-06 lr: 1.8594e-06  eta: 0:01:11  time: 0.1452  data_time: 0.0046  memory: 2048  grad_norm: 0.0155  loss: 0.0002
+09/19 18:26:12 - mmengine - INFO - Epoch(train) [8][1500/1749]  base_lr: 1.8594e-06 lr: 1.8594e-06  eta: 0:00:35  time: 0.1453  data_time: 0.0044  memory: 2048  grad_norm: 0.0133  loss: 0.0002
+09/19 18:26:48 - mmengine - INFO - Exp name: domain_config_20260919_175224
+09/19 18:26:48 - mmengine - INFO - Saving checkpoint at 8 epochs
+
+[Confidence Distribution] 0.00-0.50:    0 | 0.50-0.75:    0 | 0.75-0.90:    3 | 0.90-0.95:    6 | 0.95-0.99:   43 | 0.99-1.00:  448
+[Polarization] 0.9910 | [Sharpness] 1.0000 | [Score] 0.9971
+09/19 18:26:55 - mmengine - INFO - Epoch(val) [8][125/125]    domain/accuracy: 1.0000  domain/acc_score: 1.0000  domain/uav_accuracy: 1.0000  domain/loveda_accuracy: 1.0000  domain/uav_conf_mean: 0.9929  domain/uav_conf_std: 0.0151  domain/loveda_conf_mean: 0.9990  domain/loveda_conf_std: 0.0098  domain/conf_correct_mean: 0.9955  domain/conf_wrong_mean: 0.0000  domain/polarization: 0.9910  domain/sharpness: 1.0000  domain/high_conf_ratio: 1.0000  domain/low_conf_ratio: 0.0000  domain/conf_ratio: 1.0000  domain/entropy: 0.0211  domain/entropy_norm: 0.9695  domain/score: 0.9971  domain/uav_to_loveda_error: 0  domain/loveda_to_uav_error: 0  domain/total_samples: 500  data_time: 0.0061  time: 0.0544
+[Plot] Training curves saved to Domain/work_dirs/domain_curves.png

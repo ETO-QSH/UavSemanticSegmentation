@@ -234,7 +234,13 @@ class FGBGDDPMModel(BaseModel):
         logit = logits[:, 0][valid].float()
         y = target[valid].float()
 
-        bce = F.binary_cross_entropy_with_logits(logit, y)
+        weight = torch.where(
+            y > 0.5,
+            torch.full_like(y, self.fg_weight),
+            torch.full_like(y, self.bg_weight)
+        )
+
+        bce = F.binary_cross_entropy_with_logits(logit, y, weight=weight)
 
         prob_fg = torch.sigmoid(logit)
         prob_bg = 1.0 - prob_fg
@@ -245,7 +251,7 @@ class FGBGDDPMModel(BaseModel):
         dice_fg = 1.0 - (2.0 * inter_fg + 1.0) / (prob_fg.sum() + y.sum() + 1.0)
         dice_bg = 1.0 - (2.0 * inter_bg + 1.0) / (prob_bg.sum() + (1.0 - y).sum() + 1.0)
 
-        dice = 0.5 * (dice_fg + dice_bg)
+        dice = (self.fg_weight * dice_fg + self.bg_weight * dice_bg) / (self.fg_weight + self.bg_weight)
 
         return 0.5 * bce + 0.5 * dice
 
@@ -473,7 +479,7 @@ class MetricsRecorderHook(Hook):
 def main():
     parser = argparse.ArgumentParser(description='LoveDA DDPM Foreground / Background Adaptation')
     parser.add_argument('--config', type=str, default='DDPM-SegFormer/ddpm/cheater/ddpm_pretrained_config.py')
-    parser.add_argument('--work-dir', type=str, default='DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained')
+    parser.add_argument('--work-dir', type=str, default='DDPM-SegFormer/work_dirs/ddpm_pretrained')
     parser.add_argument('--load-from', type=str, default=None)
     parser.add_argument('--max-epochs', type=int, default=None)
     parser.add_argument('--eval-only', action='store_true')

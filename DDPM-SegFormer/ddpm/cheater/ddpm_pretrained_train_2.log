@@ -1,0 +1,994 @@
+nohup: ignoring input
+============================================================
+  DDPM - LoveDA Foreground / Background Adaptation
+  Train: LoveDA Train + Val samples
+  Val: 400 samples
+============================================================
+  Config: DDPM-SegFormer/ddpm/cheater/ddpm_pretrained_config.py
+  Work dir: DDPM-SegFormer/work_dirs/ddpm_pretrained
+  Max epochs: 32
+  Batch size: 1
+  AMP: False
+  Resume: True
+============================================================
+09/20 10:00:52 - mmengine - INFO - 
+------------------------------------------------------------
+System environment:
+    sys.platform: linux
+    Python: 3.10.20 (main, Jun 11 2026, 15:17:37) [GCC 14.3.0]
+    CUDA available: True
+    MUSA available: False
+    numpy_random_seed: 1446986599
+    GPU 0: NVIDIA GeForce RTX 3090
+    CUDA_HOME: /usr/local/cuda
+    NVCC: Cuda compilation tools, release 12.1, V12.1.105
+    GCC: gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+    PyTorch: 2.3.0+cu121
+    PyTorch compiling details: PyTorch built with:
+  - GCC 9.3
+  - C++ Version: 201703
+  - Intel(R) oneAPI Math Kernel Library Version 2022.2-Product Build 20220804 for Intel(R) 64 architecture applications
+  - Intel(R) MKL-DNN v3.3.6 (Git Hash 86e6af5974177e513fd3fee58425e1063e7f1361)
+  - OpenMP 201511 (a.k.a. OpenMP 4.5)
+  - LAPACK is enabled (usually provided by MKL)
+  - NNPACK is enabled
+  - CPU capability usage: AVX512
+  - CUDA Runtime 12.1
+  - NVCC architecture flags: -gencode;arch=compute_50,code=sm_50;-gencode;arch=compute_60,code=sm_60;-gencode;arch=compute_70,code=sm_70;-gencode;arch=compute_75,code=sm_75;-gencode;arch=compute_80,code=sm_80;-gencode;arch=compute_86,code=sm_86;-gencode;arch=compute_90,code=sm_90
+  - CuDNN 8.9.2
+  - Magma 2.6.1
+  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, CUDA_VERSION=12.1, CUDNN_VERSION=8.9.2, CXX_COMPILER=/opt/rh/devtoolset-9/root/usr/bin/c++, CXX_FLAGS= -D_GLIBCXX_USE_CXX11_ABI=0 -fabi-version=11 -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOROCTRACER -DUSE_FBGEMM -DUSE_QNNPACK -DUSE_PYTORCH_QNNPACK -DUSE_XNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-type-limits -Wno-array-bounds -Wno-unknown-pragmas -Wno-unused-parameter -Wno-unused-function -Wno-unused-result -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=pedantic -Wno-error=old-style-cast -Wno-missing-braces -fdiagnostics-color=always -faligned-new -Wno-unused-but-set-variable -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, PERF_WITH_AVX512=1, TORCH_VERSION=2.3.0, USE_CUDA=ON, USE_CUDNN=ON, USE_CUSPARSELT=1, USE_EXCEPTION_PTR=1, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=1, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, 
+
+    TorchVision: 0.18.0+cu121
+    OpenCV: 5.0.0
+    MMEngine: 0.10.7
+
+Runtime environment:
+    cudnn_benchmark: True
+    mp_cfg: {'mp_start_method': 'fork', 'opencv_num_threads': 0}
+    dist_cfg: {'backend': 'nccl'}
+    seed: 1446986599
+    Distributed launcher: none
+    Distributed training: False
+    GPU number: 1
+------------------------------------------------------------
+
+09/20 10:00:52 - mmengine - INFO - Config:
+LOVE_DA_IMAGES = [
+    'resource/dataset/LoveDA/Train/Rural/images_png',
+    'resource/dataset/LoveDA/Train/Urban/images_png',
+    'resource/dataset/LoveDA/Val/Rural/images_png',
+    'resource/dataset/LoveDA/Val/Urban/images_png',
+]
+LOVE_DA_MASKS = [
+    'resource/dataset/LoveDA/Train/Rural/masks_png',
+    'resource/dataset/LoveDA/Train/Urban/masks_png',
+    'resource/dataset/LoveDA/Val/Rural/masks_png',
+    'resource/dataset/LoveDA/Val/Urban/masks_png',
+]
+_meta_keys = (
+    'img_path',
+    'seg_map_path',
+    'domain',
+    'domain_name',
+    'ori_shape',
+    'img_shape',
+    'pad_shape',
+    'scale_factor',
+    'flip',
+    'flip_direction',
+)
+batch_size = 1
+crop_size = (
+    256,
+    256,
+)
+custom_hooks = [
+    dict(
+        ema_type='ExponentialMovingAverage',
+        momentum=0.999835,
+        priority='ABOVE_NORMAL',
+        type='EMAHook'),
+    dict(
+        json_path='../../metrics/pretrained_metrics.json',
+        keep_line=60.0,
+        stop_miou=90.0,
+        type='MetricsRecorderHook'),
+]
+default_hooks = dict(
+    checkpoint=dict(
+        interval=1,
+        max_keep_ckpts=1,
+        save_best='loveda/mIoU',
+        save_last=True,
+        save_optimizer=True,
+        save_param_scheduler=True,
+        type='CheckpointHook'),
+    logger=dict(interval=400, type='LoggerHook'),
+    param_scheduler=dict(type='ParamSchedulerHook'),
+    sampler_seed=dict(type='DistSamplerSeedHook'),
+    timer=dict(type='IterTimerHook'))
+default_scope = 'mmseg'
+env_cfg = dict(
+    cudnn_benchmark=True,
+    dist_cfg=dict(backend='nccl'),
+    mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0))
+half_momentum = 0.999835
+ignore_index = 0
+load_from = None
+log_level = 'INFO'
+log_processor = dict(by_epoch=True, window_size=10)
+model = dict(
+    attn_res=[
+        16,
+    ],
+    bg_classes=[
+        1,
+    ],
+    bg_weight=1.3972,
+    channel_mults=[
+        1,
+        2,
+        4,
+        8,
+        8,
+    ],
+    dropout=0.0,
+    fg_classes=[
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+    ],
+    fg_weight=0.7786,
+    ignore_index=0,
+    image_size=256,
+    in_channel=3,
+    inner_channel=128,
+    norm_groups=32,
+    num_timesteps=2000,
+    out_channel=3,
+    pretrained='pretrain/ddpm_pretrained.pth',
+    res_blocks=2,
+    train_timesteps=[
+        50,
+        100,
+    ],
+    type='FGBGDDPMModel',
+    use_noise=True,
+    with_noise_level_emb=True)
+num_classes = 9
+optim_wrapper = dict(
+    clip_grad=dict(max_norm=1.0),
+    loss_scale='dynamic',
+    optimizer=dict(
+        betas=(
+            0.9,
+            0.999,
+        ), lr=1e-05, type='AdamW', weight_decay=0.01),
+    paramwise_cfg=dict(custom_keys=dict(fg_head=dict(lr_mult=10.0))),
+    type='AmpOptimWrapper')
+param_scheduler = [
+    dict(
+        begin=0,
+        by_epoch=True,
+        end=5,
+        start_factor=0.1111111111111111,
+        type='LinearLR'),
+    dict(begin=5, by_epoch=True, end=32, eta_min=0, power=1.0, type='PolyLR'),
+]
+resume = True
+test_cfg = dict(type='TestLoop')
+test_dataloader = dict(
+    batch_size=1,
+    dataset=dict(
+        image_dirs=[
+            'resource/dataset/LoveDA/Train/Rural/images_png',
+            'resource/dataset/LoveDA/Train/Urban/images_png',
+            'resource/dataset/LoveDA/Val/Rural/images_png',
+            'resource/dataset/LoveDA/Val/Urban/images_png',
+        ],
+        mask_dirs=[
+            'resource/dataset/LoveDA/Train/Rural/masks_png',
+            'resource/dataset/LoveDA/Train/Urban/masks_png',
+            'resource/dataset/LoveDA/Val/Rural/masks_png',
+            'resource/dataset/LoveDA/Val/Urban/masks_png',
+        ],
+        num_samples=400,
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(type='LoadAnnotations'),
+            dict(keep_ratio=False, scale=(
+                256,
+                256,
+            ), type='Resize'),
+            dict(
+                meta_keys=(
+                    'img_path',
+                    'seg_map_path',
+                    'domain',
+                    'domain_name',
+                    'ori_shape',
+                    'img_shape',
+                    'pad_shape',
+                    'scale_factor',
+                    'flip',
+                    'flip_direction',
+                ),
+                type='PackSegInputs'),
+        ],
+        type='LoveDASDataset'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+test_evaluator = dict(ignore_index=0, type='FGBGMetric')
+test_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(keep_ratio=False, scale=(
+        256,
+        256,
+    ), type='Resize'),
+    dict(
+        meta_keys=(
+            'img_path',
+            'seg_map_path',
+            'domain',
+            'domain_name',
+            'ori_shape',
+            'img_shape',
+            'pad_shape',
+            'scale_factor',
+            'flip',
+            'flip_direction',
+        ),
+        type='PackSegInputs'),
+]
+train_cfg = dict(max_epochs=32, type='EpochBasedTrainLoop', val_interval=1)
+train_dataloader = dict(
+    batch_size=1,
+    dataset=dict(
+        image_dirs=[
+            'resource/dataset/LoveDA/Train/Rural/images_png',
+            'resource/dataset/LoveDA/Train/Urban/images_png',
+            'resource/dataset/LoveDA/Val/Rural/images_png',
+            'resource/dataset/LoveDA/Val/Urban/images_png',
+        ],
+        mask_dirs=[
+            'resource/dataset/LoveDA/Train/Rural/masks_png',
+            'resource/dataset/LoveDA/Train/Urban/masks_png',
+            'resource/dataset/LoveDA/Val/Rural/masks_png',
+            'resource/dataset/LoveDA/Val/Urban/masks_png',
+        ],
+        num_samples=4191,
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(type='LoadAnnotations'),
+            dict(keep_ratio=False, scale=(
+                256,
+                256,
+            ), type='Resize'),
+            dict(direction='horizontal', prob=0.5, type='RandomFlip'),
+            dict(direction='vertical', prob=0.5, type='RandomFlip'),
+            dict(
+                brightness_delta=6,
+                contrast_range=(
+                    0.85,
+                    1.15,
+                ),
+                hue_delta=6,
+                saturation_range=(
+                    0.85,
+                    1.15,
+                ),
+                type='PhotoMetricDistortion'),
+            dict(
+                meta_keys=(
+                    'img_path',
+                    'seg_map_path',
+                    'domain',
+                    'domain_name',
+                    'ori_shape',
+                    'img_shape',
+                    'pad_shape',
+                    'scale_factor',
+                    'flip',
+                    'flip_direction',
+                ),
+                type='PackSegInputs'),
+        ],
+        type='LoveDASDataset'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=True, type='DefaultSampler'))
+train_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(keep_ratio=False, scale=(
+        256,
+        256,
+    ), type='Resize'),
+    dict(direction='horizontal', prob=0.5, type='RandomFlip'),
+    dict(direction='vertical', prob=0.5, type='RandomFlip'),
+    dict(
+        brightness_delta=6,
+        contrast_range=(
+            0.85,
+            1.15,
+        ),
+        hue_delta=6,
+        saturation_range=(
+            0.85,
+            1.15,
+        ),
+        type='PhotoMetricDistortion'),
+    dict(
+        meta_keys=(
+            'img_path',
+            'seg_map_path',
+            'domain',
+            'domain_name',
+            'ori_shape',
+            'img_shape',
+            'pad_shape',
+            'scale_factor',
+            'flip',
+            'flip_direction',
+        ),
+        type='PackSegInputs'),
+]
+val_cfg = dict(type='ValLoop')
+val_dataloader = dict(
+    batch_size=1,
+    dataset=dict(
+        image_dirs=[
+            'resource/dataset/LoveDA/Train/Rural/images_png',
+            'resource/dataset/LoveDA/Train/Urban/images_png',
+            'resource/dataset/LoveDA/Val/Rural/images_png',
+            'resource/dataset/LoveDA/Val/Urban/images_png',
+        ],
+        mask_dirs=[
+            'resource/dataset/LoveDA/Train/Rural/masks_png',
+            'resource/dataset/LoveDA/Train/Urban/masks_png',
+            'resource/dataset/LoveDA/Val/Rural/masks_png',
+            'resource/dataset/LoveDA/Val/Urban/masks_png',
+        ],
+        num_samples=400,
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(type='LoadAnnotations'),
+            dict(keep_ratio=False, scale=(
+                256,
+                256,
+            ), type='Resize'),
+            dict(
+                meta_keys=(
+                    'img_path',
+                    'seg_map_path',
+                    'domain',
+                    'domain_name',
+                    'ori_shape',
+                    'img_shape',
+                    'pad_shape',
+                    'scale_factor',
+                    'flip',
+                    'flip_direction',
+                ),
+                type='PackSegInputs'),
+        ],
+        type='LoveDASDataset'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+val_evaluator = dict(ignore_index=0, type='FGBGMetric')
+val_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(keep_ratio=False, scale=(
+        256,
+        256,
+    ), type='Resize'),
+    dict(
+        meta_keys=(
+            'img_path',
+            'seg_map_path',
+            'domain',
+            'domain_name',
+            'ori_shape',
+            'img_shape',
+            'pad_shape',
+            'scale_factor',
+            'flip',
+            'flip_direction',
+        ),
+        type='PackSegInputs'),
+]
+work_dir = 'DDPM-SegFormer/work_dirs/ddpm_pretrained'
+
+[DDPM] Loaded pretrained: pretrain/ddpm_pretrained.pth
+[DDPM] Loaded keys: 362
+[DDPM] Missing keys: 0
+[DDPM] Unexpected keys: 0
+09/20 10:00:56 - mmengine - INFO - Distributed training is not used, all SyncBatchNorm (SyncBN) layers in the model will be automatically reverted to BatchNormXd layers if they are used.
+09/20 10:00:56 - mmengine - INFO - Hooks will be executed in the following order:
+before_run:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(BELOW_NORMAL) LoggerHook                         
+(VERY_LOW    ) MetricsRecorderHook                
+ -------------------- 
+after_load_checkpoint:
+(ABOVE_NORMAL) EMAHook                            
+ -------------------- 
+before_train:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_train_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+(NORMAL      ) DistSamplerSeedHook                
+ -------------------- 
+before_train_iter:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_train_iter:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) MetricsRecorderHook                
+ -------------------- 
+after_train_epoch:
+(NORMAL      ) IterTimerHook                      
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) MetricsRecorderHook                
+ -------------------- 
+before_val:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_val_epoch:
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+before_val_iter:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_val_iter:
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_val_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) MetricsRecorderHook                
+ -------------------- 
+after_val:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_save_checkpoint:
+(ABOVE_NORMAL) EMAHook                            
+ -------------------- 
+after_train:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_test:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_test_epoch:
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+before_test_iter:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_test_iter:
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_test_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(ABOVE_NORMAL) EMAHook                            
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_test:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+after_run:
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+[LoveDASDataset] total=4191 samples
+09/20 10:00:56 - mmengine - INFO - paramwise_options -- fg_head.weight:lr=0.0001
+09/20 10:00:56 - mmengine - INFO - paramwise_options -- fg_head.weight:weight_decay=0.01
+09/20 10:00:56 - mmengine - INFO - paramwise_options -- fg_head.weight:lr_mult=10.0
+09/20 10:00:56 - mmengine - INFO - paramwise_options -- fg_head.bias:lr=0.0001
+09/20 10:00:56 - mmengine - INFO - paramwise_options -- fg_head.bias:weight_decay=0.01
+09/20 10:00:56 - mmengine - INFO - paramwise_options -- fg_head.bias:lr_mult=10.0
+[LoveDASDataset] total=400 samples
+09/20 10:00:57 - mmengine - WARNING - The value of momentum in EMA is usually a small number,which is different from the conventional notion of momentum but got 0.999835. Please make sure the value is correct.
+09/20 10:00:57 - mmengine - INFO - Auto resumed from the latest checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_16.pth.
+Loads checkpoint by local backend from path: /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_16.pth
+09/20 10:01:00 - mmengine - INFO - Load checkpoint from /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_16.pth
+09/20 10:01:00 - mmengine - INFO - resumed epoch: 16, iter: 67056
+09/20 10:01:00 - mmengine - WARNING - "FileClient" will be deprecated in future. Please use io functions in https://mmengine.readthedocs.io/en/latest/api/fileio.html#file-io
+09/20 10:01:00 - mmengine - WARNING - "HardDiskBackend" is the alias of "LocalBackend" and the former will be deprecated in future.
+09/20 10:01:00 - mmengine - INFO - Checkpoints will be saved to /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained.
+09/20 10:03:40 - mmengine - INFO - Epoch(train) [17][ 400/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:24:30  time: 0.3834  data_time: 0.0051  memory: 20114  grad_norm: 2.6211  loss: 0.2536
+09/20 10:06:17 - mmengine - INFO - Epoch(train) [17][ 800/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:16:47  time: 0.3891  data_time: 0.0053  memory: 13631  grad_norm: 3.1022  loss: 0.3696
+09/20 10:07:14 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:08:56 - mmengine - INFO - Epoch(train) [17][1200/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:14:54  time: 0.4090  data_time: 0.0047  memory: 13631  grad_norm: 4.2010  loss: 0.2980
+09/20 10:11:33 - mmengine - INFO - Epoch(train) [17][1600/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:11:27  time: 0.4057  data_time: 0.0044  memory: 13631  grad_norm: 1.6171  loss: 0.2191
+09/20 10:13:49 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:14:11 - mmengine - INFO - Epoch(train) [17][2000/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:08:40  time: 0.3992  data_time: 0.0052  memory: 13631  grad_norm: 2.1834  loss: 0.2184
+09/20 10:16:47 - mmengine - INFO - Epoch(train) [17][2400/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:04:58  time: 0.3852  data_time: 0.0048  memory: 13631  grad_norm: 4.5994  loss: 0.3421
+09/20 10:19:24 - mmengine - INFO - Epoch(train) [17][2800/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 7:01:47  time: 0.3857  data_time: 0.0048  memory: 13631  grad_norm: 2.7742  loss: 0.3152
+09/20 10:20:20 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:22:00 - mmengine - INFO - Epoch(train) [17][3200/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 6:58:35  time: 0.3857  data_time: 0.0048  memory: 13631  grad_norm: 4.1373  loss: 0.3595
+09/20 10:24:35 - mmengine - INFO - Epoch(train) [17][3600/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 6:55:30  time: 0.3834  data_time: 0.0048  memory: 13631  grad_norm: 3.4991  loss: 0.2934
+09/20 10:26:49 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:27:12 - mmengine - INFO - Epoch(train) [17][4000/4191]  base_lr: 5.7692e-06 lr: 5.7692e-06  eta: 6:52:41  time: 0.3853  data_time: 0.0047  memory: 13631  grad_norm: 4.0282  loss: 0.3239
+09/20 10:28:27 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:28:27 - mmengine - INFO - Saving checkpoint at 17 epochs
+09/20 10:29:39 - mmengine - INFO - Epoch(val) [17][400/400]    eta: 0:00:00  time: 0.1461  data_time: 0.0013  memory: 13631  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8445
+BG IoU   : 0.6314
+mIoU     : 0.7379
+mAcc     : 0.8689
+aAcc     : 0.8772
+================================================================================
+09/20 10:29:49 - mmengine - INFO - Epoch(val) [17][400/400]    loveda/mIoU: 0.7379  loveda/mAcc: 0.8689  loveda/aAcc: 0.8772  data_time: 0.0021  time: 0.1505
+09/20 10:29:54 - mmengine - INFO - The best checkpoint with 0.7379 loveda/mIoU at 17 epoch is saved to best_loveda_mIoU_epoch_17.pth.
+09/20 10:30:07 - mmengine - INFO - [Checkpoint] mIoU=73.79% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_17.pth
+09/20 10:32:44 - mmengine - INFO - Epoch(train) [18][ 400/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:48:55  time: 0.3903  data_time: 0.0041  memory: 13635  grad_norm: 3.2142  loss: 0.2843
+09/20 10:35:03 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:35:21 - mmengine - INFO - Epoch(train) [18][ 800/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:46:13  time: 0.3867  data_time: 0.0048  memory: 13633  grad_norm: 3.8981  loss: 0.3576
+09/20 10:37:57 - mmengine - INFO - Epoch(train) [18][1200/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:43:22  time: 0.3958  data_time: 0.0044  memory: 13633  grad_norm: 3.8412  loss: 0.2997
+09/20 10:40:33 - mmengine - INFO - Epoch(train) [18][1600/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:40:33  time: 0.3891  data_time: 0.0046  memory: 13633  grad_norm: 4.6410  loss: 0.3626
+09/20 10:41:33 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:43:10 - mmengine - INFO - Epoch(train) [18][2000/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:37:56  time: 0.3860  data_time: 0.0047  memory: 13633  grad_norm: 5.2927  loss: 0.3326
+09/20 10:45:48 - mmengine - INFO - Epoch(train) [18][2400/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:35:28  time: 0.3845  data_time: 0.0050  memory: 13633  grad_norm: 3.3672  loss: 0.2819
+09/20 10:48:07 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:48:26 - mmengine - INFO - Epoch(train) [18][2800/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:33:03  time: 0.3974  data_time: 0.0042  memory: 13633  grad_norm: 3.1041  loss: 0.2853
+09/20 10:51:05 - mmengine - INFO - Epoch(train) [18][3200/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:30:38  time: 0.3854  data_time: 0.0046  memory: 13633  grad_norm: 5.9190  loss: 0.3182
+09/20 10:53:43 - mmengine - INFO - Epoch(train) [18][3600/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:28:08  time: 0.4049  data_time: 0.0041  memory: 13633  grad_norm: 6.8146  loss: 0.3346
+09/20 10:54:44 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:56:19 - mmengine - INFO - Epoch(train) [18][4000/4191]  base_lr: 5.3846e-06 lr: 5.3846e-06  eta: 6:25:21  time: 0.3840  data_time: 0.0050  memory: 13633  grad_norm: 3.7683  loss: 0.2849
+09/20 10:57:32 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 10:57:32 - mmengine - INFO - Saving checkpoint at 18 epochs
+09/20 10:58:43 - mmengine - INFO - Epoch(val) [18][400/400]    eta: 0:00:00  time: 0.1466  data_time: 0.0015  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8582
+BG IoU   : 0.6440
+mIoU     : 0.7511
+mAcc     : 0.8671
+aAcc     : 0.8871
+================================================================================
+09/20 10:58:52 - mmengine - INFO - Epoch(val) [18][400/400]    loveda/mIoU: 0.7511  loveda/mAcc: 0.8671  loveda/aAcc: 0.8871  data_time: 0.0018  time: 0.1463
+09/20 10:58:52 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_17.pth is removed
+09/20 10:58:58 - mmengine - INFO - The best checkpoint with 0.7511 loveda/mIoU at 18 epoch is saved to best_loveda_mIoU_epoch_18.pth.
+09/20 10:59:10 - mmengine - INFO - [Checkpoint] mIoU=75.11% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_18.pth
+09/20 11:01:43 - mmengine - INFO - Epoch(train) [19][ 400/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:20:56  time: 0.3860  data_time: 0.0050  memory: 13633  grad_norm: 4.8437  loss: 0.2587
+09/20 11:02:46 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:04:18 - mmengine - INFO - Epoch(train) [19][ 800/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:18:03  time: 0.3850  data_time: 0.0051  memory: 13633  grad_norm: 2.7057  loss: 0.2709
+09/20 11:06:51 - mmengine - INFO - Epoch(train) [19][1200/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:15:07  time: 0.3839  data_time: 0.0050  memory: 13633  grad_norm: 3.6463  loss: 0.3150
+09/20 11:09:11 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:09:26 - mmengine - INFO - Epoch(train) [19][1600/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:12:16  time: 0.3850  data_time: 0.0046  memory: 13633  grad_norm: 4.4369  loss: 0.3435
+09/20 11:12:00 - mmengine - INFO - Epoch(train) [19][2000/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:09:27  time: 0.3853  data_time: 0.0048  memory: 13633  grad_norm: 4.2757  loss: 0.3488
+09/20 11:14:34 - mmengine - INFO - Epoch(train) [19][2400/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:06:39  time: 0.3851  data_time: 0.0048  memory: 13633  grad_norm: 2.1685  loss: 0.2501
+09/20 11:15:37 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:17:08 - mmengine - INFO - Epoch(train) [19][2800/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:03:49  time: 0.3838  data_time: 0.0047  memory: 13633  grad_norm: 12.8358  loss: 0.3405
+09/20 11:19:44 - mmengine - INFO - Epoch(train) [19][3200/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 6:01:13  time: 0.3856  data_time: 0.0050  memory: 13633  grad_norm: 7.1862  loss: 0.3042
+09/20 11:22:08 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:22:23 - mmengine - INFO - Epoch(train) [19][3600/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 5:58:46  time: 0.3840  data_time: 0.0045  memory: 13633  grad_norm: 4.8148  loss: 0.3956
+09/20 11:24:59 - mmengine - INFO - Epoch(train) [19][4000/4191]  base_lr: 5.0000e-06 lr: 5.0000e-06  eta: 5:56:10  time: 0.4099  data_time: 0.0041  memory: 13633  grad_norm: 6.4848  loss: 0.3080
+09/20 11:26:14 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:26:14 - mmengine - INFO - Saving checkpoint at 19 epochs
+09/20 11:27:24 - mmengine - INFO - Epoch(val) [19][400/400]    eta: 0:00:00  time: 0.1461  data_time: 0.0014  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8731
+BG IoU   : 0.6630
+mIoU     : 0.7680
+mAcc     : 0.8685
+aAcc     : 0.8985
+================================================================================
+09/20 11:27:34 - mmengine - INFO - Epoch(val) [19][400/400]    loveda/mIoU: 0.7680  loveda/mAcc: 0.8685  loveda/aAcc: 0.8985  data_time: 0.0018  time: 0.1461
+09/20 11:27:34 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_18.pth is removed
+09/20 11:27:40 - mmengine - INFO - The best checkpoint with 0.7680 loveda/mIoU at 19 epoch is saved to best_loveda_mIoU_epoch_19.pth.
+09/20 11:27:52 - mmengine - INFO - [Checkpoint] mIoU=76.80% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_19.pth
+09/20 11:30:19 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:30:30 - mmengine - INFO - Epoch(train) [20][ 400/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:52:26  time: 0.3877  data_time: 0.0045  memory: 13633  grad_norm: 5.6323  loss: 0.2585
+09/20 11:33:08 - mmengine - INFO - Epoch(train) [20][ 800/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:49:55  time: 0.4034  data_time: 0.0038  memory: 13633  grad_norm: 8.8062  loss: 0.3829
+09/20 11:35:45 - mmengine - INFO - Epoch(train) [20][1200/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:47:23  time: 0.3916  data_time: 0.0049  memory: 13633  grad_norm: 2.4402  loss: 0.2556
+09/20 11:36:53 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:38:25 - mmengine - INFO - Epoch(train) [20][1600/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:44:56  time: 0.3875  data_time: 0.0051  memory: 13633  grad_norm: 3.6352  loss: 0.2535
+09/20 11:41:02 - mmengine - INFO - Epoch(train) [20][2000/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:42:24  time: 0.4080  data_time: 0.0040  memory: 13633  grad_norm: 6.0341  loss: 0.3010
+09/20 11:43:29 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:43:40 - mmengine - INFO - Epoch(train) [20][2400/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:39:52  time: 0.4015  data_time: 0.0048  memory: 13633  grad_norm: 3.8961  loss: 0.3416
+09/20 11:46:19 - mmengine - INFO - Epoch(train) [20][2800/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:37:22  time: 0.4042  data_time: 0.0040  memory: 13633  grad_norm: 7.4752  loss: 0.3263
+09/20 11:48:56 - mmengine - INFO - Epoch(train) [20][3200/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:34:46  time: 0.4006  data_time: 0.0041  memory: 13633  grad_norm: 4.6526  loss: 0.3290
+09/20 11:50:03 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:51:33 - mmengine - INFO - Epoch(train) [20][3600/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:32:11  time: 0.4003  data_time: 0.0047  memory: 13633  grad_norm: 4.6423  loss: 0.3088
+09/20 11:54:09 - mmengine - INFO - Epoch(train) [20][4000/4191]  base_lr: 4.6154e-06 lr: 4.6154e-06  eta: 5:29:32  time: 0.3889  data_time: 0.0049  memory: 13633  grad_norm: 3.7297  loss: 0.3194
+09/20 11:55:23 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:55:23 - mmengine - INFO - Saving checkpoint at 20 epochs
+09/20 11:56:34 - mmengine - INFO - Epoch(val) [20][400/400]    eta: 0:00:00  time: 0.1466  data_time: 0.0015  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8707
+BG IoU   : 0.6713
+mIoU     : 0.7710
+mAcc     : 0.8806
+aAcc     : 0.8977
+================================================================================
+09/20 11:56:44 - mmengine - INFO - Epoch(val) [20][400/400]    loveda/mIoU: 0.7710  loveda/mAcc: 0.8806  loveda/aAcc: 0.8977  data_time: 0.0019  time: 0.1467
+09/20 11:56:44 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_19.pth is removed
+09/20 11:56:50 - mmengine - INFO - The best checkpoint with 0.7710 loveda/mIoU at 20 epoch is saved to best_loveda_mIoU_epoch_20.pth.
+09/20 11:57:02 - mmengine - INFO - [Checkpoint] mIoU=77.10% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_20.pth
+09/20 11:58:12 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 11:59:37 - mmengine - INFO - Epoch(train) [21][ 400/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:25:34  time: 0.3864  data_time: 0.0047  memory: 13633  grad_norm: 3.2376  loss: 0.3141
+09/20 12:02:16 - mmengine - INFO - Epoch(train) [21][ 800/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:23:03  time: 0.4056  data_time: 0.0043  memory: 13633  grad_norm: 3.5000  loss: 0.2674
+09/20 12:04:47 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:04:55 - mmengine - INFO - Epoch(train) [21][1200/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:20:34  time: 0.4275  data_time: 0.0051  memory: 13633  grad_norm: 2.9710  loss: 0.2716
+09/20 12:07:34 - mmengine - INFO - Epoch(train) [21][1600/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:18:02  time: 0.4063  data_time: 0.0039  memory: 13633  grad_norm: 3.6675  loss: 0.3018
+09/20 12:10:13 - mmengine - INFO - Epoch(train) [21][2000/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:15:32  time: 0.4070  data_time: 0.0051  memory: 13633  grad_norm: 2.6754  loss: 0.2524
+09/20 12:11:26 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:12:54 - mmengine - INFO - Epoch(train) [21][2400/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:13:04  time: 0.4046  data_time: 0.0040  memory: 13633  grad_norm: 2.7983  loss: 0.2441
+09/20 12:15:35 - mmengine - INFO - Epoch(train) [21][2800/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:10:38  time: 0.4005  data_time: 0.0044  memory: 13633  grad_norm: 5.1906  loss: 0.2978
+09/20 12:18:09 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:18:17 - mmengine - INFO - Epoch(train) [21][3200/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:08:12  time: 0.4076  data_time: 0.0048  memory: 13633  grad_norm: 2.9043  loss: 0.2714
+09/20 12:20:57 - mmengine - INFO - Epoch(train) [21][3600/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:05:41  time: 0.4000  data_time: 0.0051  memory: 13633  grad_norm: 3.0674  loss: 0.2667
+09/20 12:23:41 - mmengine - INFO - Epoch(train) [21][4000/4191]  base_lr: 4.2308e-06 lr: 4.2308e-06  eta: 5:03:20  time: 0.4160  data_time: 0.0056  memory: 13633  grad_norm: 2.3120  loss: 0.2195
+09/20 12:24:56 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:25:01 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:25:01 - mmengine - INFO - Saving checkpoint at 21 epochs
+09/20 12:26:14 - mmengine - INFO - Epoch(val) [21][400/400]    eta: 0:00:00  time: 0.1467  data_time: 0.0015  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8770
+BG IoU   : 0.6831
+mIoU     : 0.7800
+mAcc     : 0.8848
+aAcc     : 0.9028
+================================================================================
+09/20 12:26:26 - mmengine - INFO - Epoch(val) [21][400/400]    loveda/mIoU: 0.7800  loveda/mAcc: 0.8848  loveda/aAcc: 0.9028  data_time: 0.0023  time: 0.1472
+09/20 12:26:26 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_20.pth is removed
+09/20 12:26:31 - mmengine - INFO - The best checkpoint with 0.7800 loveda/mIoU at 21 epoch is saved to best_loveda_mIoU_epoch_21.pth.
+09/20 12:26:44 - mmengine - INFO - [Checkpoint] mIoU=78.00% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_21.pth
+09/20 12:29:26 - mmengine - INFO - Epoch(train) [22][ 400/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:59:46  time: 0.4078  data_time: 0.0048  memory: 13633  grad_norm: 3.5684  loss: 0.2517
+09/20 12:32:08 - mmengine - INFO - Epoch(train) [22][ 800/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:57:17  time: 0.3872  data_time: 0.0050  memory: 13633  grad_norm: 3.4353  loss: 0.3009
+09/20 12:33:24 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:34:50 - mmengine - INFO - Epoch(train) [22][1200/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:54:50  time: 0.4093  data_time: 0.0041  memory: 13633  grad_norm: 2.0384  loss: 0.2084
+09/20 12:37:32 - mmengine - INFO - Epoch(train) [22][1600/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:52:21  time: 0.4104  data_time: 0.0042  memory: 13633  grad_norm: 2.7184  loss: 0.2504
+09/20 12:40:10 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:40:14 - mmengine - INFO - Epoch(train) [22][2000/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:49:51  time: 0.4133  data_time: 0.0053  memory: 13633  grad_norm: 2.4051  loss: 0.2539
+09/20 12:42:56 - mmengine - INFO - Epoch(train) [22][2400/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:47:21  time: 0.4087  data_time: 0.0052  memory: 13633  grad_norm: 4.3484  loss: 0.2409
+09/20 12:45:38 - mmengine - INFO - Epoch(train) [22][2800/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:44:50  time: 0.4073  data_time: 0.0049  memory: 13633  grad_norm: 4.2770  loss: 0.2753
+09/20 12:46:55 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:48:21 - mmengine - INFO - Epoch(train) [22][3200/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:42:20  time: 0.4060  data_time: 0.0052  memory: 13633  grad_norm: 3.3396  loss: 0.2978
+09/20 12:50:59 - mmengine - INFO - Epoch(train) [22][3600/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:39:43  time: 0.3868  data_time: 0.0048  memory: 13633  grad_norm: 3.3294  loss: 0.2654
+09/20 12:53:32 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:53:36 - mmengine - INFO - Epoch(train) [22][4000/4191]  base_lr: 3.8462e-06 lr: 3.8462e-06  eta: 4:37:04  time: 0.3939  data_time: 0.0043  memory: 13633  grad_norm: 3.7062  loss: 0.2469
+09/20 12:54:50 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 12:54:50 - mmengine - INFO - Saving checkpoint at 22 epochs
+09/20 12:56:02 - mmengine - INFO - Epoch(val) [22][400/400]    eta: 0:00:00  time: 0.1466  data_time: 0.0016  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8783
+BG IoU   : 0.6864
+mIoU     : 0.7823
+mAcc     : 0.8866
+aAcc     : 0.9039
+================================================================================
+09/20 12:56:12 - mmengine - INFO - Epoch(val) [22][400/400]    loveda/mIoU: 0.7823  loveda/mAcc: 0.8866  loveda/aAcc: 0.9039  data_time: 0.0018  time: 0.1466
+09/20 12:56:12 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_21.pth is removed
+09/20 12:56:17 - mmengine - INFO - The best checkpoint with 0.7823 loveda/mIoU at 22 epoch is saved to best_loveda_mIoU_epoch_22.pth.
+09/20 12:56:29 - mmengine - INFO - [Checkpoint] mIoU=78.23% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_22.pth
+09/20 12:59:05 - mmengine - INFO - Epoch(train) [23][ 400/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:33:04  time: 0.3995  data_time: 0.0041  memory: 13633  grad_norm: 5.6160  loss: 0.2822
+09/20 13:01:40 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:01:40 - mmengine - INFO - Epoch(train) [23][ 800/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:30:23  time: 0.3842  data_time: 0.0050  memory: 13633  grad_norm: 6.0432  loss: 0.2266
+09/20 13:04:15 - mmengine - INFO - Epoch(train) [23][1200/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:27:41  time: 0.3833  data_time: 0.0049  memory: 13633  grad_norm: 4.2859  loss: 0.2831
+09/20 13:06:51 - mmengine - INFO - Epoch(train) [23][1600/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:24:59  time: 0.3863  data_time: 0.0049  memory: 13633  grad_norm: 7.2089  loss: 0.3300
+09/20 13:08:07 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:09:27 - mmengine - INFO - Epoch(train) [23][2000/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:22:19  time: 0.4040  data_time: 0.0042  memory: 13633  grad_norm: 2.9601  loss: 0.2742
+09/20 13:12:03 - mmengine - INFO - Epoch(train) [23][2400/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:19:38  time: 0.3871  data_time: 0.0049  memory: 13633  grad_norm: 4.0137  loss: 0.2910
+09/20 13:14:38 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:14:39 - mmengine - INFO - Epoch(train) [23][2800/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:16:58  time: 0.4036  data_time: 0.0041  memory: 13633  grad_norm: 2.5178  loss: 0.2555
+09/20 13:17:14 - mmengine - INFO - Epoch(train) [23][3200/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:14:17  time: 0.3843  data_time: 0.0051  memory: 13633  grad_norm: 2.3239  loss: 0.2393
+09/20 13:19:48 - mmengine - INFO - Epoch(train) [23][3600/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:11:35  time: 0.3886  data_time: 0.0047  memory: 13633  grad_norm: 4.1156  loss: 0.2576
+09/20 13:21:06 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:22:25 - mmengine - INFO - Epoch(train) [23][4000/4191]  base_lr: 3.4615e-06 lr: 3.4615e-06  eta: 4:08:55  time: 0.3862  data_time: 0.0051  memory: 13633  grad_norm: 3.6327  loss: 0.2677
+09/20 13:23:39 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:23:39 - mmengine - INFO - Saving checkpoint at 23 epochs
+09/20 13:24:51 - mmengine - INFO - Epoch(val) [23][400/400]    eta: 0:00:00  time: 0.1465  data_time: 0.0015  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8860
+BG IoU   : 0.7080
+mIoU     : 0.7970
+mAcc     : 0.8996
+aAcc     : 0.9107
+================================================================================
+09/20 13:25:00 - mmengine - INFO - Epoch(val) [23][400/400]    loveda/mIoU: 0.7970  loveda/mAcc: 0.8996  loveda/aAcc: 0.9107  data_time: 0.0018  time: 0.1466
+09/20 13:25:01 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_22.pth is removed
+09/20 13:25:06 - mmengine - INFO - The best checkpoint with 0.7970 loveda/mIoU at 23 epoch is saved to best_loveda_mIoU_epoch_23.pth.
+09/20 13:25:20 - mmengine - INFO - [Checkpoint] mIoU=79.70% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_23.pth
+09/20 13:27:54 - mmengine - INFO - Epoch(train) [24][ 400/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 4:04:58  time: 0.3956  data_time: 0.0049  memory: 13633  grad_norm: 2.5072  loss: 0.1906
+09/20 13:29:14 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:30:29 - mmengine - INFO - Epoch(train) [24][ 800/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 4:02:17  time: 0.3932  data_time: 0.0050  memory: 13633  grad_norm: 4.1354  loss: 0.2995
+09/20 13:33:03 - mmengine - INFO - Epoch(train) [24][1200/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:59:35  time: 0.3865  data_time: 0.0049  memory: 13633  grad_norm: 3.2861  loss: 0.2452
+09/20 13:35:38 - mmengine - INFO - Epoch(train) [24][1600/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:56:55  time: 0.3862  data_time: 0.0049  memory: 13633  grad_norm: 2.8246  loss: 0.2407
+09/20 13:35:41 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:38:13 - mmengine - INFO - Epoch(train) [24][2000/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:54:15  time: 0.3863  data_time: 0.0049  memory: 13633  grad_norm: 5.2973  loss: 0.2874
+09/20 13:40:48 - mmengine - INFO - Epoch(train) [24][2400/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:51:34  time: 0.3840  data_time: 0.0050  memory: 13633  grad_norm: 2.6716  loss: 0.2528
+09/20 13:42:08 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:43:22 - mmengine - INFO - Epoch(train) [24][2800/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:48:53  time: 0.3863  data_time: 0.0050  memory: 13633  grad_norm: 2.6470  loss: 0.2098
+09/20 13:45:56 - mmengine - INFO - Epoch(train) [24][3200/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:46:12  time: 0.3832  data_time: 0.0049  memory: 13633  grad_norm: 5.9910  loss: 0.2904
+09/20 13:48:30 - mmengine - INFO - Epoch(train) [24][3600/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:43:31  time: 0.3850  data_time: 0.0048  memory: 13633  grad_norm: 6.3748  loss: 0.2684
+09/20 13:48:33 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:51:04 - mmengine - INFO - Epoch(train) [24][4000/4191]  base_lr: 3.0769e-06 lr: 3.0769e-06  eta: 3:40:51  time: 0.3856  data_time: 0.0050  memory: 13633  grad_norm: 3.6931  loss: 0.2302
+09/20 13:52:18 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:52:18 - mmengine - INFO - Saving checkpoint at 24 epochs
+09/20 13:53:29 - mmengine - INFO - Epoch(val) [24][400/400]    eta: 0:00:00  time: 0.1464  data_time: 0.0014  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8943
+BG IoU   : 0.7200
+mIoU     : 0.8072
+mAcc     : 0.8998
+aAcc     : 0.9169
+================================================================================
+09/20 13:53:38 - mmengine - INFO - Epoch(val) [24][400/400]    loveda/mIoU: 0.8072  loveda/mAcc: 0.8998  loveda/aAcc: 0.9169  data_time: 0.0017  time: 0.1465
+09/20 13:53:38 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_23.pth is removed
+09/20 13:53:44 - mmengine - INFO - The best checkpoint with 0.8072 loveda/mIoU at 24 epoch is saved to best_loveda_mIoU_epoch_24.pth.
+09/20 13:53:57 - mmengine - INFO - [Checkpoint] mIoU=80.72% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_24.pth
+09/20 13:56:31 - mmengine - INFO - Epoch(train) [25][ 400/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:36:54  time: 0.3862  data_time: 0.0049  memory: 13633  grad_norm: 2.3569  loss: 0.2007
+09/20 13:56:37 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 13:59:07 - mmengine - INFO - Epoch(train) [25][ 800/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:34:16  time: 0.3857  data_time: 0.0050  memory: 13633  grad_norm: 3.3710  loss: 0.2007
+09/20 14:01:43 - mmengine - INFO - Epoch(train) [25][1200/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:31:37  time: 0.3854  data_time: 0.0051  memory: 13633  grad_norm: 2.9279  loss: 0.2446
+09/20 14:03:07 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:04:18 - mmengine - INFO - Epoch(train) [25][1600/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:28:58  time: 0.3856  data_time: 0.0051  memory: 13633  grad_norm: 3.5747  loss: 0.2295
+09/20 14:06:54 - mmengine - INFO - Epoch(train) [25][2000/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:26:20  time: 0.4043  data_time: 0.0040  memory: 13633  grad_norm: 8.1405  loss: 0.2798
+09/20 14:09:28 - mmengine - INFO - Epoch(train) [25][2400/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:23:40  time: 0.3837  data_time: 0.0050  memory: 13633  grad_norm: 3.2195  loss: 0.2023
+09/20 14:09:34 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:12:02 - mmengine - INFO - Epoch(train) [25][2800/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:21:01  time: 0.3860  data_time: 0.0049  memory: 13633  grad_norm: 2.9454  loss: 0.2511
+09/20 14:14:37 - mmengine - INFO - Epoch(train) [25][3200/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:18:22  time: 0.3854  data_time: 0.0049  memory: 13633  grad_norm: 2.8311  loss: 0.2325
+09/20 14:16:01 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:17:12 - mmengine - INFO - Epoch(train) [25][3600/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:15:43  time: 0.3870  data_time: 0.0050  memory: 13633  grad_norm: 2.8038  loss: 0.2536
+09/20 14:19:47 - mmengine - INFO - Epoch(train) [25][4000/4191]  base_lr: 2.6923e-06 lr: 2.6923e-06  eta: 3:13:05  time: 0.3866  data_time: 0.0049  memory: 13633  grad_norm: 2.6239  loss: 0.2419
+09/20 14:21:01 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:21:01 - mmengine - INFO - Saving checkpoint at 25 epochs
+09/20 14:22:13 - mmengine - INFO - Epoch(val) [25][400/400]    eta: 0:00:00  time: 0.1468  data_time: 0.0015  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.8971
+BG IoU   : 0.7283
+mIoU     : 0.8127
+mAcc     : 0.9047
+aAcc     : 0.9194
+================================================================================
+09/20 14:22:22 - mmengine - INFO - Epoch(val) [25][400/400]    loveda/mIoU: 0.8127  loveda/mAcc: 0.9047  loveda/aAcc: 0.9194  data_time: 0.0018  time: 0.1469
+09/20 14:22:22 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_24.pth is removed
+09/20 14:22:28 - mmengine - INFO - The best checkpoint with 0.8127 loveda/mIoU at 25 epoch is saved to best_loveda_mIoU_epoch_25.pth.
+09/20 14:22:41 - mmengine - INFO - [Checkpoint] mIoU=81.27% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_25.pth
+09/20 14:24:09 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:25:16 - mmengine - INFO - Epoch(train) [26][ 400/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 3:09:11  time: 0.3837  data_time: 0.0050  memory: 13633  grad_norm: 3.5180  loss: 0.2124
+09/20 14:27:50 - mmengine - INFO - Epoch(train) [26][ 800/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 3:06:32  time: 0.3844  data_time: 0.0048  memory: 13633  grad_norm: 2.3181  loss: 0.2231
+09/20 14:30:24 - mmengine - INFO - Epoch(train) [26][1200/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 3:03:53  time: 0.3852  data_time: 0.0050  memory: 13633  grad_norm: 3.3064  loss: 0.2180
+09/20 14:30:34 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:32:58 - mmengine - INFO - Epoch(train) [26][1600/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 3:01:14  time: 0.3857  data_time: 0.0050  memory: 13633  grad_norm: 4.0317  loss: 0.2227
+09/20 14:35:33 - mmengine - INFO - Epoch(train) [26][2000/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 2:58:35  time: 0.3853  data_time: 0.0051  memory: 13633  grad_norm: 3.2344  loss: 0.1879
+09/20 14:37:00 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:38:07 - mmengine - INFO - Epoch(train) [26][2400/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 2:55:57  time: 0.3844  data_time: 0.0050  memory: 13633  grad_norm: 5.7938  loss: 0.2564
+09/20 14:40:41 - mmengine - INFO - Epoch(train) [26][2800/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 2:53:18  time: 0.3860  data_time: 0.0050  memory: 13633  grad_norm: 1.9188  loss: 0.2092
+09/20 14:43:15 - mmengine - INFO - Epoch(train) [26][3200/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 2:50:40  time: 0.3826  data_time: 0.0050  memory: 13633  grad_norm: 1.7529  loss: 0.1809
+09/20 14:43:25 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:45:49 - mmengine - INFO - Epoch(train) [26][3600/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 2:48:01  time: 0.3845  data_time: 0.0050  memory: 13633  grad_norm: 2.8560  loss: 0.2720
+09/20 14:48:23 - mmengine - INFO - Epoch(train) [26][4000/4191]  base_lr: 2.3077e-06 lr: 2.3077e-06  eta: 2:45:23  time: 0.3841  data_time: 0.0051  memory: 13633  grad_norm: 8.4388  loss: 0.3303
+09/20 14:49:37 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:49:37 - mmengine - INFO - Saving checkpoint at 26 epochs
+09/20 14:50:47 - mmengine - INFO - Epoch(val) [26][400/400]    eta: 0:00:00  time: 0.1468  data_time: 0.0014  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.9003
+BG IoU   : 0.7365
+mIoU     : 0.8184
+mAcc     : 0.9089
+aAcc     : 0.9220
+================================================================================
+09/20 14:50:56 - mmengine - INFO - Epoch(val) [26][400/400]    loveda/mIoU: 0.8184  loveda/mAcc: 0.9089  loveda/aAcc: 0.9220  data_time: 0.0018  time: 0.1469
+09/20 14:50:56 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_25.pth is removed
+09/20 14:51:02 - mmengine - INFO - The best checkpoint with 0.8184 loveda/mIoU at 26 epoch is saved to best_loveda_mIoU_epoch_26.pth.
+09/20 14:51:14 - mmengine - INFO - [Checkpoint] mIoU=81.84% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_26.pth
+09/20 14:51:27 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:53:47 - mmengine - INFO - Epoch(train) [27][ 400/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:41:29  time: 0.3835  data_time: 0.0050  memory: 13633  grad_norm: 5.6856  loss: 0.2854
+09/20 14:56:21 - mmengine - INFO - Epoch(train) [27][ 800/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:38:50  time: 0.3821  data_time: 0.0049  memory: 13633  grad_norm: 14.2248  loss: 0.2594
+09/20 14:57:51 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 14:58:55 - mmengine - INFO - Epoch(train) [27][1200/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:36:12  time: 0.3832  data_time: 0.0049  memory: 13633  grad_norm: 3.5310  loss: 0.2405
+09/20 15:01:28 - mmengine - INFO - Epoch(train) [27][1600/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:33:34  time: 0.3831  data_time: 0.0050  memory: 13633  grad_norm: 2.5744  loss: 0.1964
+09/20 15:04:02 - mmengine - INFO - Epoch(train) [27][2000/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:30:56  time: 0.3841  data_time: 0.0051  memory: 13633  grad_norm: 2.6040  loss: 0.1930
+09/20 15:04:15 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:06:35 - mmengine - INFO - Epoch(train) [27][2400/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:28:18  time: 0.3828  data_time: 0.0050  memory: 13633  grad_norm: 2.1753  loss: 0.2469
+09/20 15:09:10 - mmengine - INFO - Epoch(train) [27][2800/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:25:40  time: 0.3877  data_time: 0.0048  memory: 13633  grad_norm: 3.9360  loss: 0.2514
+09/20 15:10:40 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:11:43 - mmengine - INFO - Epoch(train) [27][3200/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:23:02  time: 0.3834  data_time: 0.0051  memory: 13633  grad_norm: 1.8289  loss: 0.2066
+09/20 15:14:17 - mmengine - INFO - Epoch(train) [27][3600/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:20:24  time: 0.3838  data_time: 0.0049  memory: 13633  grad_norm: 2.1494  loss: 0.2062
+09/20 15:16:51 - mmengine - INFO - Epoch(train) [27][4000/4191]  base_lr: 1.9231e-06 lr: 1.9231e-06  eta: 2:17:47  time: 0.3852  data_time: 0.0049  memory: 13633  grad_norm: 3.6186  loss: 0.2316
+09/20 15:17:04 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:18:05 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:18:05 - mmengine - INFO - Saving checkpoint at 27 epochs
+09/20 15:19:15 - mmengine - INFO - Epoch(val) [27][400/400]    eta: 0:00:00  time: 0.1464  data_time: 0.0015  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.9034
+BG IoU   : 0.7424
+mIoU     : 0.8229
+mAcc     : 0.9104
+aAcc     : 0.9245
+================================================================================
+09/20 15:19:25 - mmengine - INFO - Epoch(val) [27][400/400]    loveda/mIoU: 0.8229  loveda/mAcc: 0.9104  loveda/aAcc: 0.9245  data_time: 0.0017  time: 0.1463
+09/20 15:19:25 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_26.pth is removed
+09/20 15:19:30 - mmengine - INFO - The best checkpoint with 0.8229 loveda/mIoU at 27 epoch is saved to best_loveda_mIoU_epoch_27.pth.
+09/20 15:19:42 - mmengine - INFO - [Checkpoint] mIoU=82.29% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_27.pth
+09/20 15:22:16 - mmengine - INFO - Epoch(train) [28][ 400/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 2:13:54  time: 0.3847  data_time: 0.0050  memory: 13633  grad_norm: 6.2874  loss: 0.2051
+09/20 15:24:50 - mmengine - INFO - Epoch(train) [28][ 800/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 2:11:17  time: 0.3994  data_time: 0.0043  memory: 13633  grad_norm: 5.7891  loss: 0.2578
+09/20 15:25:07 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:27:24 - mmengine - INFO - Epoch(train) [28][1200/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 2:08:40  time: 0.3841  data_time: 0.0050  memory: 13633  grad_norm: 3.5409  loss: 0.2055
+09/20 15:29:58 - mmengine - INFO - Epoch(train) [28][1600/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 2:06:02  time: 0.3837  data_time: 0.0050  memory: 13633  grad_norm: 1.5468  loss: 0.1412
+09/20 15:31:32 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:32:32 - mmengine - INFO - Epoch(train) [28][2000/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 2:03:25  time: 0.3869  data_time: 0.0051  memory: 13633  grad_norm: 3.0340  loss: 0.2010
+09/20 15:35:06 - mmengine - INFO - Epoch(train) [28][2400/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 2:00:48  time: 0.3848  data_time: 0.0050  memory: 13633  grad_norm: 3.8028  loss: 0.2213
+09/20 15:37:41 - mmengine - INFO - Epoch(train) [28][2800/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 1:58:11  time: 0.3850  data_time: 0.0049  memory: 13633  grad_norm: 2.3493  loss: 0.1987
+09/20 15:37:57 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:40:15 - mmengine - INFO - Epoch(train) [28][3200/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 1:55:34  time: 0.3873  data_time: 0.0049  memory: 13633  grad_norm: 1.6061  loss: 0.1629
+09/20 15:42:49 - mmengine - INFO - Epoch(train) [28][3600/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 1:52:57  time: 0.3859  data_time: 0.0049  memory: 13633  grad_norm: 4.1306  loss: 0.2865
+09/20 15:44:23 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:45:24 - mmengine - INFO - Epoch(train) [28][4000/4191]  base_lr: 1.5385e-06 lr: 1.5385e-06  eta: 1:50:20  time: 0.3859  data_time: 0.0049  memory: 13633  grad_norm: 2.9211  loss: 0.1846
+09/20 15:46:38 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:46:38 - mmengine - INFO - Saving checkpoint at 28 epochs
+09/20 15:47:48 - mmengine - INFO - Epoch(val) [28][400/400]    eta: 0:00:00  time: 0.1470  data_time: 0.0014  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.9056
+BG IoU   : 0.7489
+mIoU     : 0.8273
+mAcc     : 0.9144
+aAcc     : 0.9263
+================================================================================
+09/20 15:47:59 - mmengine - INFO - Epoch(val) [28][400/400]    loveda/mIoU: 0.8273  loveda/mAcc: 0.9144  loveda/aAcc: 0.9263  data_time: 0.0018  time: 0.1470
+09/20 15:47:59 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_27.pth is removed
+09/20 15:48:04 - mmengine - INFO - The best checkpoint with 0.8273 loveda/mIoU at 28 epoch is saved to best_loveda_mIoU_epoch_28.pth.
+09/20 15:48:15 - mmengine - INFO - [Checkpoint] mIoU=82.73% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_28.pth
+09/20 15:50:50 - mmengine - INFO - Epoch(train) [29][ 400/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:46:29  time: 0.3852  data_time: 0.0049  memory: 13633  grad_norm: 2.9038  loss: 0.2117
+09/20 15:52:28 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 15:53:25 - mmengine - INFO - Epoch(train) [29][ 800/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:43:52  time: 0.3859  data_time: 0.0050  memory: 13633  grad_norm: 3.1071  loss: 0.2079
+09/20 15:56:00 - mmengine - INFO - Epoch(train) [29][1200/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:41:16  time: 0.3853  data_time: 0.0049  memory: 13633  grad_norm: 3.1601  loss: 0.2352
+09/20 15:58:35 - mmengine - INFO - Epoch(train) [29][1600/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:38:39  time: 0.3858  data_time: 0.0049  memory: 13633  grad_norm: 2.9965  loss: 0.2075
+09/20 15:58:55 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:01:10 - mmengine - INFO - Epoch(train) [29][2000/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:36:03  time: 0.3853  data_time: 0.0050  memory: 13633  grad_norm: 2.6731  loss: 0.2047
+09/20 16:03:45 - mmengine - INFO - Epoch(train) [29][2400/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:33:26  time: 0.3849  data_time: 0.0051  memory: 13633  grad_norm: 5.0319  loss: 0.1936
+09/20 16:05:22 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:06:19 - mmengine - INFO - Epoch(train) [29][2800/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:30:50  time: 0.3852  data_time: 0.0050  memory: 13633  grad_norm: 2.3325  loss: 0.1940
+09/20 16:08:54 - mmengine - INFO - Epoch(train) [29][3200/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:28:13  time: 0.3856  data_time: 0.0050  memory: 13633  grad_norm: 2.5265  loss: 0.1703
+09/20 16:11:28 - mmengine - INFO - Epoch(train) [29][3600/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:25:36  time: 0.3865  data_time: 0.0050  memory: 13633  grad_norm: 2.6143  loss: 0.2084
+09/20 16:11:48 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:14:02 - mmengine - INFO - Epoch(train) [29][4000/4191]  base_lr: 1.1538e-06 lr: 1.1538e-06  eta: 1:23:00  time: 0.3867  data_time: 0.0050  memory: 13633  grad_norm: 9.0445  loss: 0.3441
+09/20 16:15:17 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:15:17 - mmengine - INFO - Saving checkpoint at 29 epochs
+09/20 16:16:28 - mmengine - INFO - Epoch(val) [29][400/400]    eta: 0:00:00  time: 0.1470  data_time: 0.0014  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.9091
+BG IoU   : 0.7561
+mIoU     : 0.8326
+mAcc     : 0.9162
+aAcc     : 0.9291
+================================================================================
+09/20 16:16:37 - mmengine - INFO - Epoch(val) [29][400/400]    loveda/mIoU: 0.8326  loveda/mAcc: 0.9162  loveda/aAcc: 0.9291  data_time: 0.0017  time: 0.1466
+09/20 16:16:38 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_28.pth is removed
+09/20 16:16:43 - mmengine - INFO - The best checkpoint with 0.8326 loveda/mIoU at 29 epoch is saved to best_loveda_mIoU_epoch_29.pth.
+09/20 16:16:54 - mmengine - INFO - [Checkpoint] mIoU=83.26% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_29.pth
+09/20 16:19:29 - mmengine - INFO - Epoch(train) [30][ 400/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:19:09  time: 0.3873  data_time: 0.0053  memory: 13633  grad_norm: 2.3702  loss: 0.1735
+09/20 16:19:53 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:22:04 - mmengine - INFO - Epoch(train) [30][ 800/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:16:33  time: 0.3874  data_time: 0.0050  memory: 13633  grad_norm: 2.2558  loss: 0.1913
+09/20 16:24:39 - mmengine - INFO - Epoch(train) [30][1200/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:13:56  time: 0.3882  data_time: 0.0050  memory: 13633  grad_norm: 2.9887  loss: 0.2124
+09/20 16:26:20 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:27:14 - mmengine - INFO - Epoch(train) [30][1600/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:11:20  time: 0.3837  data_time: 0.0050  memory: 13633  grad_norm: 2.1225  loss: 0.1468
+09/20 16:29:48 - mmengine - INFO - Epoch(train) [30][2000/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:08:44  time: 0.3849  data_time: 0.0048  memory: 13633  grad_norm: 1.9165  loss: 0.1787
+09/20 16:32:22 - mmengine - INFO - Epoch(train) [30][2400/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:06:07  time: 0.3842  data_time: 0.0049  memory: 13633  grad_norm: 3.6220  loss: 0.2621
+09/20 16:32:46 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:34:56 - mmengine - INFO - Epoch(train) [30][2800/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:03:31  time: 0.3842  data_time: 0.0050  memory: 13633  grad_norm: 2.5279  loss: 0.2112
+09/20 16:37:31 - mmengine - INFO - Epoch(train) [30][3200/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 1:00:55  time: 0.3858  data_time: 0.0050  memory: 13633  grad_norm: 6.9691  loss: 0.2462
+09/20 16:39:12 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:40:07 - mmengine - INFO - Epoch(train) [30][3600/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 0:58:19  time: 0.3976  data_time: 0.0043  memory: 13633  grad_norm: 5.0080  loss: 0.1681
+09/20 16:42:42 - mmengine - INFO - Epoch(train) [30][4000/4191]  base_lr: 7.6923e-07 lr: 7.6923e-07  eta: 0:55:43  time: 0.3845  data_time: 0.0050  memory: 13633  grad_norm: 4.0356  loss: 0.1484
+09/20 16:43:56 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:43:56 - mmengine - INFO - Saving checkpoint at 30 epochs
+09/20 16:45:07 - mmengine - INFO - Epoch(val) [30][400/400]    eta: 0:00:00  time: 0.1470  data_time: 0.0015  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.9106
+BG IoU   : 0.7613
+mIoU     : 0.8360
+mAcc     : 0.9200
+aAcc     : 0.9304
+================================================================================
+09/20 16:45:17 - mmengine - INFO - Epoch(val) [30][400/400]    loveda/mIoU: 0.8360  loveda/mAcc: 0.9200  loveda/aAcc: 0.9304  data_time: 0.0018  time: 0.1471
+09/20 16:45:17 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_29.pth is removed
+09/20 16:45:22 - mmengine - INFO - The best checkpoint with 0.8360 loveda/mIoU at 30 epoch is saved to best_loveda_mIoU_epoch_30.pth.
+09/20 16:45:34 - mmengine - INFO - [Checkpoint] mIoU=83.60% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_30.pth
+09/20 16:47:20 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:48:10 - mmengine - INFO - Epoch(train) [31][ 400/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:51:52  time: 0.3892  data_time: 0.0050  memory: 13633  grad_norm: 2.1570  loss: 0.1934
+09/20 16:50:46 - mmengine - INFO - Epoch(train) [31][ 800/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:49:16  time: 0.3874  data_time: 0.0048  memory: 13633  grad_norm: 3.4108  loss: 0.2367
+09/20 16:53:21 - mmengine - INFO - Epoch(train) [31][1200/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:46:40  time: 0.3875  data_time: 0.0049  memory: 13633  grad_norm: 2.8839  loss: 0.2422
+09/20 16:53:47 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 16:55:55 - mmengine - INFO - Epoch(train) [31][1600/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:44:04  time: 0.3841  data_time: 0.0051  memory: 13633  grad_norm: 10.3948  loss: 0.2657
+09/20 16:58:30 - mmengine - INFO - Epoch(train) [31][2000/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:41:28  time: 0.4039  data_time: 0.0042  memory: 13633  grad_norm: 1.7642  loss: 0.1417
+09/20 17:00:14 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:01:04 - mmengine - INFO - Epoch(train) [31][2400/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:38:51  time: 0.3854  data_time: 0.0052  memory: 13633  grad_norm: 4.1763  loss: 0.2416
+09/20 17:03:40 - mmengine - INFO - Epoch(train) [31][2800/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:36:16  time: 0.3870  data_time: 0.0050  memory: 13633  grad_norm: 1.8564  loss: 0.1575
+09/20 17:06:16 - mmengine - INFO - Epoch(train) [31][3200/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:33:40  time: 0.3869  data_time: 0.0050  memory: 13633  grad_norm: 4.3288  loss: 0.2035
+09/20 17:06:43 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:08:50 - mmengine - INFO - Epoch(train) [31][3600/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:31:04  time: 0.3851  data_time: 0.0051  memory: 13633  grad_norm: 6.6655  loss: 0.2145
+09/20 17:11:25 - mmengine - INFO - Epoch(train) [31][4000/4191]  base_lr: 3.8462e-07 lr: 3.8462e-07  eta: 0:28:27  time: 0.3863  data_time: 0.0050  memory: 13633  grad_norm: 3.1489  loss: 0.2245
+09/20 17:12:39 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:12:39 - mmengine - INFO - Saving checkpoint at 31 epochs
+09/20 17:13:49 - mmengine - INFO - Epoch(val) [31][400/400]    eta: 0:00:00  time: 0.1467  data_time: 0.0014  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.9130
+BG IoU   : 0.7645
+mIoU     : 0.8388
+mAcc     : 0.9188
+aAcc     : 0.9322
+================================================================================
+09/20 17:13:58 - mmengine - INFO - Epoch(val) [31][400/400]    loveda/mIoU: 0.8388  loveda/mAcc: 0.9188  loveda/aAcc: 0.9322  data_time: 0.0017  time: 0.1468
+09/20 17:13:59 - mmengine - INFO - The previous best checkpoint /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/best_loveda_mIoU_epoch_30.pth is removed
+09/20 17:14:03 - mmengine - INFO - The best checkpoint with 0.8388 loveda/mIoU at 31 epoch is saved to best_loveda_mIoU_epoch_31.pth.
+09/20 17:14:15 - mmengine - INFO - [Checkpoint] mIoU=83.88% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_31.pth
+09/20 17:14:45 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:16:49 - mmengine - INFO - Epoch(train) [32][ 400/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:24:37  time: 0.3853  data_time: 0.0052  memory: 13633  grad_norm: 2.8094  loss: 0.1804
+09/20 17:19:24 - mmengine - INFO - Epoch(train) [32][ 800/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:22:01  time: 0.3859  data_time: 0.0051  memory: 13633  grad_norm: 2.2584  loss: 0.2127
+09/20 17:21:12 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:22:00 - mmengine - INFO - Epoch(train) [32][1200/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:19:25  time: 0.3858  data_time: 0.0051  memory: 13633  grad_norm: 3.2460  loss: 0.1763
+09/20 17:24:35 - mmengine - INFO - Epoch(train) [32][1600/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:16:49  time: 0.3986  data_time: 0.0046  memory: 13633  grad_norm: 2.2048  loss: 0.1526
+09/20 17:27:11 - mmengine - INFO - Epoch(train) [32][2000/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:14:13  time: 0.3864  data_time: 0.0051  memory: 13633  grad_norm: 2.9391  loss: 0.2332
+09/20 17:27:42 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:29:47 - mmengine - INFO - Epoch(train) [32][2400/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:11:37  time: 0.3860  data_time: 0.0048  memory: 13633  grad_norm: 3.3343  loss: 0.2086
+09/20 17:32:22 - mmengine - INFO - Epoch(train) [32][2800/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:09:02  time: 0.3857  data_time: 0.0051  memory: 13633  grad_norm: 2.8325  loss: 0.2255
+09/20 17:34:10 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:34:57 - mmengine - INFO - Epoch(train) [32][3200/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:06:26  time: 0.3850  data_time: 0.0049  memory: 13633  grad_norm: 2.0562  loss: 0.2018
+09/20 17:37:32 - mmengine - INFO - Epoch(train) [32][3600/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:03:50  time: 0.3869  data_time: 0.0051  memory: 13633  grad_norm: 3.4144  loss: 0.1774
+09/20 17:40:08 - mmengine - INFO - Epoch(train) [32][4000/4191]  base_lr: 0.0000e+00 lr: 0.0000e+00  eta: 0:01:14  time: 0.3861  data_time: 0.0052  memory: 13633  grad_norm: 2.3844  loss: 0.1449
+09/20 17:40:39 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:41:23 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260920_100051
+09/20 17:41:23 - mmengine - INFO - Saving checkpoint at 32 epochs
+09/20 17:42:34 - mmengine - INFO - Epoch(val) [32][400/400]    eta: 0:00:00  time: 0.1469  data_time: 0.0014  memory: 13633  
+================================================================================
+LoveDA FG/BG Validation
+FG IoU   : 0.9128
+BG IoU   : 0.7635
+mIoU     : 0.8382
+mAcc     : 0.9179
+aAcc     : 0.9320
+================================================================================
+09/20 17:42:43 - mmengine - INFO - Epoch(val) [32][400/400]    loveda/mIoU: 0.8382  loveda/mAcc: 0.9179  loveda/aAcc: 0.9320  data_time: 0.0018  time: 0.1467
+09/20 17:42:43 - mmengine - INFO - [Checkpoint] mIoU=83.82% >= 60.0%, keeping /root/autodl-tmp/UavSemanticSegmentation/DDPM-SegFormer/work_dirs/ddpm_pretrained/epoch_32.pth

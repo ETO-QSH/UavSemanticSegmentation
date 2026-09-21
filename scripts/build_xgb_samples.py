@@ -3,7 +3,6 @@ import sys
 import json
 import hashlib
 import argparse
-import time
 import numpy as np
 
 from PIL import Image
@@ -12,8 +11,6 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-
-from numba import cuda
 
 import mmcv
 mmcv.__version__ = '2.0.0'
@@ -43,7 +40,13 @@ VALID_CLASSES = [1, 2, 3, 4, 5, 6, 7]
 EVAL_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8]
 FULL_NUM_CLASSES = 9
 NUM_CLASSES = 7
+RANDOM_SEED = 42
 IGNORE_INDEX = 0
+
+SAMPLES_PER_IMAGE = 65536
+VAL_SAMPLES_PER_IMAGE = 4096
+
+TOP1_THRESHOLD = 0.80
 
 FILTER_DOMAIN = 1
 FILTER_SPLIT = 'val'
@@ -52,8 +55,8 @@ JSON_PATH = 'Domain/work_dirs/domain_labels.json'
 CONFIG_PATH = 'QuadHead/sf5_loveda_config.py'
 CHECKPOINT_PATH = 'checkpoints/sf5_loveda/best_t1_e15.pth'
 
-FP16_MODEL = 'scripts/work_dirs/rerank_xgboost/xgboost_depth8_lr0.025_mcw1_180_fp16.npz'
-OUTPUT_PATH = 'scripts/work_dirs/rerank_xgboost/final_loveda_rerank_result.txt'
+TRAIN_OUTPUT_PATH = 'scripts/work_dirs/rerank_xgboost/loveda_train_pixel_candidates.npz'
+VAL_OUTPUT_PATH = 'scripts/work_dirs/rerank_xgboost/loveda_val_pixel_candidates.npz'
 
 LOVE_DA_IMAGES = [
     r'resource/dataset/LoveDA/Train/Rural/images_png',
@@ -78,7 +81,7 @@ def file_md5(path):
     return md5.hexdigest()
 
 
-def load_small_val_samples(json_path):
+def load_samples_from_json(json_path):
     with open(json_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
 
@@ -90,30 +93,14 @@ def load_small_val_samples(json_path):
         if FILTER_DOMAIN is not None and s.get('domain') != FILTER_DOMAIN:
             continue
 
-        image_path = s.get('img_path')
-        mask_path = s.get('mask_path')
+        samples.append({
+            'img_path': s['img_path'],
+            'mask_path': s['mask_path'],
+            'domain': s['domain'],
+            'domain_name': s['domain_name']
+        })
 
-        if not image_path or not mask_path:
-            continue
-
-        if not os.path.isabs(image_path):
-            image_path = os.path.abspath(image_path)
-
-        if not os.path.isabs(mask_path):
-            mask_path = os.path.abspath(mask_path)
-
-        if not os.path.exists(image_path):
-            raise FileNotFoundError(f'Image not found: {image_path}')
-
-        if not os.path.exists(mask_path):
-            raise FileNotFoundError(f'Mask not found: {mask_path}')
-
-        samples.append((image_path, mask_path, os.path.basename(image_path)))
-
-    print(f"[JSON] split='{FILTER_SPLIT}' domain='{FILTER_DOMAIN}' | {len(samples)} small Val samples")
-
-    if len(samples) != 212:
-        raise ValueError(f'Expected 212 small Val samples, but found {len(samples)}.')
+    print(f"[JSON] split='{FILTER_SPLIT}' domain='{FILTER_DOMAIN}' | {len(samples)} samples")
 
     return samples
 
@@ -234,7 +221,7 @@ def build_inference_pipeline(cfg):
 
 
 @torch.no_grad()
-def infer_probability(model, data):
+def infer_probability(model, data, device):
     data_batch = {
         'inputs': data['inputs'].unsqueeze(0) if data['inputs'].dim() == 3 else data['inputs'],
         'data_samples': [data['data_samples']]
@@ -286,108 +273,6 @@ def infer_probability_from_image(model, image_path, infer_pipeline):
     return probability[0].permute(1, 2, 0).cpu().numpy().astype(np.float32)
 
 
-def load_fp16_model(model_path):
-    data = np.load(model_path, allow_pickle=False)
-
-    model = {
-        'thresholds': data['thresholds'],
-        'left': data['left'],
-        'right': data['right'],
-        'default_left': data['default_left'],
-        'leaf': data['leaf'],
-        'base_score': data['base_score'],
-        'tree_class': data['tree_class'],
-        'tree_root': data['tree_root']
-    }
-
-    print('=' * 80)
-    print('  FP16 XGBoost Model')
-    print('=' * 80)
-    print(f'  Model          : {model_path}')
-    print(f'  Trees          : {len(model["tree_root"]):,}')
-    print(f'  Nodes          : {len(model["thresholds"]):,}')
-    print(f'  Threshold dtype: {model["thresholds"].dtype}')
-    print(f'  Leaf dtype     : {model["leaf"].dtype}')
-    print('=' * 80)
-
-    return model
-
-
-@cuda.jit
-def custom_tree_predict_fp16_kernel(X, thresholds, left, right, default_left, leaf, tree_root, tree_class, margins):
-    row = cuda.grid(1)
-
-    if row >= X.shape[0]:
-        return
-
-    num_trees = tree_root.shape[0]
-
-    for tree_idx in range(num_trees):
-        node = tree_root[tree_idx]
-
-        while True:
-            threshold = thresholds[node]
-
-            if threshold != threshold:
-                margins[row, tree_class[tree_idx]] += leaf[node]
-                break
-
-            feature = right[node]
-
-            if feature < 0:
-                margins[row, tree_class[tree_idx]] += leaf[node]
-                break
-
-            value = X[row, feature]
-
-            if value < threshold:
-                node = left[node]
-            else:
-                node = right[node]
-
-
-def move_model_to_gpu(model):
-    gpu_model = {
-        'thresholds': cuda.to_device(model['thresholds']),
-        'left': cuda.to_device(model['left']),
-        'right': cuda.to_device(model['right']),
-        'default_left': cuda.to_device(model['default_left']),
-        'leaf': cuda.to_device(model['leaf']),
-        'tree_root': cuda.to_device(model['tree_root']),
-        'tree_class': cuda.to_device(model['tree_class'])
-    }
-
-    return gpu_model
-
-
-def gpu_predict_fp16(X, model, gpu_model):
-    X_gpu = cuda.to_device(np.ascontiguousarray(X, dtype=np.float32))
-
-    margins = np.zeros((X.shape[0], NUM_CLASSES), dtype=np.float32)
-    margins += model['base_score'].astype(np.float32)
-
-    margins_gpu = cuda.to_device(margins)
-
-    threads = 128
-    blocks = (X.shape[0] + threads - 1) // threads
-
-    custom_tree_predict_fp16_kernel[blocks, threads](
-        X_gpu,
-        gpu_model['thresholds'],
-        gpu_model['left'],
-        gpu_model['right'],
-        gpu_model['default_left'],
-        gpu_model['leaf'],
-        gpu_model['tree_root'],
-        gpu_model['tree_class'],
-        margins_gpu
-    )
-
-    cuda.synchronize()
-
-    return margins_gpu.copy_to_host()
-
-
 def calculate_pixel_confusion(confusion, gt_mask, pred_mask):
     if gt_mask.shape != pred_mask.shape:
         raise ValueError(f'GT mask shape {gt_mask.shape} does not match prediction mask shape {pred_mask.shape}')
@@ -398,6 +283,23 @@ def calculate_pixel_confusion(confusion, gt_mask, pred_mask):
     pred = pred_mask[valid].astype(np.int64, copy=False)
 
     np.add.at(confusion, (gt, pred), 1)
+
+
+def calculate_filtered_confusion(confusion, gt_mask, probability, top1_threshold):
+    if gt_mask.shape != probability.shape[:2]:
+        raise ValueError(f'GT mask shape {gt_mask.shape} does not match probability shape {probability.shape}')
+
+    top1_confidence = np.max(probability, axis=2)
+    pred_mask = np.argmax(probability, axis=2)
+
+    valid = (gt_mask >= 1) & (gt_mask <= 7) & (top1_confidence <= top1_threshold)
+
+    gt = gt_mask[valid].astype(np.int64, copy=False)
+    pred = pred_mask[valid].astype(np.int64, copy=False)
+
+    np.add.at(confusion, (gt, pred), 1)
+
+    return int(np.count_nonzero(valid))
 
 
 def calculate_global_iou(confusion, class_ids):
@@ -415,207 +317,50 @@ def calculate_global_iou(confusion, class_ids):
     return ious
 
 
-def calculate_pixel_accuracy(confusion):
-    total = confusion.sum()
-    correct = np.trace(confusion)
+def sample_one_image_random(gt_mask, probability, rng, samples_per_image, top1_threshold):
+    if gt_mask.shape[:2] != probability.shape[:2]:
+        raise ValueError(f'GT mask shape {gt_mask.shape} does not match probability shape {probability.shape}')
 
-    if total == 0:
-        return float('nan')
+    if probability.shape[-1] != FULL_NUM_CLASSES:
+        raise ValueError(f'Expected probability with 9 channels, got {probability.shape}')
 
-    return correct / total
+    flat_gt = gt_mask.reshape(-1)
+    flat_probability = probability.reshape(-1, FULL_NUM_CLASSES)
+
+    top1_confidence = np.max(flat_probability, axis=1)
+
+    valid_indices = np.flatnonzero((flat_gt >= 1) & (flat_gt <= 7) & (top1_confidence <= top1_threshold))
+
+    if len(valid_indices) < samples_per_image:
+        return None, None, len(valid_indices)
+
+    selected_indices = rng.choice(valid_indices, size=samples_per_image, replace=False)
+
+    X = flat_probability[selected_indices, 1:8].astype(np.float32, copy=False)
+    y = flat_gt[selected_indices].astype(np.int8, copy=False)
+
+    if not np.all((y >= 1) & (y <= 7)):
+        raise RuntimeError(f'Invalid sampled labels detected: {np.unique(y).tolist()}')
+
+    return X, y, len(valid_indices)
 
 
-def print_metrics(title, original_ious, original_miou, original_pixel_acc, rerank_ious, rerank_miou, rerank_pixel_acc):
-    print()
-    print('=' * 100)
-    print(f'  {title}')
-    print('=' * 100)
-    print(f'{"Class":15s} {"SegFormer":>15s} {"XGBoost":>15s} {"Improvement":>15s}')
-    print('-' * 100)
+def print_iou_result(title, ious, class_ids):
+    print(f'\n{title}:')
+    miou = []
 
-    for class_id in EVAL_CLASSES:
-        original = original_ious.get(class_id, float('nan')) * 100
-        rerank = rerank_ious.get(class_id, float('nan')) * 100
-
-        if np.isfinite(original) and np.isfinite(rerank):
-            improvement = rerank - original
-            print(f'{CLASS_NAMES[class_id]:15s} {original:14.4f}% {rerank:14.4f}% {improvement:+14.4f}%')
+    for class_id in class_ids:
+        if class_id in ious:
+            iou = ious[class_id]
+            miou.append(iou)
+            print(f'  {class_id} {CLASS_NAMES[class_id]:<12}: {iou * 100:.4f}%')
         else:
-            print(f'{CLASS_NAMES[class_id]:15s} {"N/A":>14s} {"N/A":>14s} {"N/A":>14s}')
+            print(f'  {class_id} {CLASS_NAMES[class_id]:<12}: N/A')
 
-    print('-' * 100)
-    print(f'{"mIoU":15s} {original_miou * 100:14.4f}% {rerank_miou * 100:14.4f}% {(rerank_miou - original_miou) * 100:+14.4f}%')
-    print(f'{"Pixel Accuracy":15s} {original_pixel_acc * 100:14.4f}% {rerank_pixel_acc * 100:14.4f}% {(rerank_pixel_acc - original_pixel_acc) * 100:+14.4f}%')
-    print('=' * 100)
+    if miou:
+        print(f'  {"mIoU":<15}: {np.mean(miou) * 100:.4f}%')
 
-
-def evaluate_samples(title, samples, model, infer_pipeline, gpu_model, xgb_model, use_dataset=False, dataset=None):
-    original_confusion = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
-    rerank_confusion = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
-
-    total_time = 0.0
-    xgb_time = 0.0
-
-    print()
-    print('=' * 80)
-    print(f'  Evaluating {title}')
-    print(f'  Images: {len(samples)}')
-    print('=' * 80)
-
-    if use_dataset:
-        iterator = enumerate(dataset)
-        progress_desc = f'{title} SegFormer + XGBoost'
-    else:
-        iterator = enumerate(samples)
-        progress_desc = f'{title} SegFormer + XGBoost'
-
-    for idx, item in tqdm(iterator, total=len(samples), desc=progress_desc, ncols=100):
-        start_time = time.time()
-
-        if use_dataset:
-            data = item
-
-            if 'data_samples' not in data:
-                raise RuntimeError(f'Dataset sample {idx} has no data_samples.')
-
-            data_sample = data['data_samples']
-
-            if not hasattr(data_sample, 'gt_sem_seg'):
-                raise RuntimeError(f'Dataset sample {idx} has no gt_sem_seg.')
-
-            gt_mask = data_sample.gt_sem_seg.data.squeeze(0).cpu().numpy().astype(np.uint8)
-            probability = infer_probability(model, data)
-        else:
-            image_path, mask_path, filename = item
-
-            image_path = Path(image_path)
-            mask_path = Path(mask_path)
-
-            if not image_path.exists():
-                raise FileNotFoundError(f'Image not found: {image_path}')
-
-            if not mask_path.exists():
-                raise FileNotFoundError(f'Mask not found: {mask_path}')
-
-            gt_mask = np.asarray(Image.open(mask_path), dtype=np.uint8)
-            probability = infer_probability_from_image(model, str(image_path), infer_pipeline)
-
-        if probability.shape[-1] != FULL_NUM_CLASSES:
-            raise ValueError(f'Expected 9-class probability, got {probability.shape}')
-
-        if gt_mask.shape != probability.shape[:2]:
-            raise ValueError(f'GT mask shape {gt_mask.shape} does not match probability shape {probability.shape[:2]} at index {idx}')
-
-        pred_mask = np.argmax(probability, axis=2).astype(np.uint8)
-
-        calculate_pixel_confusion(original_confusion, gt_mask, pred_mask)
-
-        xgb_input = probability[:, :, 1:8].reshape(-1, NUM_CLASSES).astype(np.float32, copy=False)
-
-        xgb_start = time.time()
-        margins = gpu_predict_fp16(xgb_input, xgb_model, gpu_model)
-        xgb_time += time.time() - xgb_start
-
-        rerank_pred = np.argmax(margins, axis=1).astype(np.uint8) + 1
-        rerank_pred = rerank_pred.reshape(1024, 1024)
-
-        calculate_pixel_confusion(rerank_confusion, gt_mask, rerank_pred)
-
-        total_time += time.time() - start_time
-
-    original_ious = calculate_global_iou(original_confusion, EVAL_CLASSES)
-    rerank_ious = calculate_global_iou(rerank_confusion, EVAL_CLASSES)
-
-    original_miou = np.mean([original_ious[c] for c in EVAL_CLASSES if c in original_ious])
-    rerank_miou = np.mean([rerank_ious[c] for c in EVAL_CLASSES if c in rerank_ious])
-
-    original_pixel_acc = calculate_pixel_accuracy(original_confusion)
-    rerank_pixel_acc = calculate_pixel_accuracy(rerank_confusion)
-
-    print_metrics(
-        title,
-        original_ious,
-        original_miou,
-        original_pixel_acc,
-        rerank_ious,
-        rerank_miou,
-        rerank_pixel_acc
-    )
-
-    print(f'\n{title} timing:')
-    print(f'  Total time       : {total_time:.3f} s')
-    print(f'  Average/image    : {total_time / len(samples) * 1000:.3f} ms')
-    print(f'  FPS              : {len(samples) / total_time:.3f}')
-    print(f'  XGBoost time     : {xgb_time:.3f} s')
-    print(f'  XGBoost/image    : {xgb_time / len(samples) * 1000:.3f} ms')
-    print(f'  XGBoost FPS      : {len(samples) / xgb_time:.3f}')
-
-    return {
-        'title': title,
-        'num_images': len(samples),
-        'original_ious': original_ious,
-        'rerank_ious': rerank_ious,
-        'original_miou': original_miou,
-        'rerank_miou': rerank_miou,
-        'original_pixel_acc': original_pixel_acc,
-        'rerank_pixel_acc': rerank_pixel_acc,
-        'total_time': total_time,
-        'xgb_time': xgb_time
-    }
-
-
-def save_results(output_path, small_result, large_result):
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    with open(output_path, 'w', encoding='utf-8') as f:
-        f.write('=' * 110 + '\n')
-        f.write('SegFormer vs FP16 XGBoost Rerank - LoveDA Validation Comparison\n')
-        f.write('=' * 110 + '\n')
-        f.write('XGBoost model: xgboost_depth8_lr0.025_mcw1_180_fp16.npz\n')
-        f.write('\n')
-
-        for result in [small_result, large_result]:
-            f.write('=' * 110 + '\n')
-            f.write(f'{result["title"]}\n')
-            f.write('=' * 110 + '\n')
-            f.write(f'Images: {result["num_images"]}\n')
-            f.write(f'Total time: {result["total_time"]:.3f} s\n')
-            f.write(f'Average time/image: {result["total_time"] / result["num_images"] * 1000:.3f} ms\n')
-            f.write(f'FPS: {result["num_images"] / result["total_time"]:.3f}\n')
-            f.write(f'XGBoost time: {result["xgb_time"]:.3f} s\n')
-            f.write(f'XGBoost/image: {result["xgb_time"] / result["num_images"] * 1000:.3f} ms\n')
-            f.write(f'XGBoost FPS: {result["num_images"] / result["xgb_time"]:.3f}\n')
-            f.write('\n')
-            f.write(f'{"Class":15s} {"SegFormer IoU":>18s} {"XGBoost IoU":>18s} {"Improvement":>18s}\n')
-            f.write('-' * 110 + '\n')
-
-            for class_id in EVAL_CLASSES:
-                original = result['original_ious'].get(class_id, float('nan')) * 100
-                rerank = result['rerank_ious'].get(class_id, float('nan')) * 100
-
-                if np.isfinite(original) and np.isfinite(rerank):
-                    improvement = rerank - original
-                    f.write(f'{CLASS_NAMES[class_id]:15s} {original:17.4f}% {rerank:17.4f}% {improvement:+17.4f}%\n')
-                else:
-                    f.write(f'{CLASS_NAMES[class_id]:15s} {"N/A":>17s} {"N/A":>17s} {"N/A":>17s}\n')
-
-            f.write('-' * 110 + '\n')
-            f.write(f'{"mIoU":15s} {result["original_miou"] * 100:17.4f}% {result["rerank_miou"] * 100:17.4f}% {(result["rerank_miou"] - result["original_miou"]) * 100:+17.4f}%\n')
-            f.write(f'{"Pixel Accuracy":15s} {result["original_pixel_acc"] * 100:17.4f}% {result["rerank_pixel_acc"] * 100:17.4f}% {(result["rerank_pixel_acc"] - result["original_pixel_acc"]) * 100:+17.4f}%\n')
-            f.write('=' * 110 + '\n')
-            f.write('\n')
-
-        f.write('=' * 110 + '\n')
-        f.write('Small Val vs Large Val Summary\n')
-        f.write('=' * 110 + '\n')
-        f.write(f'{"Dataset":20s} {"Images":>10s} {"SegFormer mIoU":>18s} {"XGBoost mIoU":>18s} {"Improvement":>18s}\n')
-        f.write('-' * 110 + '\n')
-        f.write(f'{"Small Val":20s} {small_result["num_images"]:10d} {small_result["original_miou"] * 100:17.4f}% {small_result["rerank_miou"] * 100:17.4f}% {(small_result["rerank_miou"] - small_result["original_miou"]) * 100:+.4f}%\n')
-        f.write(f'{"Large Val":20s} {large_result["num_images"]:10d} {large_result["original_miou"] * 100:17.4f}% {large_result["rerank_miou"] * 100:17.4f}% {(large_result["rerank_miou"] - large_result["original_miou"]) * 100:+.4f}%\n')
-        f.write('=' * 110 + '\n')
-
-    print(f'\nResult saved to: {output_path}')
+    return np.mean(miou) if miou else float('nan')
 
 
 def main():
@@ -623,26 +368,38 @@ def main():
     parser.add_argument('--json-path', type=str, default=JSON_PATH)
     parser.add_argument('--config', type=str, default=CONFIG_PATH)
     parser.add_argument('--checkpoint', type=str, default=CHECKPOINT_PATH)
-    parser.add_argument('--xgb-model', type=str, default=FP16_MODEL)
-    parser.add_argument('--output', type=str, default=OUTPUT_PATH)
+    parser.add_argument('--train-output', type=str, default=TRAIN_OUTPUT_PATH)
+    parser.add_argument('--val-output', type=str, default=VAL_OUTPUT_PATH)
     parser.add_argument('--device', type=str, default='cuda')
+    parser.add_argument('--top1-threshold', type=float, default=TOP1_THRESHOLD)
     args = parser.parse_args()
+
+    if not 0.0 < args.top1_threshold <= 1.0:
+        raise ValueError(f'--top1-threshold must be in (0, 1], got {args.top1_threshold}')
 
     json_path = Path(args.json_path)
     config_path = Path(args.config)
     checkpoint_path = Path(args.checkpoint)
-    xgb_model_path = Path(args.xgb_model)
-    output_path = Path(args.output)
+    train_output_path = Path(args.train_output)
+    val_output_path = Path(args.val_output)
 
-    print('=' * 90)
-    print('  LoveDA SegFormer + FP16 XGBoost Full Comparison')
-    print('=' * 90)
-    print(f'  JSON             : {json_path}')
-    print(f'  Config           : {config_path}')
-    print(f'  Checkpoint       : {checkpoint_path}')
-    print(f'  XGBoost          : {xgb_model_path}')
-    print(f'  Output           : {output_path}')
-    print('=' * 90)
+    print('=' * 80)
+    print('  Build XGBoost Train / Validation Samples')
+    print('=' * 80)
+    print(f'  JSON            : {json_path}')
+    print(f'  Config          : {config_path}')
+    print(f'  Checkpoint      : {checkpoint_path}')
+    print(f'  Train sampling  : RANDOM')
+    print(f'  Train samples   : {SAMPLES_PER_IMAGE:,} / image')
+    print(f'  Val sampling    : RANDOM')
+    print(f'  Val samples     : {VAL_SAMPLES_PER_IMAGE:,} / image')
+    print(f'  Random seed     : {RANDOM_SEED}')
+    print(f'  Top-1 threshold : {args.top1_threshold:.2f}')
+    print(f'  Train filter    : GT classes 1-7 AND Top-1 <= {args.top1_threshold:.2f}')
+    print(f'  Val filter      : GT classes 1-7 AND Top-1 <= {args.top1_threshold:.2f}')
+    print(f'  Train output    : {train_output_path}')
+    print(f'  Val output      : {val_output_path}')
+    print('=' * 80)
 
     if not json_path.exists():
         raise FileNotFoundError(f'JSON file not found: {json_path}')
@@ -653,84 +410,287 @@ def main():
     if not checkpoint_path.exists():
         raise FileNotFoundError(f'Checkpoint file not found: {checkpoint_path}')
 
-    if not xgb_model_path.exists():
-        raise FileNotFoundError(f'XGBoost model not found: {xgb_model_path}')
+    train_samples = load_samples_from_json(json_path)
 
-    small_val_samples = load_small_val_samples(json_path)
+    if len(train_samples) != 212:
+        raise ValueError(f'Expected 212 LoveDA train samples, but found {len(train_samples)}.')
 
     exclude_md5 = load_exclude_md5(json_path)
-    large_val_samples = collect_large_val_samples(exclude_md5)
+    val_samples = collect_large_val_samples(exclude_md5)
 
-    print()
-    print('=' * 90)
-    print('  Dataset Summary')
-    print('=' * 90)
-    print(f'  Small Val : {len(small_val_samples)} images')
-    print(f'  Large Val : {len(large_val_samples)} images')
-    print('=' * 90)
+    print(f'Train target samples: {len(train_samples) * SAMPLES_PER_IMAGE:,}')
+    print(f'Val target samples  : {len(val_samples) * VAL_SAMPLES_PER_IMAGE:,}')
 
     device = torch.device(args.device if torch.cuda.is_available() else 'cpu')
 
-    print(f'\n[Model] Loading SegFormer-B5 on {device}...')
+    print(f'[Model] Loading SegFormer-B5 on {device}...')
     model, cfg = build_model(config_path, checkpoint_path, device)
 
-    print('[Model] Building LoveDA JSON dataset...')
+    print('[Model] Building LoveDA train dataset for deterministic inference...')
     dataset = build_dataset(cfg, json_path)
 
-    if len(dataset) != len(small_val_samples):
-        raise ValueError(f'Dataset/sample count mismatch: dataset={len(dataset)}, json={len(small_val_samples)}')
+    if len(dataset) != len(train_samples):
+        raise ValueError(f'Dataset/sample count mismatch: dataset={len(dataset)}, json={len(train_samples)}')
 
-    print('[Model] Building image inference pipeline...')
+    print('[Model] Building LoveDA validation inference pipeline...')
     infer_pipeline = build_inference_pipeline(cfg)
 
-    print('[XGBoost] Loading FP16 model...')
-    xgb_model = load_fp16_model(str(xgb_model_path))
+    train_rng = np.random.RandomState(RANDOM_SEED)
+    val_rng = np.random.RandomState(RANDOM_SEED)
 
-    print('[XGBoost] Moving model to GPU...')
-    gpu_model = move_model_to_gpu(xgb_model)
+    X_train_list = []
+    y_train_list = []
 
-    cuda.synchronize()
+    X_val_list = []
+    y_val_list = []
 
-    small_result = evaluate_samples(
-        'Small Val (212)',
-        small_val_samples,
-        model,
-        infer_pipeline,
-        gpu_model,
-        xgb_model,
-        use_dataset=True,
-        dataset=dataset
-    )
+    train_used_images = 0
+    train_skipped_images = 0
+    val_used_images = 0
+    val_skipped_images = 0
 
-    large_result = evaluate_samples(
-        'Large Val (1669)',
-        large_val_samples,
-        model,
-        infer_pipeline,
-        gpu_model,
-        xgb_model,
-        use_dataset=False,
-        dataset=None
-    )
+    train_skipped_names = []
+    val_skipped_names = []
 
-    save_results(
-        output_path,
-        small_result,
-        large_result
-    )
+    train_available_pixels = 0
+    train_total_valid_pixels = 0
+    val_available_pixels = 0
+    val_total_valid_pixels = 0
+
+    train_confusion = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
+    val_confusion = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
+
+    train_filtered_confusion = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
+    val_filtered_confusion = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
+
+    train_filtered_pixels = 0
+    val_filtered_pixels = 0
 
     print()
-    print('=' * 110)
-    print('  Final Comparison')
-    print('=' * 110)
-    print(f'{"Dataset":20s} {"Images":>10s} {"SegFormer mIoU":>18s} {"XGBoost mIoU":>18s} {"Improvement":>18s}')
-    print('-' * 110)
-    print(f'{"Small Val":20s} {small_result["num_images"]:10d} {small_result["original_miou"] * 100:17.4f}% {small_result["rerank_miou"] * 100:17.4f}% {(small_result["rerank_miou"] - small_result["original_miou"]) * 100:+17.4f}%')
-    print(f'{"Large Val":20s} {large_result["num_images"]:10d} {large_result["original_miou"] * 100:17.4f}% {large_result["rerank_miou"] * 100:17.4f}% {(large_result["rerank_miou"] - large_result["original_miou"]) * 100:+17.4f}%')
-    print('=' * 110)
-    print(f'\nResults saved to: {output_path}')
+    print('=' * 80)
+    print('  Building XGBoost Training Samples')
+    print('=' * 80)
+
+    for idx in tqdm(range(len(dataset)), desc='Train inference + random sampling'):
+        data = dataset[idx]
+
+        if 'data_samples' not in data:
+            raise RuntimeError(f'Dataset sample {idx} has no data_samples.')
+
+        data_sample = data['data_samples']
+
+        if not hasattr(data_sample, 'gt_sem_seg'):
+            raise RuntimeError(f'Dataset sample {idx} has no gt_sem_seg.')
+
+        gt_mask = data_sample.gt_sem_seg.data.squeeze(0).cpu().numpy().astype(np.uint8)
+
+        probability = infer_probability(model, data, device)
+
+        if probability.shape[-1] != FULL_NUM_CLASSES:
+            raise ValueError(f'Expected 9-class probability, got {probability.shape}')
+
+        if gt_mask.shape != probability.shape[:2]:
+            raise ValueError(f'GT mask shape {gt_mask.shape} does not match probability shape {probability.shape[:2]} at dataset index {idx}')
+
+        pred_mask = np.argmax(probability, axis=2).astype(np.uint8)
+
+        calculate_pixel_confusion(train_confusion, gt_mask, pred_mask)
+
+        filtered_pixels = calculate_filtered_confusion(train_filtered_confusion, gt_mask, probability, args.top1_threshold)
+        train_filtered_pixels += filtered_pixels
+
+        total_valid_pixels = int(np.count_nonzero((gt_mask >= 1) & (gt_mask <= 7)))
+
+        X, y, available_pixels = sample_one_image_random(gt_mask, probability, train_rng, SAMPLES_PER_IMAGE, args.top1_threshold)
+
+        train_total_valid_pixels += total_valid_pixels
+        train_available_pixels += available_pixels
+
+        if X is None:
+            train_skipped_images += 1
+            train_skipped_names.append(train_samples[idx]['img_path'])
+            continue
+
+        X_train_list.append(X)
+        y_train_list.append(y)
+        train_used_images += 1
+
+    print()
+    print('=' * 80)
+    print('  Building XGBoost Validation Samples')
+    print('=' * 80)
+
+    for image_path, mask_path, filename in tqdm(val_samples, desc='Val inference + random sampling'):
+        image_path = Path(image_path)
+        mask_path = Path(mask_path)
+
+        if not image_path.exists():
+            raise FileNotFoundError(f'Image not found: {image_path}')
+
+        if not mask_path.exists():
+            raise FileNotFoundError(f'Mask not found: {mask_path}')
+
+        mask = np.asarray(Image.open(mask_path), dtype=np.uint8)
+
+        probability = infer_probability_from_image(model, str(image_path), infer_pipeline)
+
+        if probability.shape[-1] != FULL_NUM_CLASSES:
+            raise ValueError(f'Expected 9-class probability, got {probability.shape}: {image_path}')
+
+        if mask.shape != probability.shape[:2]:
+            raise ValueError(f'Mask shape {mask.shape} does not match probability shape {probability.shape[:2]}: {image_path}')
+
+        pred_mask = np.argmax(probability, axis=2).astype(np.uint8)
+
+        calculate_pixel_confusion(val_confusion, mask, pred_mask)
+
+        filtered_pixels = calculate_filtered_confusion(val_filtered_confusion, mask, probability, args.top1_threshold)
+        val_filtered_pixels += filtered_pixels
+
+        total_valid_pixels = int(np.count_nonzero((mask >= 1) & (mask <= 7)))
+
+        X, y, available_pixels = sample_one_image_random(mask, probability, val_rng, VAL_SAMPLES_PER_IMAGE, args.top1_threshold)
+
+        val_total_valid_pixels += total_valid_pixels
+        val_available_pixels += available_pixels
+
+        if X is None:
+            val_skipped_images += 1
+            val_skipped_names.append(str(image_path))
+            continue
+
+        X_val_list.append(X)
+        y_val_list.append(y)
+        val_used_images += 1
+
+    if not X_train_list:
+        raise RuntimeError('No training images passed the Top-1 threshold filter.')
+
+    if not X_val_list:
+        raise RuntimeError('No validation images passed the Top-1 threshold filter.')
+
+    X_train = np.concatenate(X_train_list, axis=0)
+    y_train = np.concatenate(y_train_list, axis=0)
+
+    X_val = np.concatenate(X_val_list, axis=0)
+    y_val = np.concatenate(y_val_list, axis=0)
+
+    expected_train_samples = train_used_images * SAMPLES_PER_IMAGE
+    expected_val_samples = val_used_images * VAL_SAMPLES_PER_IMAGE
+
+    if len(X_train) != expected_train_samples:
+        raise RuntimeError(f'Final train sample count mismatch: {len(X_train)} != {expected_train_samples}')
+
+    if len(X_val) != expected_val_samples:
+        raise RuntimeError(f'Final val sample count mismatch: {len(X_val)} != {expected_val_samples}')
+
+    train_output_path.parent.mkdir(parents=True, exist_ok=True)
+    val_output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    np.savez_compressed(
+        train_output_path,
+        X=X_train,
+        y=y_train,
+        seed=np.int64(RANDOM_SEED),
+        samples_per_image=np.int64(SAMPLES_PER_IMAGE),
+        num_images=np.int64(train_used_images),
+        skipped_images=np.int64(train_skipped_images),
+        top1_threshold=np.float32(args.top1_threshold)
+    )
+
+    np.savez_compressed(
+        val_output_path,
+        X=X_val,
+        y=y_val,
+        seed=np.int64(RANDOM_SEED),
+        samples_per_image=np.int64(VAL_SAMPLES_PER_IMAGE),
+        num_images=np.int64(val_used_images),
+        skipped_images=np.int64(val_skipped_images),
+        top1_threshold=np.float32(args.top1_threshold)
+    )
+
+    train_skipped_path = train_output_path.with_suffix('.skipped.txt')
+    val_skipped_path = val_output_path.with_suffix('.skipped.txt')
+
+    with open(train_skipped_path, 'w', encoding='utf-8') as f:
+        for name in train_skipped_names:
+            f.write(str(name) + '\n')
+
+    with open(val_skipped_path, 'w', encoding='utf-8') as f:
+        for name in val_skipped_names:
+            f.write(str(name) + '\n')
+
+    train_ious = calculate_global_iou(train_confusion, EVAL_CLASSES)
+    val_ious = calculate_global_iou(val_confusion, EVAL_CLASSES)
+
+    train_ious_7 = calculate_global_iou(train_confusion, VALID_CLASSES)
+    val_ious_7 = calculate_global_iou(val_confusion, VALID_CLASSES)
+
+    train_filtered_ious = calculate_global_iou(train_filtered_confusion, VALID_CLASSES)
+    val_filtered_ious = calculate_global_iou(val_filtered_confusion, VALID_CLASSES)
+
+    train_filter_ratio = train_available_pixels / train_total_valid_pixels if train_total_valid_pixels > 0 else 0.0
+    val_filter_ratio = val_available_pixels / val_total_valid_pixels if val_total_valid_pixels > 0 else 0.0
+
+    train_filtered_ratio = train_filtered_pixels / train_total_valid_pixels if train_total_valid_pixels > 0 else 0.0
+    val_filtered_ratio = val_filtered_pixels / val_total_valid_pixels if val_total_valid_pixels > 0 else 0.0
+
+    print()
+    print('=' * 80)
+    print('  Sampling completed')
+    print('=' * 80)
+
+    print('\nTraining set:')
+    print(f'  Original images         : {len(dataset):,}')
+    print(f'  Used images             : {train_used_images:,}')
+    print(f'  Skipped images          : {train_skipped_images:,}')
+    print(f'  Sampling               : RANDOM')
+    print(f'  Samples/image          : {SAMPLES_PER_IMAGE:,}')
+    print(f'  Actual samples          : {len(X_train):,}')
+    print(f'  X shape                : {X_train.shape}')
+    print(f'  X dtype                : {X_train.dtype}')
+    print(f'  y shape                : {y_train.shape}')
+    print(f'  y dtype                : {y_train.dtype}')
+    print(f'  Top-1 threshold        : {args.top1_threshold:.2f}')
+    print(f'  Valid GT pixels 1-7    : {train_total_valid_pixels:,}')
+    print(f'  Eligible pixels        : {train_available_pixels:,}')
+    print(f'  Eligible ratio         : {train_filter_ratio * 100:.4f}%')
+    print(f'  Filtered eval pixels   : {train_filtered_pixels:,}')
+    print(f'  Filtered eval ratio    : {train_filtered_ratio * 100:.4f}%')
+    print(f'  Output                 : {train_output_path}')
+    print(f'  Skipped list           : {train_skipped_path}')
+
+    print('\nValidation set:')
+    print(f'  Original images         : {len(val_samples):,}')
+    print(f'  Used images             : {val_used_images:,}')
+    print(f'  Skipped images          : {val_skipped_images:,}')
+    print(f'  Sampling               : RANDOM')
+    print(f'  Samples/image          : {VAL_SAMPLES_PER_IMAGE:,}')
+    print(f'  Actual samples          : {len(X_val):,}')
+    print(f'  X shape                : {X_val.shape}')
+    print(f'  X dtype                : {X_val.dtype}')
+    print(f'  y shape                : {y_val.shape}')
+    print(f'  y dtype                : {y_val.dtype}')
+    print(f'  Top-1 threshold        : {args.top1_threshold:.2f}')
+    print(f'  Valid GT pixels 1-7    : {val_total_valid_pixels:,}')
+    print(f'  Eligible pixels        : {val_available_pixels:,}')
+    print(f'  Eligible ratio         : {val_filter_ratio * 100:.4f}%')
+    print(f'  Filtered eval pixels   : {val_filtered_pixels:,}')
+    print(f'  Filtered eval ratio    : {val_filtered_ratio * 100:.4f}%')
+    print(f'  Output                 : {val_output_path}')
+    print(f'  Skipped list           : {val_skipped_path}')
+
+    print_iou_result('Training global pixel IoU (classes 1-8, same as final evaluator)', train_ious, EVAL_CLASSES)
+    print_iou_result('Validation global pixel IoU (classes 1-8, same as final evaluator)', val_ious, EVAL_CLASSES)
+
+    print_iou_result('Training global pixel IoU (classes 1-7, XGBoost classes)', train_ious_7, VALID_CLASSES)
+    print_iou_result('Validation global pixel IoU (classes 1-7, XGBoost classes)', val_ious_7, VALID_CLASSES)
+
+    print_iou_result(f'Training SegFormer IoU on filtered pixels (GT 1-7, Top-1 <= {args.top1_threshold:.2f})', train_filtered_ious, VALID_CLASSES)
+    print_iou_result(f'Validation SegFormer IoU on filtered pixels (GT 1-7, Top-1 <= {args.top1_threshold:.2f})', val_filtered_ious, VALID_CLASSES)
+
+    print('=' * 80)
 
 
 if __name__ == '__main__':
     main()
-    

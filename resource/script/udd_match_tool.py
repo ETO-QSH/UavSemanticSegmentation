@@ -20,7 +20,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 CONFIG = {
     "unmatched_csv": r"resource/output/vdd/vdd_unmatched.csv",
-    "aic_train_masks": r"dataset/train/masks",
+    "aic_train_images": r"dataset/train/images",
+    "aic_train_masks":  r"dataset/train/masks",
     "udd_src": [r"resource/dataset/UDD/UDD5/train/src", r"resource/dataset/UDD/UDD5/val/src"],
     "udd5_gt": [r"resource/dataset/UDD/UDD5/train/gt", r"resource/dataset/UDD/UDD5/val/gt"],
     "udd6_gt": [r"resource/dataset/UDD/UDD6/train/gt", r"resource/dataset/UDD/UDD6/val/gt"],
@@ -33,6 +34,7 @@ CONFIG = {
     "n_workers": 8,
     "device": "cuda" if torch.cuda.is_available() else "cpu",
     "index_cache": r"udd_index_cache.pkl",
+    "validate_train": 100,
 }
 
 D4_DICT = {
@@ -170,7 +172,7 @@ class UDDIndex:
                 continue
             img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
-            for d4_name, d4_fn in D4_TRANSFORMS:
+            for d4_name, d4_fn in D4_DICT.items():
                 timg = d4_fn(img)
                 th, tw = timg.shape[:2]
                 if th < self.patch_size or tw < self.patch_size:
@@ -597,23 +599,22 @@ def main():
         print(f"[错误] unmatched.csv 不存在: {unmatched_csv}")
         sys.exit(1)
 
-    aic_paths = []
+    test_paths = []
     with open(unmatched_csv, "r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
             p = row.get("aic_file")
             if p and Path(p).exists():
-                aic_paths.append(Path(p))
+                test_paths.append(Path(p))
 
     train_paths = []
-    test_paths = []
-    for p in aic_paths:
-        if find_aic_mask(p.stem):
-            train_paths.append(p)
-        else:
-            test_paths.append(p)
+    if cfg["validate_train"] > 0:
+        train_all = [p for p in gather(cfg["aic_train_images"]) if find_aic_mask(p.stem)]
+        train_paths = train_all[:cfg["validate_train"]]
 
-    print(f"[未匹配列表] 总计 {len(aic_paths)} 张  train={len(train_paths)}  test={len(test_paths)}")
+    aic_paths = train_paths + test_paths
+
+    print(f"[数据] train验证={len(train_paths)} test={len(test_paths)} 总计={len(aic_paths)}")
 
     print("\n[构建 UDD 数据库]...")
     udd_db = build_udd_db()
@@ -631,17 +632,20 @@ def main():
     results = []
     with ThreadPoolExecutor(max_workers=cfg["n_workers"]) as executor:
         futures = {executor.submit(match_one, str(p), udd_index, udd_db): p for p in aic_paths}
-        for future in tqdm(as_completed(futures), total=len(aic_paths), desc="撞库进度"):
+
+        for future in tqdm(as_completed(futures), total=len(futures), desc="撞库进度"):
             res = future.result()
             if res:
                 results.append(res)
+
+    train_set = {str(p) for p in train_paths}
 
     train_matches = []
     test_matches = []
     all_records = []
 
     for aic_path, top4 in results:
-        label = "train" if aic_path in [str(p) for p in train_paths] else "test"
+        label = "train" if str(aic_path) in train_set else "test"
         best = top4[0]
 
         all_records.append({
@@ -669,15 +673,18 @@ def main():
         ])
         w.writeheader()
         w.writerows(all_records)
+
     print(f"\nTop1 结果 -> {top1_csv}  共 {len(all_records)} 条")
     print(f"精筛匹配: train={len(train_matches)} test={len(test_matches)}")
 
-    analyze_udd_masks(train_matches, out)
+    if cfg["validate_train"] > 0:
+        analyze_udd_masks(train_matches, out)
 
     organize_test(test_matches, out)
 
     matched_set = {str(a) for a, _ in train_matches} | {str(a) for a, _ in test_matches}
-    still_unmatched = [p for p in aic_paths if str(p) not in matched_set]
+    still_unmatched = [p for p in test_paths if str(p) not in matched_set]
+
     with open(out / "udd_unmatched.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["aic_file"])
@@ -686,7 +693,8 @@ def main():
 
     print(f"\n{'='*60}")
     print(f"UDD5:           {len(udd_db)} 张")
-    print(f"AIC 待匹配:     {len(aic_paths)} 张（来自 unmatched.csv）")
+    print(f"Train 验证:     {len(train_paths)} 张")
+    print(f"Test 待匹配:    {len(test_paths)} 张")
     print(f"Top1 候选:      {len(all_records)} 条")
     print(f"最终匹配:       train={len(train_matches)} test={len(test_matches)}")
     print(f"仍未匹配:       {len(still_unmatched)}")

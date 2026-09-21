@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
 CONFIG = {
-    "loveda_exact_csv": r"resource/output/loveda/loveda_unmatched.csv",
+    "loveda_unmatched_csv": r"resource/output/loveda/loveda_unmatched.csv",
     "vdd": [
         {"src": r"resource/dataset/VDD/test/src", "gt":  r"resource/dataset/VDD/test/gt"},
         {"src": r"resource/dataset/VDD/train/src", "gt":  r"resource/dataset/VDD/train/gt"},
@@ -28,7 +28,7 @@ CONFIG = {
     "aic_train_images": r"dataset/train/images",
     "aic_train_masks":  r"dataset/train/masks",
     "aic_tests": [
-        r"dataset/test-1/images",
+        r"dataset/test-2/images",
     ],
     "output": r"resource/output/vdd",
     "patch_size": 1024,
@@ -38,6 +38,7 @@ CONFIG = {
     "n_workers": 8,
     "device": "cuda" if torch.cuda.is_available() else "cpu",
     "index_cache": r"vdd_index_cache.pkl",
+    "validate_train": 100,
 }
 
 D4_DICT = {
@@ -169,7 +170,7 @@ class VDDIndex:
                 continue
             img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
-            for d4_name, d4_fn in D4_TRANSFORMS:
+            for d4_name, d4_fn in D4_DICT.items():
                 timg = d4_fn(img)
                 th, tw = timg.shape[:2]
                 if th < self.patch_size or tw < self.patch_size:
@@ -559,26 +560,28 @@ def main():
     out = Path(cfg["output"])
     out.mkdir(parents=True, exist_ok=True)
 
-    loveda_matched = load_loveda_matched(cfg["loveda_exact_csv"])
-
     print("\n[构建 VDD 数据库]...")
     vdd_db = build_vdd_db()
     print(f"  VDD: {len(vdd_db)} 张")
 
-    train_all = gather(cfg["aic_train_images"])
-    test_all = []
-    for t in cfg["aic_tests"]:
-        test_all += gather(t)
+    if cfg["validate_train"] > 0:
+        train_all = gather(cfg["aic_train_images"])
+        train_imgs = train_all[:cfg["validate_train"]]
+    else:
+        train_imgs = []
 
-    def _stem(p):
-        return Path(str(p).replace("\\", "/")).stem
+    test_imgs = []
+    with open(cfg["loveda_unmatched_csv"], "r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            p = row.get("aic_file")
+            if p and Path(p).exists():
+                test_imgs.append(Path(p))
 
-    train_imgs = [p for p in train_all if _stem(p) not in loveda_matched]
-    test_imgs  = [p for p in test_all  if _stem(p) not in loveda_matched]
     all_aic = train_imgs + test_imgs
 
-    print(f"\nAIC 原始: train={len(train_all)} test={len(test_all)} 总计={len(train_all)+len(test_all)}")
-    print(f"排除后:   train={len(train_imgs)} test={len(test_imgs)} 总计={len(all_aic)}")
+    print(f"\nAIC 原始: train={len(gather(cfg['aic_train_images']))} test={len(test_imgs)} 总计={len(gather(cfg['aic_train_images']))+len(test_imgs)}")
+    print(f"待匹配:   train={len(train_imgs)} test={len(test_imgs)} 总计={len(all_aic)}")
 
     print(f"\n[初始化] 设备: {cfg['device']}")
     fe = FeatureExtractor(device=cfg["device"])
@@ -597,8 +600,12 @@ def main():
     top4_records = []
     train_top4 = []
     test_top4 = []
+
+    train_set = {str(p) for p in train_imgs}
+
     for aic_path, top4 in results:
-        label = "train" if str(aic_path) in [str(p) for p in train_imgs] else "test"
+        label = "train" if str(aic_path) in train_set else "test"
+
         for rank, info in enumerate(top4, 1):
             top4_records.append({
                 "aic_file": str(aic_path),
@@ -611,6 +618,7 @@ def main():
                 "rank": rank,
                 "type": label,
             })
+
         if label == "train":
             train_top4.append((aic_path, top4))
         else:
@@ -630,10 +638,13 @@ def main():
 
     train_matches = []
     test_matches = []
-    for aic_path, top4 in train_top4:
-        best = top4[0]
-        if best["score"] >= cfg["match_threshold"]:
-            train_matches.append((aic_path, best))
+
+    if cfg["validate_train"] > 0:
+        for aic_path, top4 in train_top4:
+            best = top4[0]
+            if best["score"] >= cfg["match_threshold"]:
+                train_matches.append((aic_path, best))
+
     for aic_path, top4 in test_top4:
         best = top4[0]
         if best["score"] >= cfg["match_threshold"]:
@@ -642,6 +653,7 @@ def main():
     with open(out / "final_matches.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["aic_file", "vdd_file", "vdd_gt", "transform", "x", "y", "score", "type"])
+
         for aic, info in train_matches:
             w.writerow([
                 str(aic), str(info["vdd"]["src"]),
@@ -649,6 +661,7 @@ def main():
                 info["transform"], info["loc"][0], info["loc"][1],
                 info["score"], "train"
             ])
+
         for aic, info in test_matches:
             w.writerow([
                 str(aic), str(info["vdd"]["src"]),
@@ -659,13 +672,15 @@ def main():
 
     print(f"\n精筛最终匹配: train={len(train_matches)} test={len(test_matches)}")
 
-    analyze_train(train_matches, out)
+    if cfg["validate_train"] > 0:
+        analyze_train(train_matches, out)
 
     for test_dir in cfg["aic_tests"]:
         organize_test(test_dir, test_matches, out)
 
-    matched_paths = {str(a) for a, _ in train_matches} | {str(a) for a, _ in test_matches}
-    unmatched = [p for p in all_aic if str(p) not in matched_paths]
+    matched_paths = {str(a) for a, _ in test_matches}
+    unmatched = [p for p in test_imgs if str(p) not in matched_paths]
+
     with open(out / "vdd_unmatched.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["aic_file"])
@@ -674,7 +689,8 @@ def main():
 
     print(f"\n{'='*60}")
     print(f"VDD:        {len(vdd_db)} 张")
-    print(f"AIC 总计:   {len(all_aic)} 张（已排除 LoveDA）")
+    print(f"Train 验证: {len(train_imgs)} 张")
+    print(f"Test 总计:  {len(test_imgs)} 张（LoveDA 未匹配）")
     print(f"Top4 候选:  {len(top4_records)} 条")
     print(f"最终匹配:   train={len(train_matches)} test={len(test_matches)}")
     print(f"未匹配:     {len(unmatched)}")

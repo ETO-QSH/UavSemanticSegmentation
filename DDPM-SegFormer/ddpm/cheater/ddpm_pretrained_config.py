@@ -1,6 +1,3 @@
-work_dir = 'DDPM-SegFormer/work_dirs/ddpm_loveda_pretrained'
-pretrained = 'pretrain/ddpm_pretrained.pth'
-
 crop_size = (256, 256)
 num_classes = 9
 ignore_index = 0
@@ -20,18 +17,26 @@ LOVE_DA_MASKS = [
     r'resource/dataset/LoveDA/Val/Urban/masks_png',
 ]
 
+_meta_keys = (
+    'img_path', 'seg_map_path', 'domain', 'domain_name', 'ori_shape',
+    'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
+)
+
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs')
+    dict(type='RandomFlip', prob=0.5, direction='horizontal'),
+    dict(type='RandomFlip', prob=0.5, direction='vertical'),
+    dict(type='PhotoMetricDistortion', brightness_delta=6, contrast_range=(0.85, 1.15), saturation_range=(0.85, 1.15), hue_delta=6),
+    dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
 
 val_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs')
+    dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
 
 train_dataloader = dict(
@@ -86,12 +91,12 @@ model = dict(
     image_size=256,
     num_timesteps=2000,
     train_timesteps=[50, 100],
-    pretrained=pretrained,
+    pretrained='pretrain/ddpm_pretrained.pth',
     fg_classes=[2, 3, 4, 5, 6, 7, 8],
     bg_classes=[1],
     ignore_index=ignore_index,
-    fg_weight=1.0,
-    bg_weight=1.0
+    fg_weight=0.7786,
+    bg_weight=1.3972
 )
 
 optim_wrapper = dict(
@@ -112,13 +117,13 @@ optim_wrapper = dict(
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='PolyLR', power=1.0, eta_min=0, by_epoch=True, begin=5, end=32)
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
+    dict(type='PolyLR', power=1.0, eta_min=0, by_epoch=True, begin=3, end=16)
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=32,
+    max_epochs=16,
     val_interval=1
 )
 
@@ -153,8 +158,8 @@ custom_hooks = [
     dict(
         type='MetricsRecorderHook',
         json_path='../../metrics/pretrained_metrics.json',
-        keep_line=75.0,
-        stop_miou=96.0
+        keep_line=60.0,
+        stop_miou=90.0
     )
 ]
 
@@ -169,7 +174,7 @@ env_cfg = dict(
     dist_cfg=dict(backend='nccl')
 )
 
-load_from = None
-log_processor = dict(by_epoch=True, window_size=10)
+log_processor = dict(by_epoch=True)
 log_level = 'INFO'
+load_from = None
 resume = False
