@@ -301,7 +301,7 @@ class FGBGDDPMModel(BaseModel):
             fg_bg_loss = self.fg_bg_loss(fg_bg_logits, fg_bg_target)
             fg_class_loss = self.fg_class_loss(fg_class_logits, fg_class_target)
 
-            total_loss = total_loss + 0.67 * fg_bg_loss + 0.33 * fg_class_loss
+            total_loss = total_loss + 0.5 * fg_bg_loss + 0.5 * fg_class_loss
 
         return dict(loss=total_loss / len(self.train_timesteps))
 
@@ -535,6 +535,7 @@ def main():
     register_all_modules()
 
     cfg = Config.fromfile(args.config)
+    
     cfg.work_dir = args.work_dir
 
     if args.load_from:

@@ -16,5 +16,8 @@
 # 6st: 后训练 xgboost 无人机召回
 # cmd: nohup python -u submit/Rerank/rerank_xgboost.py --resume > submit/logs/rerank_xgboost.log 2>&1 &
 
-# 7st: 模型结构压层（单 nn.Model ）
+# 7st: 模型结构压层（单一nn.Model）
+# cmd: 
+
+# 8st: 最终模型推理（单次forward）
 # cmd: 

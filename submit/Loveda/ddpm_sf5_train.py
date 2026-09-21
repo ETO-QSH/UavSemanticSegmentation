@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import json
 import math
@@ -7,6 +8,7 @@ import numpy as np
 
 from PIL import Image
 from tqdm import tqdm
+from pathlib import Path
 
 import torch
 import torch.nn as nn
@@ -44,6 +46,26 @@ PALETTE = {
 
 NUM_CLASSES = len(PALETTE)
 CLASS_NAMES = list(PALETTE.keys())
+DDPM_DIR = Path('submit/work_dirs/ddpm_pretrained')
+
+
+def find_best_checkpoint(directory):
+    candidates = []
+
+    for path in directory.glob('*.pth'):
+        if re.match(r'^best.*\.pth$', path.name):
+            candidates.append(path)
+
+    if not candidates:
+        raise FileNotFoundError(f"未找到 best checkpoint: {directory}")
+
+    candidates.sort(key=lambda x: x.stat().st_mtime, reverse=True)
+
+    print(f"[Find] {directory}")
+    for path in candidates:
+        print(f"  {path.name}")
+
+    return candidates[0]
 
 
 @DATASETS.register_module()
@@ -538,53 +560,29 @@ class DDPMSegFormer(BaseModel):
             raise ValueError('DDPM checkpoint is not specified')
 
         checkpoint = torch.load(checkpoint_path, map_location='cpu')
-
-        if 'model' in checkpoint:
-            state_dict = checkpoint['model'].copy()
-
-            if 'ema' in checkpoint:
-                print('[DDPM] Loading adaptation checkpoint')
-                print('[DDPM] Merging EMA weights into full model')
-
-                ema_state = checkpoint['ema']
-
-                ema_count = 0
-                for key, value in ema_state.items():
-                    if key in state_dict:
-                        state_dict[key] = value
-                        ema_count += 1
-
-                print(f'[DDPM] EMA parameters merged: {ema_count}')
-
-        elif 'params' in checkpoint:
-            state_dict = checkpoint['params']
-            print('[DDPM] Loading original DDPM params')
-
-        elif 'state_dict' in checkpoint:
-            state_dict = checkpoint['state_dict']
-            print('[DDPM] Loading state_dict')
-
-        else:
-            state_dict = checkpoint
-            print('[DDPM] Loading direct state_dict')
-
+        
+        if 'ema_state_dict' not in checkpoint:
+            raise KeyError("Checkpoint 中不存在 'ema_state_dict'")
+        
+        ema_state_dict = checkpoint['ema_state_dict']
         unet_state = {}
-
-        for key, value in state_dict.items():
-            if key.startswith('denoise_fn.'):
-                key = key[len('denoise_fn.'):]
-            elif key.startswith('module.'):
-                key = key[len('module.'):]
-            elif key.startswith('unet.'):
-                key = key[len('unet.'):]
-            else:
+        
+        for name, param in ema_state_dict.items():
+            if not torch.is_tensor(param):
                 continue
-            if key.startswith('fg_head.'):
-                continue
-            unet_state[key] = value
-
+        
+            name = name.removeprefix('module.')
+        
+            if name.startswith('unet.'):
+                unet_state[name.removeprefix('unet.')] = param
+        
+        if not unet_state:
+            raise RuntimeError("未找到 DDPM U-Net 参数")
+        
+        print(f'[DDPM] Loading EMA U-Net: {len(unet_state)} keys')
+        
         result = ddpm_model.load_state_dict(unet_state, strict=True)
-
+        
         print(f'[DDPM] Weight loading: {result}')
         print(f'[DDPM] Size: {self.ddpm_size} | timesteps={self.ddpm_timestep}')
 
@@ -718,7 +716,9 @@ def main():
     register_all_modules()
 
     cfg = Config.fromfile(args.config)
+
     cfg.work_dir = args.work_dir
+    cfg.model.ddpm.checkpoint = find_best_checkpoint(DDPM_DIR)
 
     if args.load_from:
         cfg.load_from = args.load_from

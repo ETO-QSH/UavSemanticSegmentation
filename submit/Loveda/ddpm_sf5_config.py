@@ -1,7 +1,7 @@
-json_path = 'submit/domain_labels.json'
-ddpm_pretrained = 'submit/pretrain/ddpm_pretrained.pth'
+ddpm_pretrained = 'submit/work_dirs/ddpm_pretrained/best.pth'
 sf5_pretrained = 'pretrain/mit_b5_backbone.pth'
 metrics = '../../metrics/ddpm_sf5_metrics.json'
+json_path = 'submit/domain_labels.json'
 
 crop_size = (1024, 1024)
 num_classes = 9

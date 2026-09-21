@@ -741,7 +741,7 @@ def main():
     parser.add_argument('--config', type=str, default='submit/Domain/domain_config.py')
     parser.add_argument('--mode', type=str, default='train', choices=['train', 'full'])
     parser.add_argument('--work-dir', type=str, default='submit/work_dirs/domain_resnet18')
-    parser.add_argument('--out', type=str, default='submit/work_dirs/domain_results.json')
+    parser.add_argument('--output', type=str, default='domain_results.json')
     parser.add_argument('--checkpoint', type=str, default=None)
     parser.add_argument('--max-epochs', type=int, default=None)
     parser.add_argument('--resume', action='store_true')
@@ -783,7 +783,8 @@ def main():
                 return
             print(f"[INFO] Auto-detected: {args.checkpoint}")
 
-        run_full_inference(cfg, args.checkpoint, args.out)
+        output = f"{args.work_dir}/{args.output}"
+        run_full_inference(cfg, args.checkpoint, args.output)
 
 
 if __name__ == '__main__':

@@ -80,6 +80,97 @@ def extract_ddpm_unet(checkpoint):
     return unet_state_dict
 
 
+class XGBRerankTorch(nn.Module):
+    def __init__(self, tree_cache_path):
+        super().__init__()
+
+        data = np.load(tree_cache_path, allow_pickle=False)
+
+        self.num_features = int(data['num_features'][0])
+        self.num_classes = int(data['num_classes'][0])
+        self.num_nodes = int(data['feature'].shape[0])
+        self.num_trees = int(data['tree_classes'].shape[0])
+
+        self.register_buffer('feature', torch.from_numpy(data['feature'].astype(np.int16, copy=False)))
+        self.register_buffer('threshold', torch.from_numpy(data['threshold'].astype(np.float32, copy=False)))
+        self.register_buffer('left', torch.from_numpy(data['left'].astype(np.int32, copy=False)))
+        self.register_buffer('right', torch.from_numpy(data['right'].astype(np.int32, copy=False)))
+        self.register_buffer('default', torch.from_numpy(data['default'].astype(np.int32, copy=False)))
+        self.register_buffer('leaf', torch.from_numpy(data['leaf'].astype(np.float32, copy=False)))
+        self.register_buffer('tree_offsets', torch.from_numpy(data['tree_offsets'].astype(np.int64, copy=False)))
+        self.register_buffer('tree_classes', torch.from_numpy(data['tree_classes'].astype(np.int16, copy=False)))
+        self.register_buffer('base_score', torch.from_numpy(data['base_score'].astype(np.float32, copy=False)))
+
+        data.close()
+
+    def _predict_tree(self, X):
+        batch_size, num_samples, _ = X.shape
+        X = X.reshape(-1, self.num_features)
+
+        predictions = self.base_score.unsqueeze(0).expand(X.shape[0], -1).clone()
+
+        for tree_id in range(self.num_trees):
+            tree_class = int(self.tree_classes[tree_id].item())
+
+            if tree_class < 0 or tree_class >= self.num_classes:
+                continue
+
+            node = torch.zeros(X.shape[0], dtype=torch.int32, device=X.device)
+            begin = int(self.tree_offsets[tree_id].item())
+
+            while True:
+                global_node = begin + node.long()
+                split_feature = self.feature[global_node]
+
+                leaf_mask = split_feature < 0
+
+                if leaf_mask.any():
+                    predictions[leaf_mask, tree_class] += self.leaf[global_node[leaf_mask]]
+
+                if leaf_mask.all():
+                    break
+
+                active = ~leaf_mask
+                active_idx = torch.nonzero(active, as_tuple=False).squeeze(1)
+
+                active_node = global_node[active_idx]
+                active_feature = split_feature[active_idx].long()
+                values = X[active_idx, active_feature]
+
+                next_node = torch.empty_like(node[active_idx])
+
+                missing = torch.isnan(values) | torch.isinf(values)
+
+                if missing.any():
+                    next_node[missing] = self.default[active_node[missing]]
+
+                valid = ~missing
+
+                if valid.any():
+                    valid_idx = torch.nonzero(valid, as_tuple=False).squeeze(1)
+                    valid_nodes = active_node[valid_idx]
+                    valid_values = values[valid_idx]
+
+                    go_left = valid_values < self.threshold[valid_nodes]
+
+                    next_node[valid_idx] = torch.where(
+                        go_left,
+                        self.left[valid_nodes],
+                        self.right[valid_nodes]
+                    )
+
+                node[active_idx] = next_node
+
+        return predictions.reshape(batch_size, num_samples, self.num_classes)
+
+    def forward(self, x):
+        if x.shape[-1] != self.num_features:
+            raise RuntimeError(f'Invalid XGB input features: expected {self.num_features}, got {x.shape[-1]}')
+
+        logits = self._predict_tree(x)
+        return torch.softmax(logits, dim=-1)
+
+
 def main():
     print('=' * 80)
     print('DPSF-Net Core Parameter Extraction')

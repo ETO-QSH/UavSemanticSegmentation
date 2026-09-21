@@ -305,7 +305,9 @@ def stream_extract_xgboost_json(fp32_model_path, cache_path, cache_meta_path, nu
         leaf=leaf,
         tree_offsets=tree_offsets,
         tree_classes=tree_classes,
-        base_score=base_score
+        base_score=base_score,
+        num_features=np.asarray([XGB_FEATURES], dtype=np.int16),
+        num_classes=np.asarray([num_classes], dtype=np.int16)
     )
 
     meta = {
@@ -345,7 +347,9 @@ def stream_extract_xgboost_json(fp32_model_path, cache_path, cache_meta_path, nu
         'leaf': leaf,
         'tree_offsets': tree_offsets,
         'tree_classes': tree_classes,
-        'base_score': base_score
+        'base_score': base_score,
+        'num_features': XGB_FEATURES,
+        'num_classes': num_classes
     }
 
 
@@ -395,8 +399,13 @@ def load_tree_cache(cache_path, cache_meta_path, fp32_model, num_classes=7):
         'leaf': data['leaf'],
         'tree_offsets': data['tree_offsets'],
         'tree_classes': data['tree_classes'],
-        'base_score': data['base_score'].astype(np.float32)
+        'base_score': data['base_score'].astype(np.float32),
+        'num_features': int(data['num_features'][0]),
+        'num_classes': int(data['num_classes'][0])
     }
+
+    if model['num_features'] != XGB_FEATURES:
+        raise RuntimeError(f'Invalid num_features: expected {XGB_FEATURES}, got {model["num_features"]}')
 
     print(f'Loaded nodes: {len(model["feature"]):,}')
     print(f'Loaded trees: {len(model["tree_classes"]):,}')
