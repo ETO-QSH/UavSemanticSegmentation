@@ -11,6 +11,8 @@ from pathlib import Path
 
 DOMAIN_DIR = Path('submit/work_dirs/domain_resnet18')
 DDPM_DIR = Path('submit/work_dirs/ddpm_pretrained')
+LOVEDA_DIR = Path('submit/work_dirs/ddpm_sf5_loveda')
+UVDD_DIR = Path('submit/work_dirs/upernet_swin_uvdd')
 
 
 def find_best_checkpoint(directory):
@@ -78,6 +80,69 @@ def extract_ddpm_unet(checkpoint):
     print(f"[DDPM U-Net] Extracted {len(unet_state_dict)} keys")
 
     return unet_state_dict
+
+
+def extract_ddpm_sf5(checkpoint):
+    if 'state_dict' not in checkpoint:
+        raise KeyError("Checkpoint 中不存在 'state_dict'")
+
+    state_dict = checkpoint['state_dict']
+    ddpm_sf5_state_dict = {}
+
+    KEEP_PREFIXES = (
+        'ddpm_model.',
+        'backbone.',
+        'ddpm_timestep_fusion.',
+        'attn1.',
+        'attn2.',
+        'attn3.',
+        'attn4.',
+        'fusion_norm1.',
+        'fusion_norm2.',
+        'fusion_norm3.',
+        'fusion_norm4.',
+        'decode_head.',
+    )
+
+    for name, param in state_dict.items():
+        if not torch.is_tensor(param):
+            continue
+
+        name = name.removeprefix('module.')
+
+        if name.startswith(KEEP_PREFIXES):
+            ddpm_sf5_state_dict[name] = param.cpu()
+
+    if not ddpm_sf5_state_dict:
+        raise RuntimeError("未找到 DDPM-SegFormer 参数")
+
+    print(f"[DDPM-SegFormer] Extracted {len(ddpm_sf5_state_dict)} keys")
+
+    return ddpm_sf5_state_dict
+
+
+def extract_upernet_swin_uvdd(checkpoint):
+    if 'state_dict' not in checkpoint:
+        raise KeyError("Checkpoint 中不存在 'state_dict'")
+
+    state_dict = checkpoint['state_dict']
+    upernet_swin_state_dict = {}
+
+    for name, param in state_dict.items():
+        if not torch.is_tensor(param):
+            continue
+
+        name = name.removeprefix('module.')
+
+        if name.startswith(('backbone.', 'decode_head.')):
+            upernet_swin_state_dict[name] = param.cpu()
+
+    if not upernet_swin_state_dict:
+        raise RuntimeError("未找到 UPerNet-Swin 参数")
+
+    print(f"[UPerNet-Swin] Extracted {len(upernet_swin_state_dict)} keys")
+
+    return upernet_swin_state_dict
 
 
 class XGBRerankTorch(nn.Module):

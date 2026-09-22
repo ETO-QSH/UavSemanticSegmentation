@@ -189,13 +189,13 @@ optim_wrapper = dict(
 )
 
 param_scheduler = [
-    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=5, end=32)
+    dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=16)
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=32,
+    max_epochs=16,
     val_interval=1
 )
 
@@ -209,7 +209,7 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=2,
+        max_keep_ckpts=1,
         save_last=True,
         save_optimizer=True,
         save_best='loveda/mIoU',

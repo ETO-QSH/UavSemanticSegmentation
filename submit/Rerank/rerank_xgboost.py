@@ -1,3 +1,4 @@
+import gc
 import os
 import json
 import math
@@ -6,7 +7,6 @@ import ijson
 import numba
 import hashlib
 import argparse
-import gc
 import tempfile
 import numpy as np
 import pandas as pd
@@ -1097,9 +1097,9 @@ def evaluate_fp16(tree_model, X_eval, y_eval, fp16_path):
 def main():
     parser = argparse.ArgumentParser(description='XGBoost Grid Search / FP32 / FP16 Quantization')
 
-    parser.add_argument('--train-input', type=str, default='scripts/work_dirs/rerank_xgboost/loveda_train_pixel_candidates.npz')
-    parser.add_argument('--eval-input', type=str, default='scripts/work_dirs/rerank_xgboost/loveda_val_pixel_candidates.npz')
-    parser.add_argument('--output-dir', type=str, default='scripts/work_dirs/rerank_xgboost')
+    parser.add_argument('--train-input', type=str, default='submit/work_dirs/rerank_xgboost/loveda_train_pixel_candidates.npz')
+    parser.add_argument('--eval-input', type=str, default='submit/work_dirs/rerank_xgboost/loveda_val_pixel_candidates.npz')
+    parser.add_argument('--output-dir', type=str, default='submit/work_dirs/rerank_xgboost')
 
     parser.add_argument('--depths', type=int, nargs='+', default=[4, 5, 6, 7, 8, 9])
     parser.add_argument('--learning-rates', type=float, nargs='+', default=[0.025, 0.050, 0.075, 0.100])
