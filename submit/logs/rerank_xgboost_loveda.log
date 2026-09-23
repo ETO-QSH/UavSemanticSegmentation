@@ -1,0 +1,2375 @@
+nohup: ignoring input
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+================================================================================
+  XGBoost Reranker Grid Search / FP16 Quantization
+================================================================================
+Train input:       submit/work_dirs/rerank_xgboost/loveda_train_pixel_candidates.npz
+Eval input:        submit/work_dirs/rerank_xgboost/loveda_val_pixel_candidates.npz
+Output dir:        submit/work_dirs/rerank_xgboost/loveda
+Depths:            [3, 4, 5, 6, 7]
+Learning rates:    [0.025, 0.05, 0.075, 0.1]
+Min child:         1
+Subsample:         0.8
+Colsample:         1.0
+Max estimators:    600
+Est. eval step:    10
+FP32 check size:   65536
+================================================================================
+
+======================================================================
+  CUDA Tree Predictor
+======================================================================
+GPU:       NVIDIA GeForce RTX 3090
+CUDA:      0.67.0 / CUDA available
+======================================================================
+
+======================================================================
+  Loading Independent Evaluation Dataset
+======================================================================
+Input: submit/work_dirs/rerank_xgboost/loveda_val_pixel_candidates.npz
+Size:  50.80 MB
+X shape:  (1998848, 7)
+X dtype:  float32
+y shape:  (1998848,)
+y dtype:  int32
+Samples: 1,998,848
+Labels: 1-7
+  class 1 background  : 728,637
+  class 2 building    : 255,052
+  class 3 road        : 114,812
+  class 4 water       : 91,574
+  class 5 barren      : 81,733
+  class 6 vegetation  : 351,618
+  class 7 agricultural: 375,422
+XGBoost internal labels: 0-6
+
+======================================================================
+  Loading Training Dataset
+======================================================================
+Input: submit/work_dirs/rerank_xgboost/loveda_train_pixel_candidates.npz
+Size:  249.17 MB
+X shape:  (9830400, 7)
+X dtype:  float32
+y shape:  (9830400,)
+y dtype:  int32
+Samples: 9,830,400
+Labels: 1-7
+  class 1 background  : 3,503,174
+  class 2 building    : 1,082,340
+  class 3 road        : 519,464
+  class 4 water       : 647,693
+  class 5 barren      : 520,194
+  class 6 vegetation  : 1,574,568
+  class 7 agricultural: 1,982,967
+XGBoost internal labels: 0-6
+
+================================================================================
+  XGBoost Grid Search
+================================================================================
+Depths:          [3, 4, 5, 6, 7]
+Learning rates:  [0.025, 0.05, 0.075, 0.1]
+Tree rounds:     1..600, step=10
+Combinations:    20
+
+################################################################################
+# Combination 1/20: depth=3, lr=0.025
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          3
+Learning rate:  0.025
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 3,
+  "learning_rate": 0.025,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 16.8111% | Pixel Acc 50.6382% | Eval 0.18s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 65.0586% | Pixel Acc 80.7292% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 69.8465% | Pixel Acc 82.9081% | Eval 0.14s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 71.2005% | Pixel Acc 83.4935% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 71.5985% | Pixel Acc 83.6682% | Eval 0.14s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 71.8353% | Pixel Acc 83.7735% | Eval 0.14s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 71.9836% | Pixel Acc 83.8211% | Eval 0.14s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.1458% | Pixel Acc 83.8680% | Eval 0.14s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.1801% | Pixel Acc 83.8774% | Eval 0.14s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.2216% | Pixel Acc 83.8930% | Eval 0.14s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.2449% | Pixel Acc 83.9057% | Eval 0.14s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.2659% | Pixel Acc 83.9109% | Eval 0.14s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.2776% | Pixel Acc 83.9125% | Eval 0.14s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.2813% | Pixel Acc 83.9049% | Eval 0.13s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.3055% | Pixel Acc 83.9103% | Eval 0.14s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.3166% | Pixel Acc 83.9137% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.3122% | Pixel Acc 83.9151% | Eval 0.14s
+[XGBoost] Tree 180/600 | mIoU 72.3141% | Pixel Acc 83.9164% | Eval 0.14s
+[XGBoost] Tree 190/600 | mIoU 72.3292% | Pixel Acc 83.9275% | Eval 0.14s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.3341% | Pixel Acc 83.9308% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.3397% | Pixel Acc 83.9336% | Eval 0.14s <-- BEST
+[XGBoost] Tree 220/600 | mIoU 72.3436% | Pixel Acc 83.9380% | Eval 0.14s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.3492% | Pixel Acc 83.9446% | Eval 0.14s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.3467% | Pixel Acc 83.9485% | Eval 0.13s
+[XGBoost] Tree 250/600 | mIoU 72.3507% | Pixel Acc 83.9558% | Eval 0.14s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.3598% | Pixel Acc 83.9605% | Eval 0.14s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.3478% | Pixel Acc 83.9634% | Eval 0.14s
+[XGBoost] Tree 280/600 | mIoU 72.3425% | Pixel Acc 83.9684% | Eval 0.13s
+[XGBoost] Tree 290/600 | mIoU 72.3445% | Pixel Acc 83.9731% | Eval 0.14s
+[XGBoost] Tree 300/600 | mIoU 72.3258% | Pixel Acc 83.9702% | Eval 0.13s
+[XGBoost] Tree 310/600 | mIoU 72.3244% | Pixel Acc 83.9722% | Eval 0.14s
+[XGBoost] Tree 320/600 | mIoU 72.3167% | Pixel Acc 83.9722% | Eval 0.14s
+[XGBoost] Tree 330/600 | mIoU 72.3154% | Pixel Acc 83.9749% | Eval 0.14s
+[XGBoost] Tree 340/600 | mIoU 72.3222% | Pixel Acc 83.9813% | Eval 0.14s
+[XGBoost] Tree 350/600 | mIoU 72.3263% | Pixel Acc 83.9861% | Eval 0.15s
+[XGBoost] Tree 360/600 | mIoU 72.3337% | Pixel Acc 83.9931% | Eval 0.14s
+[XGBoost] Tree 370/600 | mIoU 72.3369% | Pixel Acc 83.9966% | Eval 0.14s
+[XGBoost] Tree 380/600 | mIoU 72.3357% | Pixel Acc 83.9976% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.3504% | Pixel Acc 84.0057% | Eval 0.14s
+[XGBoost] Tree 400/600 | mIoU 72.3532% | Pixel Acc 84.0088% | Eval 0.14s
+[XGBoost] Tree 410/600 | mIoU 72.3548% | Pixel Acc 84.0114% | Eval 0.14s
+[XGBoost] Tree 420/600 | mIoU 72.3526% | Pixel Acc 84.0119% | Eval 0.14s
+[XGBoost] Tree 430/600 | mIoU 72.3540% | Pixel Acc 84.0156% | Eval 0.14s
+[XGBoost] Tree 440/600 | mIoU 72.3546% | Pixel Acc 84.0175% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.3519% | Pixel Acc 84.0161% | Eval 0.14s
+[XGBoost] Tree 460/600 | mIoU 72.3524% | Pixel Acc 84.0171% | Eval 0.14s
+[XGBoost] Tree 470/600 | mIoU 72.3577% | Pixel Acc 84.0221% | Eval 0.14s
+[XGBoost] Tree 480/600 | mIoU 72.3550% | Pixel Acc 84.0217% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.3523% | Pixel Acc 84.0250% | Eval 0.15s
+[XGBoost] Tree 500/600 | mIoU 72.3542% | Pixel Acc 84.0298% | Eval 0.14s
+[XGBoost] Tree 510/600 | mIoU 72.3514% | Pixel Acc 84.0320% | Eval 0.15s
+[XGBoost] Tree 520/600 | mIoU 72.3477% | Pixel Acc 84.0323% | Eval 0.14s
+[XGBoost] Tree 530/600 | mIoU 72.3467% | Pixel Acc 84.0344% | Eval 0.14s
+[XGBoost] Tree 540/600 | mIoU 72.3491% | Pixel Acc 84.0381% | Eval 0.14s
+[XGBoost] Tree 550/600 | mIoU 72.3557% | Pixel Acc 84.0436% | Eval 0.14s
+[XGBoost] Tree 560/600 | mIoU 72.3591% | Pixel Acc 84.0468% | Eval 0.14s
+[XGBoost] Tree 570/600 | mIoU 72.3623% | Pixel Acc 84.0500% | Eval 0.14s <-- BEST
+[XGBoost] Tree 580/600 | mIoU 72.3625% | Pixel Acc 84.0529% | Eval 0.14s <-- BEST
+[XGBoost] Tree 590/600 | mIoU 72.3677% | Pixel Acc 84.0571% | Eval 0.14s <-- BEST
+[XGBoost] Tree 600/600 | mIoU 72.3757% | Pixel Acc 84.0643% | Eval 0.14s <-- BEST
+
+Training time: 0.67 min
+Best round:    600
+Best mIoU:     72.3757%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 2/20: depth=3, lr=0.05
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          3
+Learning rate:  0.05
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 3,
+  "learning_rate": 0.05,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 65.6719% | Pixel Acc 80.9722% | Eval 0.17s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 71.2517% | Pixel Acc 83.5175% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 71.8611% | Pixel Acc 83.7857% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.1393% | Pixel Acc 83.8665% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.2126% | Pixel Acc 83.8898% | Eval 0.13s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.2647% | Pixel Acc 83.9083% | Eval 0.13s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.2800% | Pixel Acc 83.9047% | Eval 0.12s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.3047% | Pixel Acc 83.9131% | Eval 0.12s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.3269% | Pixel Acc 83.9264% | Eval 0.13s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.3376% | Pixel Acc 83.9350% | Eval 0.15s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.3539% | Pixel Acc 83.9460% | Eval 0.14s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.3633% | Pixel Acc 83.9569% | Eval 0.12s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.3685% | Pixel Acc 83.9692% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.3451% | Pixel Acc 83.9700% | Eval 0.12s
+[XGBoost] Tree 150/600 | mIoU 72.3297% | Pixel Acc 83.9711% | Eval 0.12s
+[XGBoost] Tree 160/600 | mIoU 72.3285% | Pixel Acc 83.9784% | Eval 0.12s
+[XGBoost] Tree 170/600 | mIoU 72.3328% | Pixel Acc 83.9845% | Eval 0.12s
+[XGBoost] Tree 180/600 | mIoU 72.3462% | Pixel Acc 83.9933% | Eval 0.15s
+[XGBoost] Tree 190/600 | mIoU 72.3600% | Pixel Acc 84.0035% | Eval 0.16s
+[XGBoost] Tree 200/600 | mIoU 72.3648% | Pixel Acc 84.0086% | Eval 0.16s
+[XGBoost] Tree 210/600 | mIoU 72.3587% | Pixel Acc 84.0139% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.3590% | Pixel Acc 84.0184% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.3519% | Pixel Acc 84.0207% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.3480% | Pixel Acc 84.0233% | Eval 0.13s
+[XGBoost] Tree 250/600 | mIoU 72.3501% | Pixel Acc 84.0290% | Eval 0.13s
+[XGBoost] Tree 260/600 | mIoU 72.3462% | Pixel Acc 84.0347% | Eval 0.13s
+[XGBoost] Tree 270/600 | mIoU 72.3418% | Pixel Acc 84.0385% | Eval 0.13s
+[XGBoost] Tree 280/600 | mIoU 72.3616% | Pixel Acc 84.0520% | Eval 0.13s
+[XGBoost] Tree 290/600 | mIoU 72.3762% | Pixel Acc 84.0631% | Eval 0.13s <-- BEST
+[XGBoost] Tree 300/600 | mIoU 72.3891% | Pixel Acc 84.0731% | Eval 0.13s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.3969% | Pixel Acc 84.0801% | Eval 0.13s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.4023% | Pixel Acc 84.0840% | Eval 0.13s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.4093% | Pixel Acc 84.0917% | Eval 0.13s <-- BEST
+[XGBoost] Tree 340/600 | mIoU 72.4146% | Pixel Acc 84.0946% | Eval 0.12s <-- BEST
+[XGBoost] Tree 350/600 | mIoU 72.4146% | Pixel Acc 84.0959% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.4191% | Pixel Acc 84.0992% | Eval 0.13s <-- BEST
+[XGBoost] Tree 370/600 | mIoU 72.4204% | Pixel Acc 84.1004% | Eval 0.13s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.4234% | Pixel Acc 84.1056% | Eval 0.12s <-- BEST
+[XGBoost] Tree 390/600 | mIoU 72.4277% | Pixel Acc 84.1067% | Eval 0.13s <-- BEST
+[XGBoost] Tree 400/600 | mIoU 72.4371% | Pixel Acc 84.1103% | Eval 0.12s <-- BEST
+[XGBoost] Tree 410/600 | mIoU 72.4402% | Pixel Acc 84.1127% | Eval 0.13s <-- BEST
+[XGBoost] Tree 420/600 | mIoU 72.4382% | Pixel Acc 84.1121% | Eval 0.12s
+[XGBoost] Tree 430/600 | mIoU 72.4454% | Pixel Acc 84.1166% | Eval 0.13s <-- BEST
+[XGBoost] Tree 440/600 | mIoU 72.4470% | Pixel Acc 84.1174% | Eval 0.13s <-- BEST
+[XGBoost] Tree 450/600 | mIoU 72.4547% | Pixel Acc 84.1208% | Eval 0.13s <-- BEST
+[XGBoost] Tree 460/600 | mIoU 72.4523% | Pixel Acc 84.1207% | Eval 0.12s
+[XGBoost] Tree 470/600 | mIoU 72.4612% | Pixel Acc 84.1244% | Eval 0.13s <-- BEST
+[XGBoost] Tree 480/600 | mIoU 72.4672% | Pixel Acc 84.1276% | Eval 0.12s <-- BEST
+[XGBoost] Tree 490/600 | mIoU 72.4653% | Pixel Acc 84.1280% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.4730% | Pixel Acc 84.1330% | Eval 0.13s <-- BEST
+[XGBoost] Tree 510/600 | mIoU 72.4749% | Pixel Acc 84.1344% | Eval 0.13s <-- BEST
+[XGBoost] Tree 520/600 | mIoU 72.4805% | Pixel Acc 84.1376% | Eval 0.13s <-- BEST
+[XGBoost] Tree 530/600 | mIoU 72.4809% | Pixel Acc 84.1389% | Eval 0.13s <-- BEST
+[XGBoost] Tree 540/600 | mIoU 72.4860% | Pixel Acc 84.1406% | Eval 0.12s <-- BEST
+[XGBoost] Tree 550/600 | mIoU 72.4880% | Pixel Acc 84.1406% | Eval 0.13s <-- BEST
+[XGBoost] Tree 560/600 | mIoU 72.4902% | Pixel Acc 84.1407% | Eval 0.12s <-- BEST
+[XGBoost] Tree 570/600 | mIoU 72.4933% | Pixel Acc 84.1426% | Eval 0.12s <-- BEST
+[XGBoost] Tree 580/600 | mIoU 72.4888% | Pixel Acc 84.1407% | Eval 0.13s
+[XGBoost] Tree 590/600 | mIoU 72.4966% | Pixel Acc 84.1436% | Eval 0.16s <-- BEST
+[XGBoost] Tree 600/600 | mIoU 72.4943% | Pixel Acc 84.1439% | Eval 0.17s
+
+Training time: 0.67 min
+Best round:    590
+Best mIoU:     72.4966%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     3          0.050         590  72.496561            84.143617
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 3/20: depth=3, lr=0.075
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          3
+Learning rate:  0.075
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 3,
+  "learning_rate": 0.075,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 70.2348% | Pixel Acc 83.0535% | Eval 0.16s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 71.8798% | Pixel Acc 83.7879% | Eval 0.12s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.1853% | Pixel Acc 83.8756% | Eval 0.12s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.2776% | Pixel Acc 83.9057% | Eval 0.12s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.3150% | Pixel Acc 83.9094% | Eval 0.13s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.3466% | Pixel Acc 83.9256% | Eval 0.12s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.3660% | Pixel Acc 83.9417% | Eval 0.13s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.3794% | Pixel Acc 83.9608% | Eval 0.12s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.3843% | Pixel Acc 83.9764% | Eval 0.12s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.3424% | Pixel Acc 83.9708% | Eval 0.13s
+[XGBoost] Tree 110/600 | mIoU 72.3404% | Pixel Acc 83.9791% | Eval 0.12s
+[XGBoost] Tree 120/600 | mIoU 72.3361% | Pixel Acc 83.9884% | Eval 0.13s
+[XGBoost] Tree 130/600 | mIoU 72.3473% | Pixel Acc 84.0030% | Eval 0.13s
+[XGBoost] Tree 140/600 | mIoU 72.3490% | Pixel Acc 84.0128% | Eval 0.12s
+[XGBoost] Tree 150/600 | mIoU 72.3506% | Pixel Acc 84.0226% | Eval 0.12s
+[XGBoost] Tree 160/600 | mIoU 72.3419% | Pixel Acc 84.0272% | Eval 0.12s
+[XGBoost] Tree 170/600 | mIoU 72.3431% | Pixel Acc 84.0389% | Eval 0.13s
+[XGBoost] Tree 180/600 | mIoU 72.3397% | Pixel Acc 84.0449% | Eval 0.12s
+[XGBoost] Tree 190/600 | mIoU 72.3466% | Pixel Acc 84.0561% | Eval 0.13s
+[XGBoost] Tree 200/600 | mIoU 72.3535% | Pixel Acc 84.0672% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.3570% | Pixel Acc 84.0740% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.3743% | Pixel Acc 84.0832% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.3827% | Pixel Acc 84.0892% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.3970% | Pixel Acc 84.0959% | Eval 0.14s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.4064% | Pixel Acc 84.1022% | Eval 0.12s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.4090% | Pixel Acc 84.1042% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.4118% | Pixel Acc 84.1058% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.4361% | Pixel Acc 84.1171% | Eval 0.13s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.4493% | Pixel Acc 84.1213% | Eval 0.13s <-- BEST
+[XGBoost] Tree 300/600 | mIoU 72.4545% | Pixel Acc 84.1240% | Eval 0.12s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.4659% | Pixel Acc 84.1303% | Eval 0.13s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.4794% | Pixel Acc 84.1356% | Eval 0.14s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.4842% | Pixel Acc 84.1361% | Eval 0.14s <-- BEST
+[XGBoost] Tree 340/600 | mIoU 72.4852% | Pixel Acc 84.1372% | Eval 0.16s <-- BEST
+[XGBoost] Tree 350/600 | mIoU 72.4932% | Pixel Acc 84.1417% | Eval 0.16s <-- BEST
+[XGBoost] Tree 360/600 | mIoU 72.4937% | Pixel Acc 84.1428% | Eval 0.16s <-- BEST
+[XGBoost] Tree 370/600 | mIoU 72.4954% | Pixel Acc 84.1432% | Eval 0.16s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.5026% | Pixel Acc 84.1464% | Eval 0.16s <-- BEST
+[XGBoost] Tree 390/600 | mIoU 72.5095% | Pixel Acc 84.1479% | Eval 0.16s <-- BEST
+[XGBoost] Tree 400/600 | mIoU 72.5135% | Pixel Acc 84.1500% | Eval 0.16s <-- BEST
+[XGBoost] Tree 410/600 | mIoU 72.5160% | Pixel Acc 84.1506% | Eval 0.13s <-- BEST
+[XGBoost] Tree 420/600 | mIoU 72.5173% | Pixel Acc 84.1528% | Eval 0.13s <-- BEST
+[XGBoost] Tree 430/600 | mIoU 72.5116% | Pixel Acc 84.1489% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.5144% | Pixel Acc 84.1506% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.5101% | Pixel Acc 84.1476% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.5133% | Pixel Acc 84.1475% | Eval 0.12s
+[XGBoost] Tree 470/600 | mIoU 72.5108% | Pixel Acc 84.1473% | Eval 0.13s
+[XGBoost] Tree 480/600 | mIoU 72.5112% | Pixel Acc 84.1489% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.5082% | Pixel Acc 84.1474% | Eval 0.12s
+[XGBoost] Tree 500/600 | mIoU 72.5065% | Pixel Acc 84.1446% | Eval 0.12s
+[XGBoost] Tree 510/600 | mIoU 72.5028% | Pixel Acc 84.1411% | Eval 0.12s
+[XGBoost] Tree 520/600 | mIoU 72.5028% | Pixel Acc 84.1413% | Eval 0.12s
+[XGBoost] Tree 530/600 | mIoU 72.5083% | Pixel Acc 84.1429% | Eval 0.12s
+[XGBoost] Tree 540/600 | mIoU 72.5076% | Pixel Acc 84.1414% | Eval 0.12s
+[XGBoost] Tree 550/600 | mIoU 72.5082% | Pixel Acc 84.1425% | Eval 0.12s
+[XGBoost] Tree 560/600 | mIoU 72.5091% | Pixel Acc 84.1427% | Eval 0.13s
+[XGBoost] Tree 570/600 | mIoU 72.5020% | Pixel Acc 84.1400% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.5019% | Pixel Acc 84.1401% | Eval 0.13s
+[XGBoost] Tree 590/600 | mIoU 72.4961% | Pixel Acc 84.1362% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.4950% | Pixel Acc 84.1349% | Eval 0.13s
+
+Training time: 0.67 min
+Best round:    420
+Best mIoU:     72.5173%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 4/20: depth=3, lr=0.1
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          3
+Learning rate:  0.1
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 3,
+  "learning_rate": 0.1,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 71.3968% | Pixel Acc 83.5781% | Eval 0.16s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.1494% | Pixel Acc 83.8694% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.2882% | Pixel Acc 83.9065% | Eval 0.12s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.3614% | Pixel Acc 83.9278% | Eval 0.12s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.3697% | Pixel Acc 83.9425% | Eval 0.12s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.3890% | Pixel Acc 83.9648% | Eval 0.12s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.3736% | Pixel Acc 83.9825% | Eval 0.13s
+[XGBoost] Tree 80/600 | mIoU 72.3598% | Pixel Acc 83.9927% | Eval 0.13s
+[XGBoost] Tree 90/600 | mIoU 72.3282% | Pixel Acc 83.9934% | Eval 0.13s
+[XGBoost] Tree 100/600 | mIoU 72.3338% | Pixel Acc 84.0052% | Eval 0.12s
+[XGBoost] Tree 110/600 | mIoU 72.3303% | Pixel Acc 84.0165% | Eval 0.13s
+[XGBoost] Tree 120/600 | mIoU 72.3223% | Pixel Acc 84.0208% | Eval 0.12s
+[XGBoost] Tree 130/600 | mIoU 72.3083% | Pixel Acc 84.0242% | Eval 0.13s
+[XGBoost] Tree 140/600 | mIoU 72.3215% | Pixel Acc 84.0368% | Eval 0.12s
+[XGBoost] Tree 150/600 | mIoU 72.3432% | Pixel Acc 84.0584% | Eval 0.13s
+[XGBoost] Tree 160/600 | mIoU 72.3559% | Pixel Acc 84.0697% | Eval 0.12s
+[XGBoost] Tree 170/600 | mIoU 72.3635% | Pixel Acc 84.0777% | Eval 0.13s
+[XGBoost] Tree 180/600 | mIoU 72.3920% | Pixel Acc 84.0957% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.4090% | Pixel Acc 84.1055% | Eval 0.13s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.4192% | Pixel Acc 84.1086% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.4426% | Pixel Acc 84.1170% | Eval 0.13s <-- BEST
+[XGBoost] Tree 220/600 | mIoU 72.4563% | Pixel Acc 84.1257% | Eval 0.12s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.4759% | Pixel Acc 84.1384% | Eval 0.13s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.4798% | Pixel Acc 84.1419% | Eval 0.12s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.4878% | Pixel Acc 84.1465% | Eval 0.13s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.4968% | Pixel Acc 84.1540% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.4987% | Pixel Acc 84.1552% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.5134% | Pixel Acc 84.1615% | Eval 0.12s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.5105% | Pixel Acc 84.1585% | Eval 0.13s
+[XGBoost] Tree 300/600 | mIoU 72.5227% | Pixel Acc 84.1644% | Eval 0.12s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.5308% | Pixel Acc 84.1672% | Eval 0.13s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.5260% | Pixel Acc 84.1661% | Eval 0.14s
+[XGBoost] Tree 330/600 | mIoU 72.5219% | Pixel Acc 84.1649% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.5271% | Pixel Acc 84.1677% | Eval 0.13s
+[XGBoost] Tree 350/600 | mIoU 72.5347% | Pixel Acc 84.1687% | Eval 0.14s <-- BEST
+[XGBoost] Tree 360/600 | mIoU 72.5309% | Pixel Acc 84.1681% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.5318% | Pixel Acc 84.1678% | Eval 0.13s
+[XGBoost] Tree 380/600 | mIoU 72.5345% | Pixel Acc 84.1708% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.5326% | Pixel Acc 84.1665% | Eval 0.13s
+[XGBoost] Tree 400/600 | mIoU 72.5175% | Pixel Acc 84.1620% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.5248% | Pixel Acc 84.1662% | Eval 0.12s
+[XGBoost] Tree 420/600 | mIoU 72.5151% | Pixel Acc 84.1611% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.5174% | Pixel Acc 84.1620% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.5150% | Pixel Acc 84.1618% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.5059% | Pixel Acc 84.1579% | Eval 0.12s
+[XGBoost] Tree 460/600 | mIoU 72.5019% | Pixel Acc 84.1542% | Eval 0.13s
+[XGBoost] Tree 470/600 | mIoU 72.5036% | Pixel Acc 84.1531% | Eval 0.12s
+[XGBoost] Tree 480/600 | mIoU 72.5019% | Pixel Acc 84.1515% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.5023% | Pixel Acc 84.1511% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.4958% | Pixel Acc 84.1464% | Eval 0.12s
+[XGBoost] Tree 510/600 | mIoU 72.4964% | Pixel Acc 84.1463% | Eval 0.12s
+[XGBoost] Tree 520/600 | mIoU 72.4892% | Pixel Acc 84.1428% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.4842% | Pixel Acc 84.1412% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.4918% | Pixel Acc 84.1447% | Eval 0.12s
+[XGBoost] Tree 550/600 | mIoU 72.4897% | Pixel Acc 84.1443% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.4873% | Pixel Acc 84.1435% | Eval 0.12s
+[XGBoost] Tree 570/600 | mIoU 72.4877% | Pixel Acc 84.1455% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.4859% | Pixel Acc 84.1445% | Eval 0.13s
+[XGBoost] Tree 590/600 | mIoU 72.4827% | Pixel Acc 84.1427% | Eval 0.12s
+[XGBoost] Tree 600/600 | mIoU 72.4782% | Pixel Acc 84.1409% | Eval 0.13s
+
+Training time: 0.65 min
+Best round:    350
+Best mIoU:     72.5347%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 5/20: depth=4, lr=0.025
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          4
+Learning rate:  0.025
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 4,
+  "learning_rate": 0.025,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 17.0902% | Pixel Acc 50.9853% | Eval 0.21s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 64.6997% | Pixel Acc 80.6082% | Eval 0.16s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 69.9844% | Pixel Acc 82.9982% | Eval 0.16s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 71.2204% | Pixel Acc 83.5830% | Eval 0.17s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 71.7227% | Pixel Acc 83.7942% | Eval 0.14s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 71.9741% | Pixel Acc 83.8837% | Eval 0.13s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.0795% | Pixel Acc 83.9245% | Eval 0.12s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.1594% | Pixel Acc 83.9406% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.2090% | Pixel Acc 83.9543% | Eval 0.13s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.2749% | Pixel Acc 83.9755% | Eval 0.13s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.2955% | Pixel Acc 83.9768% | Eval 0.13s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.3350% | Pixel Acc 83.9844% | Eval 0.13s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.3612% | Pixel Acc 83.9903% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.3662% | Pixel Acc 83.9905% | Eval 0.14s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.3772% | Pixel Acc 83.9960% | Eval 0.13s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.3760% | Pixel Acc 83.9930% | Eval 0.13s
+[XGBoost] Tree 170/600 | mIoU 72.3846% | Pixel Acc 83.9984% | Eval 0.14s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.3812% | Pixel Acc 83.9986% | Eval 0.15s
+[XGBoost] Tree 190/600 | mIoU 72.3960% | Pixel Acc 84.0061% | Eval 0.13s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.3915% | Pixel Acc 84.0037% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.3860% | Pixel Acc 84.0065% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.3754% | Pixel Acc 84.0031% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.3749% | Pixel Acc 84.0080% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.3702% | Pixel Acc 84.0089% | Eval 0.13s
+[XGBoost] Tree 250/600 | mIoU 72.3654% | Pixel Acc 84.0115% | Eval 0.13s
+[XGBoost] Tree 260/600 | mIoU 72.3751% | Pixel Acc 84.0182% | Eval 0.13s
+[XGBoost] Tree 270/600 | mIoU 72.3708% | Pixel Acc 84.0198% | Eval 0.12s
+[XGBoost] Tree 280/600 | mIoU 72.3647% | Pixel Acc 84.0208% | Eval 0.16s
+[XGBoost] Tree 290/600 | mIoU 72.3583% | Pixel Acc 84.0220% | Eval 0.19s
+[XGBoost] Tree 300/600 | mIoU 72.3609% | Pixel Acc 84.0255% | Eval 0.17s
+[XGBoost] Tree 310/600 | mIoU 72.3575% | Pixel Acc 84.0291% | Eval 0.17s
+[XGBoost] Tree 320/600 | mIoU 72.3673% | Pixel Acc 84.0402% | Eval 0.13s
+[XGBoost] Tree 330/600 | mIoU 72.3759% | Pixel Acc 84.0480% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.3726% | Pixel Acc 84.0514% | Eval 0.15s
+[XGBoost] Tree 350/600 | mIoU 72.3767% | Pixel Acc 84.0565% | Eval 0.16s
+[XGBoost] Tree 360/600 | mIoU 72.3780% | Pixel Acc 84.0608% | Eval 0.17s
+[XGBoost] Tree 370/600 | mIoU 72.3789% | Pixel Acc 84.0648% | Eval 0.16s
+[XGBoost] Tree 380/600 | mIoU 72.3788% | Pixel Acc 84.0680% | Eval 0.17s
+[XGBoost] Tree 390/600 | mIoU 72.3779% | Pixel Acc 84.0692% | Eval 0.16s
+[XGBoost] Tree 400/600 | mIoU 72.3760% | Pixel Acc 84.0712% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.3780% | Pixel Acc 84.0741% | Eval 0.14s
+[XGBoost] Tree 420/600 | mIoU 72.3816% | Pixel Acc 84.0776% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.3873% | Pixel Acc 84.0830% | Eval 0.12s
+[XGBoost] Tree 440/600 | mIoU 72.3946% | Pixel Acc 84.0869% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.3970% | Pixel Acc 84.0899% | Eval 0.13s <-- BEST
+[XGBoost] Tree 460/600 | mIoU 72.3993% | Pixel Acc 84.0921% | Eval 0.13s <-- BEST
+[XGBoost] Tree 470/600 | mIoU 72.4024% | Pixel Acc 84.0947% | Eval 0.15s <-- BEST
+[XGBoost] Tree 480/600 | mIoU 72.4037% | Pixel Acc 84.0977% | Eval 0.13s <-- BEST
+[XGBoost] Tree 490/600 | mIoU 72.4128% | Pixel Acc 84.1051% | Eval 0.13s <-- BEST
+[XGBoost] Tree 500/600 | mIoU 72.4180% | Pixel Acc 84.1092% | Eval 0.13s <-- BEST
+[XGBoost] Tree 510/600 | mIoU 72.4183% | Pixel Acc 84.1110% | Eval 0.13s <-- BEST
+[XGBoost] Tree 520/600 | mIoU 72.4263% | Pixel Acc 84.1161% | Eval 0.12s <-- BEST
+[XGBoost] Tree 530/600 | mIoU 72.4321% | Pixel Acc 84.1215% | Eval 0.13s <-- BEST
+[XGBoost] Tree 540/600 | mIoU 72.4379% | Pixel Acc 84.1254% | Eval 0.14s <-- BEST
+[XGBoost] Tree 550/600 | mIoU 72.4436% | Pixel Acc 84.1279% | Eval 0.13s <-- BEST
+[XGBoost] Tree 560/600 | mIoU 72.4451% | Pixel Acc 84.1291% | Eval 0.16s <-- BEST
+[XGBoost] Tree 570/600 | mIoU 72.4541% | Pixel Acc 84.1337% | Eval 0.16s <-- BEST
+[XGBoost] Tree 580/600 | mIoU 72.4571% | Pixel Acc 84.1336% | Eval 0.16s <-- BEST
+[XGBoost] Tree 590/600 | mIoU 72.4603% | Pixel Acc 84.1349% | Eval 0.14s <-- BEST
+[XGBoost] Tree 600/600 | mIoU 72.4634% | Pixel Acc 84.1378% | Eval 0.15s <-- BEST
+
+Training time: 0.76 min
+Best round:    600
+Best mIoU:     72.4634%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 6/20: depth=4, lr=0.05
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          4
+Learning rate:  0.05
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 4,
+  "learning_rate": 0.05,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 65.5404% | Pixel Acc 80.9470% | Eval 0.20s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 71.3057% | Pixel Acc 83.6072% | Eval 0.19s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.0234% | Pixel Acc 83.9106% | Eval 0.16s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.1706% | Pixel Acc 83.9434% | Eval 0.17s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.3072% | Pixel Acc 83.9859% | Eval 0.13s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.3591% | Pixel Acc 83.9882% | Eval 0.14s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.3716% | Pixel Acc 83.9871% | Eval 0.13s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.3921% | Pixel Acc 83.9952% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.4097% | Pixel Acc 84.0073% | Eval 0.12s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.3983% | Pixel Acc 84.0070% | Eval 0.13s
+[XGBoost] Tree 110/600 | mIoU 72.3841% | Pixel Acc 84.0077% | Eval 0.13s
+[XGBoost] Tree 120/600 | mIoU 72.3813% | Pixel Acc 84.0142% | Eval 0.13s
+[XGBoost] Tree 130/600 | mIoU 72.3752% | Pixel Acc 84.0171% | Eval 0.13s
+[XGBoost] Tree 140/600 | mIoU 72.3716% | Pixel Acc 84.0212% | Eval 0.13s
+[XGBoost] Tree 150/600 | mIoU 72.3563% | Pixel Acc 84.0240% | Eval 0.15s
+[XGBoost] Tree 160/600 | mIoU 72.3612% | Pixel Acc 84.0346% | Eval 0.13s
+[XGBoost] Tree 170/600 | mIoU 72.3625% | Pixel Acc 84.0434% | Eval 0.13s
+[XGBoost] Tree 180/600 | mIoU 72.3709% | Pixel Acc 84.0546% | Eval 0.13s
+[XGBoost] Tree 190/600 | mIoU 72.3917% | Pixel Acc 84.0706% | Eval 0.13s
+[XGBoost] Tree 200/600 | mIoU 72.3860% | Pixel Acc 84.0736% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.3924% | Pixel Acc 84.0783% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.3927% | Pixel Acc 84.0797% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.4029% | Pixel Acc 84.0866% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.4103% | Pixel Acc 84.0925% | Eval 0.13s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.4173% | Pixel Acc 84.0980% | Eval 0.13s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.4263% | Pixel Acc 84.1055% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.4318% | Pixel Acc 84.1110% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.4421% | Pixel Acc 84.1191% | Eval 0.13s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.4485% | Pixel Acc 84.1228% | Eval 0.13s <-- BEST
+[XGBoost] Tree 300/600 | mIoU 72.4618% | Pixel Acc 84.1275% | Eval 0.13s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.4664% | Pixel Acc 84.1310% | Eval 0.13s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.4805% | Pixel Acc 84.1361% | Eval 0.13s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.4935% | Pixel Acc 84.1411% | Eval 0.13s <-- BEST
+[XGBoost] Tree 340/600 | mIoU 72.5008% | Pixel Acc 84.1449% | Eval 0.13s <-- BEST
+[XGBoost] Tree 350/600 | mIoU 72.5006% | Pixel Acc 84.1414% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5090% | Pixel Acc 84.1506% | Eval 0.13s <-- BEST
+[XGBoost] Tree 370/600 | mIoU 72.5177% | Pixel Acc 84.1527% | Eval 0.13s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.5242% | Pixel Acc 84.1543% | Eval 0.13s <-- BEST
+[XGBoost] Tree 390/600 | mIoU 72.5354% | Pixel Acc 84.1602% | Eval 0.13s <-- BEST
+[XGBoost] Tree 400/600 | mIoU 72.5395% | Pixel Acc 84.1618% | Eval 0.12s <-- BEST
+[XGBoost] Tree 410/600 | mIoU 72.5416% | Pixel Acc 84.1625% | Eval 0.13s <-- BEST
+[XGBoost] Tree 420/600 | mIoU 72.5421% | Pixel Acc 84.1634% | Eval 0.13s <-- BEST
+[XGBoost] Tree 430/600 | mIoU 72.5449% | Pixel Acc 84.1653% | Eval 0.13s <-- BEST
+[XGBoost] Tree 440/600 | mIoU 72.5415% | Pixel Acc 84.1647% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.5519% | Pixel Acc 84.1681% | Eval 0.13s <-- BEST
+[XGBoost] Tree 460/600 | mIoU 72.5521% | Pixel Acc 84.1677% | Eval 0.14s <-- BEST
+[XGBoost] Tree 470/600 | mIoU 72.5563% | Pixel Acc 84.1698% | Eval 0.13s <-- BEST
+[XGBoost] Tree 480/600 | mIoU 72.5561% | Pixel Acc 84.1684% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.5494% | Pixel Acc 84.1642% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.5477% | Pixel Acc 84.1632% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.5516% | Pixel Acc 84.1648% | Eval 0.13s
+[XGBoost] Tree 520/600 | mIoU 72.5505% | Pixel Acc 84.1631% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.5407% | Pixel Acc 84.1571% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.5427% | Pixel Acc 84.1587% | Eval 0.13s
+[XGBoost] Tree 550/600 | mIoU 72.5474% | Pixel Acc 84.1618% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.5543% | Pixel Acc 84.1650% | Eval 0.13s
+[XGBoost] Tree 570/600 | mIoU 72.5495% | Pixel Acc 84.1634% | Eval 0.47s
+[XGBoost] Tree 580/600 | mIoU 72.5498% | Pixel Acc 84.1651% | Eval 0.13s
+[XGBoost] Tree 590/600 | mIoU 72.5483% | Pixel Acc 84.1642% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.5484% | Pixel Acc 84.1655% | Eval 0.13s
+
+Training time: 0.75 min
+Best round:    470
+Best mIoU:     72.5563%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     4          0.050         470  72.556303            84.169782
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 7/20: depth=4, lr=0.075
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          4
+Learning rate:  0.075
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 4,
+  "learning_rate": 0.075,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 70.3359% | Pixel Acc 83.1449% | Eval 0.16s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.0294% | Pixel Acc 83.9056% | Eval 0.12s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.2213% | Pixel Acc 83.9585% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.3309% | Pixel Acc 83.9794% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.3742% | Pixel Acc 83.9902% | Eval 0.12s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.3749% | Pixel Acc 83.9923% | Eval 0.13s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.3710% | Pixel Acc 83.9996% | Eval 0.12s
+[XGBoost] Tree 80/600 | mIoU 72.3786% | Pixel Acc 84.0129% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.3602% | Pixel Acc 84.0145% | Eval 0.13s
+[XGBoost] Tree 100/600 | mIoU 72.3467% | Pixel Acc 84.0169% | Eval 0.13s
+[XGBoost] Tree 110/600 | mIoU 72.3504% | Pixel Acc 84.0365% | Eval 0.13s
+[XGBoost] Tree 120/600 | mIoU 72.3448% | Pixel Acc 84.0456% | Eval 0.13s
+[XGBoost] Tree 130/600 | mIoU 72.3504% | Pixel Acc 84.0570% | Eval 0.13s
+[XGBoost] Tree 140/600 | mIoU 72.3672% | Pixel Acc 84.0742% | Eval 0.13s
+[XGBoost] Tree 150/600 | mIoU 72.3646% | Pixel Acc 84.0763% | Eval 0.13s
+[XGBoost] Tree 160/600 | mIoU 72.3800% | Pixel Acc 84.0884% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.3767% | Pixel Acc 84.0881% | Eval 0.13s
+[XGBoost] Tree 180/600 | mIoU 72.3867% | Pixel Acc 84.0985% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.4061% | Pixel Acc 84.1066% | Eval 0.13s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.4277% | Pixel Acc 84.1158% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.4455% | Pixel Acc 84.1258% | Eval 0.13s <-- BEST
+[XGBoost] Tree 220/600 | mIoU 72.4541% | Pixel Acc 84.1287% | Eval 0.13s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.4671% | Pixel Acc 84.1350% | Eval 0.13s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.4826% | Pixel Acc 84.1417% | Eval 0.17s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.4865% | Pixel Acc 84.1440% | Eval 0.16s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.4891% | Pixel Acc 84.1434% | Eval 0.17s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.5023% | Pixel Acc 84.1503% | Eval 0.17s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.5072% | Pixel Acc 84.1540% | Eval 0.16s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.5160% | Pixel Acc 84.1610% | Eval 0.16s <-- BEST
+[XGBoost] Tree 300/600 | mIoU 72.5186% | Pixel Acc 84.1609% | Eval 0.16s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.5240% | Pixel Acc 84.1632% | Eval 0.16s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.5291% | Pixel Acc 84.1665% | Eval 0.17s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.5394% | Pixel Acc 84.1715% | Eval 0.16s <-- BEST
+[XGBoost] Tree 340/600 | mIoU 72.5409% | Pixel Acc 84.1725% | Eval 0.13s <-- BEST
+[XGBoost] Tree 350/600 | mIoU 72.5366% | Pixel Acc 84.1683% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5427% | Pixel Acc 84.1716% | Eval 0.13s <-- BEST
+[XGBoost] Tree 370/600 | mIoU 72.5354% | Pixel Acc 84.1682% | Eval 0.17s
+[XGBoost] Tree 380/600 | mIoU 72.5434% | Pixel Acc 84.1729% | Eval 0.16s <-- BEST
+[XGBoost] Tree 390/600 | mIoU 72.5525% | Pixel Acc 84.1765% | Eval 0.16s <-- BEST
+[XGBoost] Tree 400/600 | mIoU 72.5432% | Pixel Acc 84.1723% | Eval 0.16s
+[XGBoost] Tree 410/600 | mIoU 72.5445% | Pixel Acc 84.1712% | Eval 0.16s
+[XGBoost] Tree 420/600 | mIoU 72.5443% | Pixel Acc 84.1724% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.5481% | Pixel Acc 84.1746% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.5448% | Pixel Acc 84.1721% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.5482% | Pixel Acc 84.1768% | Eval 0.14s
+[XGBoost] Tree 460/600 | mIoU 72.5496% | Pixel Acc 84.1765% | Eval 0.13s
+[XGBoost] Tree 470/600 | mIoU 72.5507% | Pixel Acc 84.1766% | Eval 0.13s
+[XGBoost] Tree 480/600 | mIoU 72.5529% | Pixel Acc 84.1782% | Eval 0.13s <-- BEST
+[XGBoost] Tree 490/600 | mIoU 72.5518% | Pixel Acc 84.1784% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.5467% | Pixel Acc 84.1743% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.5554% | Pixel Acc 84.1791% | Eval 0.13s <-- BEST
+[XGBoost] Tree 520/600 | mIoU 72.5527% | Pixel Acc 84.1778% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.5483% | Pixel Acc 84.1751% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.5398% | Pixel Acc 84.1685% | Eval 0.12s
+[XGBoost] Tree 550/600 | mIoU 72.5414% | Pixel Acc 84.1701% | Eval 0.16s
+[XGBoost] Tree 560/600 | mIoU 72.5431% | Pixel Acc 84.1729% | Eval 0.16s
+[XGBoost] Tree 570/600 | mIoU 72.5490% | Pixel Acc 84.1754% | Eval 0.16s
+[XGBoost] Tree 580/600 | mIoU 72.5477% | Pixel Acc 84.1751% | Eval 0.16s
+[XGBoost] Tree 590/600 | mIoU 72.5472% | Pixel Acc 84.1741% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.5464% | Pixel Acc 84.1719% | Eval 0.13s
+
+Training time: 0.75 min
+Best round:    510
+Best mIoU:     72.5554%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 8/20: depth=4, lr=0.1
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          4
+Learning rate:  0.1
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 4,
+  "learning_rate": 0.1,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 71.4053% | Pixel Acc 83.6570% | Eval 0.21s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.2609% | Pixel Acc 83.9671% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.3432% | Pixel Acc 83.9784% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.4008% | Pixel Acc 84.0027% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.4071% | Pixel Acc 84.0091% | Eval 0.14s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.4039% | Pixel Acc 84.0168% | Eval 0.13s
+[XGBoost] Tree 70/600 | mIoU 72.3729% | Pixel Acc 84.0201% | Eval 0.12s
+[XGBoost] Tree 80/600 | mIoU 72.3722% | Pixel Acc 84.0381% | Eval 0.13s
+[XGBoost] Tree 90/600 | mIoU 72.3703% | Pixel Acc 84.0540% | Eval 0.13s
+[XGBoost] Tree 100/600 | mIoU 72.3955% | Pixel Acc 84.0714% | Eval 0.40s
+[XGBoost] Tree 110/600 | mIoU 72.3966% | Pixel Acc 84.0791% | Eval 0.13s
+[XGBoost] Tree 120/600 | mIoU 72.3878% | Pixel Acc 84.0775% | Eval 0.12s
+[XGBoost] Tree 130/600 | mIoU 72.4085% | Pixel Acc 84.0940% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.4370% | Pixel Acc 84.1117% | Eval 0.13s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.4447% | Pixel Acc 84.1208% | Eval 0.13s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.4529% | Pixel Acc 84.1250% | Eval 0.12s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.4603% | Pixel Acc 84.1225% | Eval 0.13s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.4707% | Pixel Acc 84.1288% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.5004% | Pixel Acc 84.1369% | Eval 0.13s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.5047% | Pixel Acc 84.1407% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.5322% | Pixel Acc 84.1537% | Eval 0.13s <-- BEST
+[XGBoost] Tree 220/600 | mIoU 72.5260% | Pixel Acc 84.1510% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.5276% | Pixel Acc 84.1502% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.5439% | Pixel Acc 84.1603% | Eval 0.14s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.5505% | Pixel Acc 84.1644% | Eval 0.13s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.5520% | Pixel Acc 84.1653% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.5568% | Pixel Acc 84.1665% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.5566% | Pixel Acc 84.1686% | Eval 0.13s
+[XGBoost] Tree 290/600 | mIoU 72.5521% | Pixel Acc 84.1671% | Eval 0.13s
+[XGBoost] Tree 300/600 | mIoU 72.5584% | Pixel Acc 84.1690% | Eval 0.13s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.5559% | Pixel Acc 84.1716% | Eval 0.14s
+[XGBoost] Tree 320/600 | mIoU 72.5481% | Pixel Acc 84.1684% | Eval 0.13s
+[XGBoost] Tree 330/600 | mIoU 72.5521% | Pixel Acc 84.1716% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.5528% | Pixel Acc 84.1696% | Eval 0.13s
+[XGBoost] Tree 350/600 | mIoU 72.5580% | Pixel Acc 84.1692% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5502% | Pixel Acc 84.1656% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.5585% | Pixel Acc 84.1685% | Eval 0.13s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.5573% | Pixel Acc 84.1682% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.5556% | Pixel Acc 84.1650% | Eval 0.13s
+[XGBoost] Tree 400/600 | mIoU 72.5547% | Pixel Acc 84.1646% | Eval 0.16s
+[XGBoost] Tree 410/600 | mIoU 72.5523% | Pixel Acc 84.1633% | Eval 0.16s
+[XGBoost] Tree 420/600 | mIoU 72.5496% | Pixel Acc 84.1622% | Eval 0.16s
+[XGBoost] Tree 430/600 | mIoU 72.5485% | Pixel Acc 84.1617% | Eval 0.16s
+[XGBoost] Tree 440/600 | mIoU 72.5466% | Pixel Acc 84.1584% | Eval 0.17s
+[XGBoost] Tree 450/600 | mIoU 72.5437% | Pixel Acc 84.1581% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.5439% | Pixel Acc 84.1599% | Eval 0.14s
+[XGBoost] Tree 470/600 | mIoU 72.5365% | Pixel Acc 84.1557% | Eval 0.15s
+[XGBoost] Tree 480/600 | mIoU 72.5287% | Pixel Acc 84.1513% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.5279% | Pixel Acc 84.1515% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.5269% | Pixel Acc 84.1508% | Eval 0.16s
+[XGBoost] Tree 510/600 | mIoU 72.5300% | Pixel Acc 84.1532% | Eval 0.16s
+[XGBoost] Tree 520/600 | mIoU 72.5331% | Pixel Acc 84.1543% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.5328% | Pixel Acc 84.1542% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.5288% | Pixel Acc 84.1514% | Eval 0.14s
+[XGBoost] Tree 550/600 | mIoU 72.5272% | Pixel Acc 84.1515% | Eval 0.14s
+[XGBoost] Tree 560/600 | mIoU 72.5293% | Pixel Acc 84.1533% | Eval 0.14s
+[XGBoost] Tree 570/600 | mIoU 72.5308% | Pixel Acc 84.1537% | Eval 0.14s
+[XGBoost] Tree 580/600 | mIoU 72.5264% | Pixel Acc 84.1523% | Eval 0.16s
+[XGBoost] Tree 590/600 | mIoU 72.5335% | Pixel Acc 84.1536% | Eval 0.17s
+[XGBoost] Tree 600/600 | mIoU 72.5324% | Pixel Acc 84.1535% | Eval 0.16s
+
+Training time: 0.75 min
+Best round:    370
+Best mIoU:     72.5585%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 9/20: depth=5, lr=0.025
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          5
+Learning rate:  0.025
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 5,
+  "learning_rate": 0.025,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 16.8634% | Pixel Acc 50.7051% | Eval 0.16s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 64.9163% | Pixel Acc 80.7818% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 70.0469% | Pixel Acc 83.0997% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 71.2025% | Pixel Acc 83.6235% | Eval 0.12s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 71.6574% | Pixel Acc 83.8107% | Eval 0.16s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.0325% | Pixel Acc 83.9503% | Eval 0.15s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.1350% | Pixel Acc 83.9868% | Eval 0.16s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.1961% | Pixel Acc 84.0074% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.2237% | Pixel Acc 84.0081% | Eval 0.13s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.2638% | Pixel Acc 84.0109% | Eval 0.13s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.2826% | Pixel Acc 84.0142% | Eval 0.13s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.2993% | Pixel Acc 84.0191% | Eval 0.13s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.3289% | Pixel Acc 84.0301% | Eval 0.12s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.3474% | Pixel Acc 84.0366% | Eval 0.13s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.3761% | Pixel Acc 84.0469% | Eval 0.13s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.3903% | Pixel Acc 84.0472% | Eval 0.12s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.3971% | Pixel Acc 84.0527% | Eval 0.13s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.3996% | Pixel Acc 84.0558% | Eval 0.12s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.3998% | Pixel Acc 84.0556% | Eval 0.13s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.4095% | Pixel Acc 84.0625% | Eval 0.12s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.4068% | Pixel Acc 84.0651% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.4132% | Pixel Acc 84.0724% | Eval 0.13s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.4159% | Pixel Acc 84.0777% | Eval 0.13s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.4200% | Pixel Acc 84.0841% | Eval 0.13s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.4271% | Pixel Acc 84.0934% | Eval 0.14s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.4329% | Pixel Acc 84.0990% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.4370% | Pixel Acc 84.1045% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.4416% | Pixel Acc 84.1083% | Eval 0.12s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.4426% | Pixel Acc 84.1113% | Eval 0.12s <-- BEST
+[XGBoost] Tree 300/600 | mIoU 72.4488% | Pixel Acc 84.1149% | Eval 0.12s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.4487% | Pixel Acc 84.1165% | Eval 0.13s
+[XGBoost] Tree 320/600 | mIoU 72.4491% | Pixel Acc 84.1197% | Eval 0.13s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.4553% | Pixel Acc 84.1251% | Eval 0.12s <-- BEST
+[XGBoost] Tree 340/600 | mIoU 72.4561% | Pixel Acc 84.1272% | Eval 0.13s <-- BEST
+[XGBoost] Tree 350/600 | mIoU 72.4612% | Pixel Acc 84.1311% | Eval 0.13s <-- BEST
+[XGBoost] Tree 360/600 | mIoU 72.4647% | Pixel Acc 84.1334% | Eval 0.13s <-- BEST
+[XGBoost] Tree 370/600 | mIoU 72.4719% | Pixel Acc 84.1389% | Eval 0.16s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.4781% | Pixel Acc 84.1422% | Eval 0.16s <-- BEST
+[XGBoost] Tree 390/600 | mIoU 72.4769% | Pixel Acc 84.1402% | Eval 0.16s
+[XGBoost] Tree 400/600 | mIoU 72.4828% | Pixel Acc 84.1428% | Eval 0.13s <-- BEST
+[XGBoost] Tree 410/600 | mIoU 72.4868% | Pixel Acc 84.1460% | Eval 0.13s <-- BEST
+[XGBoost] Tree 420/600 | mIoU 72.4852% | Pixel Acc 84.1446% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.4846% | Pixel Acc 84.1456% | Eval 0.14s
+[XGBoost] Tree 440/600 | mIoU 72.4952% | Pixel Acc 84.1502% | Eval 0.13s <-- BEST
+[XGBoost] Tree 450/600 | mIoU 72.4999% | Pixel Acc 84.1535% | Eval 0.13s <-- BEST
+[XGBoost] Tree 460/600 | mIoU 72.5028% | Pixel Acc 84.1552% | Eval 0.13s <-- BEST
+[XGBoost] Tree 470/600 | mIoU 72.5083% | Pixel Acc 84.1573% | Eval 0.13s <-- BEST
+[XGBoost] Tree 480/600 | mIoU 72.5106% | Pixel Acc 84.1581% | Eval 0.12s <-- BEST
+[XGBoost] Tree 490/600 | mIoU 72.5081% | Pixel Acc 84.1564% | Eval 0.12s
+[XGBoost] Tree 500/600 | mIoU 72.5117% | Pixel Acc 84.1585% | Eval 0.12s <-- BEST
+[XGBoost] Tree 510/600 | mIoU 72.5144% | Pixel Acc 84.1606% | Eval 0.13s <-- BEST
+[XGBoost] Tree 520/600 | mIoU 72.5164% | Pixel Acc 84.1614% | Eval 0.13s <-- BEST
+[XGBoost] Tree 530/600 | mIoU 72.5179% | Pixel Acc 84.1632% | Eval 0.13s <-- BEST
+[XGBoost] Tree 540/600 | mIoU 72.5198% | Pixel Acc 84.1635% | Eval 0.13s <-- BEST
+[XGBoost] Tree 550/600 | mIoU 72.5220% | Pixel Acc 84.1638% | Eval 0.13s <-- BEST
+[XGBoost] Tree 560/600 | mIoU 72.5268% | Pixel Acc 84.1660% | Eval 0.13s <-- BEST
+[XGBoost] Tree 570/600 | mIoU 72.5312% | Pixel Acc 84.1692% | Eval 0.13s <-- BEST
+[XGBoost] Tree 580/600 | mIoU 72.5373% | Pixel Acc 84.1719% | Eval 0.13s <-- BEST
+[XGBoost] Tree 590/600 | mIoU 72.5383% | Pixel Acc 84.1717% | Eval 0.13s <-- BEST
+[XGBoost] Tree 600/600 | mIoU 72.5390% | Pixel Acc 84.1728% | Eval 0.13s <-- BEST
+
+Training time: 0.84 min
+Best round:    600
+Best mIoU:     72.5390%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 10/20: depth=5, lr=0.05
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          5
+Learning rate:  0.05
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 5,
+  "learning_rate": 0.05,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 65.7841% | Pixel Acc 81.1194% | Eval 0.16s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 71.2567% | Pixel Acc 83.6454% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.0430% | Pixel Acc 83.9529% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.2056% | Pixel Acc 84.0025% | Eval 0.12s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.2821% | Pixel Acc 84.0111% | Eval 0.12s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.3263% | Pixel Acc 84.0237% | Eval 0.15s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.3704% | Pixel Acc 84.0363% | Eval 0.13s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.3974% | Pixel Acc 84.0444% | Eval 0.12s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.4113% | Pixel Acc 84.0540% | Eval 0.16s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.4164% | Pixel Acc 84.0608% | Eval 0.16s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.4181% | Pixel Acc 84.0699% | Eval 0.16s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.4255% | Pixel Acc 84.0829% | Eval 0.16s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.4326% | Pixel Acc 84.1002% | Eval 0.17s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.4421% | Pixel Acc 84.1095% | Eval 0.16s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.4384% | Pixel Acc 84.1083% | Eval 0.13s
+[XGBoost] Tree 160/600 | mIoU 72.4448% | Pixel Acc 84.1170% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.4470% | Pixel Acc 84.1229% | Eval 0.14s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.4508% | Pixel Acc 84.1279% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.4639% | Pixel Acc 84.1336% | Eval 0.13s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.4693% | Pixel Acc 84.1343% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.4748% | Pixel Acc 84.1396% | Eval 0.13s <-- BEST
+[XGBoost] Tree 220/600 | mIoU 72.4839% | Pixel Acc 84.1444% | Eval 0.13s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.4912% | Pixel Acc 84.1491% | Eval 0.13s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.4959% | Pixel Acc 84.1503% | Eval 0.13s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.5019% | Pixel Acc 84.1538% | Eval 0.13s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.5099% | Pixel Acc 84.1565% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.5154% | Pixel Acc 84.1590% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.5172% | Pixel Acc 84.1617% | Eval 0.13s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.5224% | Pixel Acc 84.1625% | Eval 0.17s <-- BEST
+[XGBoost] Tree 300/600 | mIoU 72.5358% | Pixel Acc 84.1690% | Eval 0.20s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.5417% | Pixel Acc 84.1714% | Eval 0.18s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.5544% | Pixel Acc 84.1751% | Eval 0.15s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.5616% | Pixel Acc 84.1782% | Eval 0.15s <-- BEST
+[XGBoost] Tree 340/600 | mIoU 72.5580% | Pixel Acc 84.1766% | Eval 0.16s
+[XGBoost] Tree 350/600 | mIoU 72.5625% | Pixel Acc 84.1781% | Eval 0.16s <-- BEST
+[XGBoost] Tree 360/600 | mIoU 72.5637% | Pixel Acc 84.1792% | Eval 0.16s <-- BEST
+[XGBoost] Tree 370/600 | mIoU 72.5643% | Pixel Acc 84.1776% | Eval 0.16s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.5656% | Pixel Acc 84.1814% | Eval 0.16s <-- BEST
+[XGBoost] Tree 390/600 | mIoU 72.5722% | Pixel Acc 84.1830% | Eval 0.16s <-- BEST
+[XGBoost] Tree 400/600 | mIoU 72.5703% | Pixel Acc 84.1831% | Eval 0.16s
+[XGBoost] Tree 410/600 | mIoU 72.5777% | Pixel Acc 84.1868% | Eval 0.13s <-- BEST
+[XGBoost] Tree 420/600 | mIoU 72.5882% | Pixel Acc 84.1924% | Eval 0.13s <-- BEST
+[XGBoost] Tree 430/600 | mIoU 72.5902% | Pixel Acc 84.1928% | Eval 0.13s <-- BEST
+[XGBoost] Tree 440/600 | mIoU 72.5910% | Pixel Acc 84.1940% | Eval 0.16s <-- BEST
+[XGBoost] Tree 450/600 | mIoU 72.5946% | Pixel Acc 84.1956% | Eval 0.13s <-- BEST
+[XGBoost] Tree 460/600 | mIoU 72.5973% | Pixel Acc 84.1972% | Eval 0.16s <-- BEST
+[XGBoost] Tree 470/600 | mIoU 72.5967% | Pixel Acc 84.1970% | Eval 0.13s
+[XGBoost] Tree 480/600 | mIoU 72.5984% | Pixel Acc 84.1983% | Eval 0.16s <-- BEST
+[XGBoost] Tree 490/600 | mIoU 72.5964% | Pixel Acc 84.1973% | Eval 0.16s
+[XGBoost] Tree 500/600 | mIoU 72.5936% | Pixel Acc 84.1952% | Eval 0.16s
+[XGBoost] Tree 510/600 | mIoU 72.6007% | Pixel Acc 84.1972% | Eval 0.16s <-- BEST
+[XGBoost] Tree 520/600 | mIoU 72.6031% | Pixel Acc 84.1977% | Eval 0.16s <-- BEST
+[XGBoost] Tree 530/600 | mIoU 72.5981% | Pixel Acc 84.1972% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.5983% | Pixel Acc 84.1957% | Eval 0.14s
+[XGBoost] Tree 550/600 | mIoU 72.6029% | Pixel Acc 84.1986% | Eval 0.12s
+[XGBoost] Tree 560/600 | mIoU 72.6025% | Pixel Acc 84.1983% | Eval 0.13s
+[XGBoost] Tree 570/600 | mIoU 72.6012% | Pixel Acc 84.1967% | Eval 0.17s
+[XGBoost] Tree 580/600 | mIoU 72.6068% | Pixel Acc 84.1991% | Eval 0.13s <-- BEST
+[XGBoost] Tree 590/600 | mIoU 72.6047% | Pixel Acc 84.1986% | Eval 0.12s
+[XGBoost] Tree 600/600 | mIoU 72.6025% | Pixel Acc 84.1977% | Eval 0.13s
+
+Training time: 0.86 min
+Best round:    580
+Best mIoU:     72.6068%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.050         580  72.606812            84.199099
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+     3          0.025         600  72.375724            84.064271
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 11/20: depth=5, lr=0.075
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          5
+Learning rate:  0.075
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 5,
+  "learning_rate": 0.075,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 70.4359% | Pixel Acc 83.2475% | Eval 0.17s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.0539% | Pixel Acc 83.9583% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.2770% | Pixel Acc 84.0213% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.3612% | Pixel Acc 84.0366% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.4373% | Pixel Acc 84.0596% | Eval 0.13s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.4551% | Pixel Acc 84.0694% | Eval 0.12s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.4711% | Pixel Acc 84.0848% | Eval 0.13s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.4969% | Pixel Acc 84.1089% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.5134% | Pixel Acc 84.1343% | Eval 0.14s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.5073% | Pixel Acc 84.1400% | Eval 0.12s
+[XGBoost] Tree 110/600 | mIoU 72.5134% | Pixel Acc 84.1491% | Eval 0.13s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.5187% | Pixel Acc 84.1580% | Eval 0.12s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.5264% | Pixel Acc 84.1665% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.5418% | Pixel Acc 84.1792% | Eval 0.12s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.5498% | Pixel Acc 84.1837% | Eval 0.13s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.5598% | Pixel Acc 84.1860% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.5663% | Pixel Acc 84.1896% | Eval 0.13s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.5871% | Pixel Acc 84.1997% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.5984% | Pixel Acc 84.2039% | Eval 0.12s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.6061% | Pixel Acc 84.2122% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.6015% | Pixel Acc 84.2090% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.6131% | Pixel Acc 84.2145% | Eval 0.12s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.6155% | Pixel Acc 84.2129% | Eval 0.13s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.6245% | Pixel Acc 84.2191% | Eval 0.12s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.6258% | Pixel Acc 84.2202% | Eval 0.13s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.6272% | Pixel Acc 84.2202% | Eval 0.12s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.6257% | Pixel Acc 84.2180% | Eval 0.13s
+[XGBoost] Tree 280/600 | mIoU 72.6310% | Pixel Acc 84.2195% | Eval 0.12s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.6304% | Pixel Acc 84.2194% | Eval 0.12s
+[XGBoost] Tree 300/600 | mIoU 72.6322% | Pixel Acc 84.2198% | Eval 0.13s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.6365% | Pixel Acc 84.2232% | Eval 0.13s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.6438% | Pixel Acc 84.2244% | Eval 0.12s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.6470% | Pixel Acc 84.2281% | Eval 0.13s <-- BEST
+[XGBoost] Tree 340/600 | mIoU 72.6376% | Pixel Acc 84.2220% | Eval 0.12s
+[XGBoost] Tree 350/600 | mIoU 72.6359% | Pixel Acc 84.2213% | Eval 0.12s
+[XGBoost] Tree 360/600 | mIoU 72.6431% | Pixel Acc 84.2255% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.6351% | Pixel Acc 84.2204% | Eval 0.13s
+[XGBoost] Tree 380/600 | mIoU 72.6333% | Pixel Acc 84.2208% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.6371% | Pixel Acc 84.2226% | Eval 0.12s
+[XGBoost] Tree 400/600 | mIoU 72.6370% | Pixel Acc 84.2213% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.6396% | Pixel Acc 84.2219% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.6441% | Pixel Acc 84.2226% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.6390% | Pixel Acc 84.2206% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.6416% | Pixel Acc 84.2201% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.6401% | Pixel Acc 84.2202% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.6360% | Pixel Acc 84.2182% | Eval 0.13s
+[XGBoost] Tree 470/600 | mIoU 72.6262% | Pixel Acc 84.2135% | Eval 0.12s
+[XGBoost] Tree 480/600 | mIoU 72.6239% | Pixel Acc 84.2119% | Eval 0.12s
+[XGBoost] Tree 490/600 | mIoU 72.6248% | Pixel Acc 84.2108% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.6207% | Pixel Acc 84.2097% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.6214% | Pixel Acc 84.2102% | Eval 0.13s
+[XGBoost] Tree 520/600 | mIoU 72.6175% | Pixel Acc 84.2071% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.6173% | Pixel Acc 84.2058% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.6161% | Pixel Acc 84.2063% | Eval 0.13s
+[XGBoost] Tree 550/600 | mIoU 72.6154% | Pixel Acc 84.2063% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.6115% | Pixel Acc 84.2038% | Eval 0.12s
+[XGBoost] Tree 570/600 | mIoU 72.6118% | Pixel Acc 84.2016% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.6071% | Pixel Acc 84.1979% | Eval 0.13s
+[XGBoost] Tree 590/600 | mIoU 72.6087% | Pixel Acc 84.1989% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.6068% | Pixel Acc 84.1966% | Eval 0.13s
+
+Training time: 0.81 min
+Best round:    330
+Best mIoU:     72.6470%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     5          0.050         580  72.606812            84.199099
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 12/20: depth=5, lr=0.1
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          5
+Learning rate:  0.1
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 5,
+  "learning_rate": 0.1,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 71.3758% | Pixel Acc 83.7005% | Eval 0.16s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.2271% | Pixel Acc 84.0015% | Eval 0.12s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.3251% | Pixel Acc 84.0240% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.4041% | Pixel Acc 84.0544% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.4179% | Pixel Acc 84.0642% | Eval 0.12s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.4449% | Pixel Acc 84.0927% | Eval 0.13s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.4484% | Pixel Acc 84.1121% | Eval 0.12s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.4394% | Pixel Acc 84.1133% | Eval 0.13s
+[XGBoost] Tree 90/600 | mIoU 72.4449% | Pixel Acc 84.1274% | Eval 0.13s
+[XGBoost] Tree 100/600 | mIoU 72.4581% | Pixel Acc 84.1372% | Eval 0.13s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.4758% | Pixel Acc 84.1471% | Eval 0.12s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.4894% | Pixel Acc 84.1562% | Eval 0.13s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.4972% | Pixel Acc 84.1608% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.5452% | Pixel Acc 84.1824% | Eval 0.13s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.5429% | Pixel Acc 84.1835% | Eval 0.12s
+[XGBoost] Tree 160/600 | mIoU 72.5557% | Pixel Acc 84.1886% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.5632% | Pixel Acc 84.1892% | Eval 0.13s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.5741% | Pixel Acc 84.1951% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.5789% | Pixel Acc 84.1944% | Eval 0.12s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.5918% | Pixel Acc 84.1982% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.5893% | Pixel Acc 84.1971% | Eval 0.12s
+[XGBoost] Tree 220/600 | mIoU 72.5933% | Pixel Acc 84.1968% | Eval 0.13s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.5959% | Pixel Acc 84.1990% | Eval 0.13s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.6016% | Pixel Acc 84.1997% | Eval 0.13s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.5890% | Pixel Acc 84.1978% | Eval 0.12s
+[XGBoost] Tree 260/600 | mIoU 72.5817% | Pixel Acc 84.1924% | Eval 0.13s
+[XGBoost] Tree 270/600 | mIoU 72.5906% | Pixel Acc 84.1988% | Eval 0.13s
+[XGBoost] Tree 280/600 | mIoU 72.5925% | Pixel Acc 84.1981% | Eval 0.12s
+[XGBoost] Tree 290/600 | mIoU 72.5919% | Pixel Acc 84.1966% | Eval 0.12s
+[XGBoost] Tree 300/600 | mIoU 72.5857% | Pixel Acc 84.1942% | Eval 0.12s
+[XGBoost] Tree 310/600 | mIoU 72.5769% | Pixel Acc 84.1886% | Eval 0.13s
+[XGBoost] Tree 320/600 | mIoU 72.5789% | Pixel Acc 84.1896% | Eval 0.12s
+[XGBoost] Tree 330/600 | mIoU 72.5794% | Pixel Acc 84.1907% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.5824% | Pixel Acc 84.1926% | Eval 0.13s
+[XGBoost] Tree 350/600 | mIoU 72.5810% | Pixel Acc 84.1913% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5769% | Pixel Acc 84.1884% | Eval 0.12s
+[XGBoost] Tree 370/600 | mIoU 72.5782% | Pixel Acc 84.1896% | Eval 0.12s
+[XGBoost] Tree 380/600 | mIoU 72.5758% | Pixel Acc 84.1919% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.5730% | Pixel Acc 84.1916% | Eval 0.13s
+[XGBoost] Tree 400/600 | mIoU 72.5721% | Pixel Acc 84.1891% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.5727% | Pixel Acc 84.1904% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.5672% | Pixel Acc 84.1877% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.5649% | Pixel Acc 84.1849% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.5649% | Pixel Acc 84.1853% | Eval 0.12s
+[XGBoost] Tree 450/600 | mIoU 72.5685% | Pixel Acc 84.1858% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.5667% | Pixel Acc 84.1848% | Eval 0.12s
+[XGBoost] Tree 470/600 | mIoU 72.5612% | Pixel Acc 84.1807% | Eval 0.12s
+[XGBoost] Tree 480/600 | mIoU 72.5508% | Pixel Acc 84.1721% | Eval 0.12s
+[XGBoost] Tree 490/600 | mIoU 72.5519% | Pixel Acc 84.1729% | Eval 0.12s
+[XGBoost] Tree 500/600 | mIoU 72.5524% | Pixel Acc 84.1736% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.5537% | Pixel Acc 84.1741% | Eval 0.13s
+[XGBoost] Tree 520/600 | mIoU 72.5552% | Pixel Acc 84.1727% | Eval 0.12s
+[XGBoost] Tree 530/600 | mIoU 72.5569% | Pixel Acc 84.1743% | Eval 0.12s
+[XGBoost] Tree 540/600 | mIoU 72.5516% | Pixel Acc 84.1706% | Eval 0.13s
+[XGBoost] Tree 550/600 | mIoU 72.5554% | Pixel Acc 84.1718% | Eval 0.12s
+[XGBoost] Tree 560/600 | mIoU 72.5470% | Pixel Acc 84.1649% | Eval 0.12s
+[XGBoost] Tree 570/600 | mIoU 72.5440% | Pixel Acc 84.1614% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.5426% | Pixel Acc 84.1619% | Eval 0.12s
+[XGBoost] Tree 590/600 | mIoU 72.5413% | Pixel Acc 84.1614% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.5379% | Pixel Acc 84.1611% | Eval 0.13s
+
+Training time: 0.81 min
+Best round:    240
+Best mIoU:     72.6016%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 13/20: depth=6, lr=0.025
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          6
+Learning rate:  0.025
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 6,
+  "learning_rate": 0.025,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 16.9290% | Pixel Acc 50.7873% | Eval 0.16s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 65.2844% | Pixel Acc 81.0398% | Eval 0.12s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 70.1923% | Pixel Acc 83.2331% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 71.2782% | Pixel Acc 83.6893% | Eval 0.12s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 71.8569% | Pixel Acc 83.9049% | Eval 0.13s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.1430% | Pixel Acc 84.0148% | Eval 0.13s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.3002% | Pixel Acc 84.0752% | Eval 0.13s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.3633% | Pixel Acc 84.0916% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.4145% | Pixel Acc 84.1124% | Eval 0.14s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.4501% | Pixel Acc 84.1237% | Eval 0.13s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.4732% | Pixel Acc 84.1293% | Eval 0.14s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.4853% | Pixel Acc 84.1300% | Eval 0.13s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.5005% | Pixel Acc 84.1336% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.5168% | Pixel Acc 84.1425% | Eval 0.14s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.5187% | Pixel Acc 84.1442% | Eval 0.14s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.5256% | Pixel Acc 84.1451% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.5343% | Pixel Acc 84.1507% | Eval 0.13s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.5388% | Pixel Acc 84.1537% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.5478% | Pixel Acc 84.1606% | Eval 0.17s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.5504% | Pixel Acc 84.1640% | Eval 0.16s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.5578% | Pixel Acc 84.1708% | Eval 0.17s <-- BEST
+[XGBoost] Tree 220/600 | mIoU 72.5623% | Pixel Acc 84.1767% | Eval 0.18s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.5606% | Pixel Acc 84.1772% | Eval 0.12s
+[XGBoost] Tree 240/600 | mIoU 72.5661% | Pixel Acc 84.1815% | Eval 0.14s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.5657% | Pixel Acc 84.1835% | Eval 0.13s
+[XGBoost] Tree 260/600 | mIoU 72.5724% | Pixel Acc 84.1885% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.5797% | Pixel Acc 84.1926% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.5803% | Pixel Acc 84.1927% | Eval 0.14s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.5881% | Pixel Acc 84.1985% | Eval 0.16s <-- BEST
+[XGBoost] Tree 300/600 | mIoU 72.5886% | Pixel Acc 84.1988% | Eval 0.16s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.5919% | Pixel Acc 84.1991% | Eval 0.16s <-- BEST
+[XGBoost] Tree 320/600 | mIoU 72.5908% | Pixel Acc 84.1977% | Eval 0.16s
+[XGBoost] Tree 330/600 | mIoU 72.5862% | Pixel Acc 84.1947% | Eval 0.16s
+[XGBoost] Tree 340/600 | mIoU 72.5881% | Pixel Acc 84.1964% | Eval 0.16s
+[XGBoost] Tree 350/600 | mIoU 72.5875% | Pixel Acc 84.1951% | Eval 0.16s
+[XGBoost] Tree 360/600 | mIoU 72.5914% | Pixel Acc 84.1962% | Eval 0.17s
+[XGBoost] Tree 370/600 | mIoU 72.5991% | Pixel Acc 84.2009% | Eval 0.16s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.5965% | Pixel Acc 84.1992% | Eval 0.17s
+[XGBoost] Tree 390/600 | mIoU 72.5950% | Pixel Acc 84.1984% | Eval 0.17s
+[XGBoost] Tree 400/600 | mIoU 72.5934% | Pixel Acc 84.1976% | Eval 0.17s
+[XGBoost] Tree 410/600 | mIoU 72.5924% | Pixel Acc 84.1979% | Eval 0.16s
+[XGBoost] Tree 420/600 | mIoU 72.5968% | Pixel Acc 84.1998% | Eval 0.16s
+[XGBoost] Tree 430/600 | mIoU 72.5954% | Pixel Acc 84.1995% | Eval 0.16s
+[XGBoost] Tree 440/600 | mIoU 72.5961% | Pixel Acc 84.1981% | Eval 0.16s
+[XGBoost] Tree 450/600 | mIoU 72.5970% | Pixel Acc 84.1987% | Eval 0.18s
+[XGBoost] Tree 460/600 | mIoU 72.5991% | Pixel Acc 84.1997% | Eval 0.16s <-- BEST
+[XGBoost] Tree 470/600 | mIoU 72.5950% | Pixel Acc 84.1968% | Eval 0.19s
+[XGBoost] Tree 480/600 | mIoU 72.5980% | Pixel Acc 84.1993% | Eval 0.16s
+[XGBoost] Tree 490/600 | mIoU 72.5993% | Pixel Acc 84.2008% | Eval 0.14s <-- BEST
+[XGBoost] Tree 500/600 | mIoU 72.5987% | Pixel Acc 84.2014% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.6010% | Pixel Acc 84.2026% | Eval 0.14s <-- BEST
+[XGBoost] Tree 520/600 | mIoU 72.5999% | Pixel Acc 84.2007% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.6010% | Pixel Acc 84.2026% | Eval 0.14s
+[XGBoost] Tree 540/600 | mIoU 72.6032% | Pixel Acc 84.2028% | Eval 0.13s <-- BEST
+[XGBoost] Tree 550/600 | mIoU 72.6012% | Pixel Acc 84.2027% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.6036% | Pixel Acc 84.2033% | Eval 0.13s <-- BEST
+[XGBoost] Tree 570/600 | mIoU 72.6025% | Pixel Acc 84.2048% | Eval 0.14s
+[XGBoost] Tree 580/600 | mIoU 72.6055% | Pixel Acc 84.2063% | Eval 0.13s <-- BEST
+[XGBoost] Tree 590/600 | mIoU 72.6098% | Pixel Acc 84.2100% | Eval 0.14s <-- BEST
+[XGBoost] Tree 600/600 | mIoU 72.6083% | Pixel Acc 84.2100% | Eval 0.14s
+
+Training time: 0.96 min
+Best round:    590
+Best mIoU:     72.6098%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 14/20: depth=6, lr=0.05
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          6
+Learning rate:  0.05
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 6,
+  "learning_rate": 0.05,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 66.1227% | Pixel Acc 81.3670% | Eval 0.26s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 71.3611% | Pixel Acc 83.7117% | Eval 0.18s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.1140% | Pixel Acc 83.9972% | Eval 0.17s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.3587% | Pixel Acc 84.0892% | Eval 0.14s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.4440% | Pixel Acc 84.1178% | Eval 0.13s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.4766% | Pixel Acc 84.1223% | Eval 0.16s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.5099% | Pixel Acc 84.1338% | Eval 0.16s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.5178% | Pixel Acc 84.1322% | Eval 0.16s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.5287% | Pixel Acc 84.1442% | Eval 0.16s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.5566% | Pixel Acc 84.1651% | Eval 0.16s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.5655% | Pixel Acc 84.1699% | Eval 0.14s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.5615% | Pixel Acc 84.1697% | Eval 0.13s
+[XGBoost] Tree 130/600 | mIoU 72.5731% | Pixel Acc 84.1790% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.5746% | Pixel Acc 84.1839% | Eval 0.13s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.5671% | Pixel Acc 84.1821% | Eval 0.13s
+[XGBoost] Tree 160/600 | mIoU 72.5654% | Pixel Acc 84.1779% | Eval 0.13s
+[XGBoost] Tree 170/600 | mIoU 72.5626% | Pixel Acc 84.1776% | Eval 0.13s
+[XGBoost] Tree 180/600 | mIoU 72.5587% | Pixel Acc 84.1751% | Eval 0.13s
+[XGBoost] Tree 190/600 | mIoU 72.5551% | Pixel Acc 84.1704% | Eval 0.13s
+[XGBoost] Tree 200/600 | mIoU 72.5597% | Pixel Acc 84.1725% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.5657% | Pixel Acc 84.1777% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.5669% | Pixel Acc 84.1781% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.5668% | Pixel Acc 84.1786% | Eval 0.14s
+[XGBoost] Tree 240/600 | mIoU 72.5815% | Pixel Acc 84.1842% | Eval 0.13s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.5776% | Pixel Acc 84.1831% | Eval 0.13s
+[XGBoost] Tree 260/600 | mIoU 72.5802% | Pixel Acc 84.1873% | Eval 0.13s
+[XGBoost] Tree 270/600 | mIoU 72.5805% | Pixel Acc 84.1875% | Eval 0.13s
+[XGBoost] Tree 280/600 | mIoU 72.5883% | Pixel Acc 84.1928% | Eval 0.13s <-- BEST
+[XGBoost] Tree 290/600 | mIoU 72.5876% | Pixel Acc 84.1915% | Eval 0.14s
+[XGBoost] Tree 300/600 | mIoU 72.5910% | Pixel Acc 84.1931% | Eval 0.14s <-- BEST
+[XGBoost] Tree 310/600 | mIoU 72.5898% | Pixel Acc 84.1916% | Eval 0.13s
+[XGBoost] Tree 320/600 | mIoU 72.6030% | Pixel Acc 84.1973% | Eval 0.14s <-- BEST
+[XGBoost] Tree 330/600 | mIoU 72.6024% | Pixel Acc 84.1967% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.6011% | Pixel Acc 84.1953% | Eval 0.14s
+[XGBoost] Tree 350/600 | mIoU 72.6118% | Pixel Acc 84.1988% | Eval 0.14s <-- BEST
+[XGBoost] Tree 360/600 | mIoU 72.6131% | Pixel Acc 84.1994% | Eval 0.14s <-- BEST
+[XGBoost] Tree 370/600 | mIoU 72.6138% | Pixel Acc 84.1981% | Eval 0.14s <-- BEST
+[XGBoost] Tree 380/600 | mIoU 72.6125% | Pixel Acc 84.1976% | Eval 0.14s
+[XGBoost] Tree 390/600 | mIoU 72.6100% | Pixel Acc 84.1982% | Eval 0.13s
+[XGBoost] Tree 400/600 | mIoU 72.6123% | Pixel Acc 84.1983% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.6128% | Pixel Acc 84.1967% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.6084% | Pixel Acc 84.1931% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.6125% | Pixel Acc 84.1961% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.6202% | Pixel Acc 84.2000% | Eval 0.13s <-- BEST
+[XGBoost] Tree 450/600 | mIoU 72.6226% | Pixel Acc 84.2017% | Eval 0.14s <-- BEST
+[XGBoost] Tree 460/600 | mIoU 72.6286% | Pixel Acc 84.2041% | Eval 0.13s <-- BEST
+[XGBoost] Tree 470/600 | mIoU 72.6251% | Pixel Acc 84.2008% | Eval 0.13s
+[XGBoost] Tree 480/600 | mIoU 72.6285% | Pixel Acc 84.2013% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.6252% | Pixel Acc 84.1987% | Eval 0.14s
+[XGBoost] Tree 500/600 | mIoU 72.6161% | Pixel Acc 84.1945% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.6141% | Pixel Acc 84.1923% | Eval 0.13s
+[XGBoost] Tree 520/600 | mIoU 72.6103% | Pixel Acc 84.1907% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.6063% | Pixel Acc 84.1901% | Eval 0.12s
+[XGBoost] Tree 540/600 | mIoU 72.6015% | Pixel Acc 84.1883% | Eval 0.13s
+[XGBoost] Tree 550/600 | mIoU 72.5998% | Pixel Acc 84.1880% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.5922% | Pixel Acc 84.1850% | Eval 0.13s
+[XGBoost] Tree 570/600 | mIoU 72.5840% | Pixel Acc 84.1800% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.5788% | Pixel Acc 84.1769% | Eval 0.12s
+[XGBoost] Tree 590/600 | mIoU 72.5860% | Pixel Acc 84.1789% | Eval 0.12s
+[XGBoost] Tree 600/600 | mIoU 72.5777% | Pixel Acc 84.1740% | Eval 0.13s
+
+Training time: 0.94 min
+Best round:    460
+Best mIoU:     72.6286%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.050         460  72.628599            84.204102
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+     3          0.100         350  72.534712            84.168731
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 15/20: depth=6, lr=0.075
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          6
+Learning rate:  0.075
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 6,
+  "learning_rate": 0.075,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 70.4857% | Pixel Acc 83.3358% | Eval 0.20s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.1598% | Pixel Acc 84.0202% | Eval 0.16s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.4137% | Pixel Acc 84.1137% | Eval 0.16s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.4987% | Pixel Acc 84.1413% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.5390% | Pixel Acc 84.1574% | Eval 0.13s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.5581% | Pixel Acc 84.1646% | Eval 0.13s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.5723% | Pixel Acc 84.1817% | Eval 0.12s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.5685% | Pixel Acc 84.1851% | Eval 0.13s
+[XGBoost] Tree 90/600 | mIoU 72.5804% | Pixel Acc 84.1973% | Eval 0.13s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.5902% | Pixel Acc 84.2038% | Eval 0.13s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.5861% | Pixel Acc 84.1969% | Eval 0.13s
+[XGBoost] Tree 120/600 | mIoU 72.5998% | Pixel Acc 84.2024% | Eval 0.16s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.6067% | Pixel Acc 84.2052% | Eval 0.16s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.6253% | Pixel Acc 84.2150% | Eval 0.17s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.6329% | Pixel Acc 84.2174% | Eval 0.16s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.6211% | Pixel Acc 84.2076% | Eval 0.13s
+[XGBoost] Tree 170/600 | mIoU 72.6273% | Pixel Acc 84.2118% | Eval 0.12s
+[XGBoost] Tree 180/600 | mIoU 72.6384% | Pixel Acc 84.2197% | Eval 0.13s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.6324% | Pixel Acc 84.2147% | Eval 0.14s
+[XGBoost] Tree 200/600 | mIoU 72.6453% | Pixel Acc 84.2240% | Eval 0.13s <-- BEST
+[XGBoost] Tree 210/600 | mIoU 72.6435% | Pixel Acc 84.2185% | Eval 0.15s
+[XGBoost] Tree 220/600 | mIoU 72.6366% | Pixel Acc 84.2194% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.6334% | Pixel Acc 84.2173% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.6463% | Pixel Acc 84.2228% | Eval 0.15s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.6422% | Pixel Acc 84.2176% | Eval 0.14s
+[XGBoost] Tree 260/600 | mIoU 72.6440% | Pixel Acc 84.2153% | Eval 0.16s
+[XGBoost] Tree 270/600 | mIoU 72.6315% | Pixel Acc 84.2082% | Eval 0.17s
+[XGBoost] Tree 280/600 | mIoU 72.6306% | Pixel Acc 84.2086% | Eval 0.17s
+[XGBoost] Tree 290/600 | mIoU 72.6265% | Pixel Acc 84.2054% | Eval 0.16s
+[XGBoost] Tree 300/600 | mIoU 72.6163% | Pixel Acc 84.1975% | Eval 0.16s
+[XGBoost] Tree 310/600 | mIoU 72.6029% | Pixel Acc 84.1901% | Eval 0.16s
+[XGBoost] Tree 320/600 | mIoU 72.5965% | Pixel Acc 84.1865% | Eval 0.13s
+[XGBoost] Tree 330/600 | mIoU 72.5910% | Pixel Acc 84.1867% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.5920% | Pixel Acc 84.1867% | Eval 0.13s
+[XGBoost] Tree 350/600 | mIoU 72.5899% | Pixel Acc 84.1864% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5904% | Pixel Acc 84.1853% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.5910% | Pixel Acc 84.1827% | Eval 0.13s
+[XGBoost] Tree 380/600 | mIoU 72.5901% | Pixel Acc 84.1834% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.5884% | Pixel Acc 84.1803% | Eval 0.13s
+[XGBoost] Tree 400/600 | mIoU 72.5839% | Pixel Acc 84.1762% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.5785% | Pixel Acc 84.1731% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.5744% | Pixel Acc 84.1719% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.5707% | Pixel Acc 84.1726% | Eval 0.12s
+[XGBoost] Tree 440/600 | mIoU 72.5703% | Pixel Acc 84.1712% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.5709% | Pixel Acc 84.1721% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.5620% | Pixel Acc 84.1676% | Eval 0.13s
+[XGBoost] Tree 470/600 | mIoU 72.5610% | Pixel Acc 84.1672% | Eval 0.14s
+[XGBoost] Tree 480/600 | mIoU 72.5530% | Pixel Acc 84.1637% | Eval 0.17s
+[XGBoost] Tree 490/600 | mIoU 72.5433% | Pixel Acc 84.1584% | Eval 0.17s
+[XGBoost] Tree 500/600 | mIoU 72.5360% | Pixel Acc 84.1554% | Eval 0.16s
+[XGBoost] Tree 510/600 | mIoU 72.5405% | Pixel Acc 84.1578% | Eval 0.16s
+[XGBoost] Tree 520/600 | mIoU 72.5391% | Pixel Acc 84.1569% | Eval 0.17s
+[XGBoost] Tree 530/600 | mIoU 72.5430% | Pixel Acc 84.1602% | Eval 0.16s
+[XGBoost] Tree 540/600 | mIoU 72.5388% | Pixel Acc 84.1573% | Eval 0.18s
+[XGBoost] Tree 550/600 | mIoU 72.5378% | Pixel Acc 84.1571% | Eval 0.14s
+[XGBoost] Tree 560/600 | mIoU 72.5317% | Pixel Acc 84.1530% | Eval 0.14s
+[XGBoost] Tree 570/600 | mIoU 72.5281% | Pixel Acc 84.1503% | Eval 0.14s
+[XGBoost] Tree 580/600 | mIoU 72.5314% | Pixel Acc 84.1498% | Eval 0.14s
+[XGBoost] Tree 590/600 | mIoU 72.5346% | Pixel Acc 84.1501% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.5309% | Pixel Acc 84.1490% | Eval 0.13s
+
+Training time: 0.93 min
+Best round:    240
+Best mIoU:     72.6463%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.075         240  72.646322            84.222812
+     6          0.050         460  72.628599            84.204102
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 16/20: depth=6, lr=0.1
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          6
+Learning rate:  0.1
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 6,
+  "learning_rate": 0.1,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 71.4644% | Pixel Acc 83.7556% | Eval 0.17s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.3154% | Pixel Acc 84.0699% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.4677% | Pixel Acc 84.1170% | Eval 0.16s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.5055% | Pixel Acc 84.1280% | Eval 0.16s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.5423% | Pixel Acc 84.1588% | Eval 0.16s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.5422% | Pixel Acc 84.1618% | Eval 0.16s
+[XGBoost] Tree 70/600 | mIoU 72.5748% | Pixel Acc 84.1828% | Eval 0.16s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.5777% | Pixel Acc 84.1812% | Eval 0.14s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.5684% | Pixel Acc 84.1787% | Eval 0.13s
+[XGBoost] Tree 100/600 | mIoU 72.5661% | Pixel Acc 84.1730% | Eval 0.13s
+[XGBoost] Tree 110/600 | mIoU 72.5558% | Pixel Acc 84.1658% | Eval 0.15s
+[XGBoost] Tree 120/600 | mIoU 72.5774% | Pixel Acc 84.1807% | Eval 0.16s
+[XGBoost] Tree 130/600 | mIoU 72.5853% | Pixel Acc 84.1886% | Eval 0.16s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.6042% | Pixel Acc 84.1961% | Eval 0.16s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.5976% | Pixel Acc 84.1889% | Eval 0.17s
+[XGBoost] Tree 160/600 | mIoU 72.6155% | Pixel Acc 84.1989% | Eval 0.15s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.5961% | Pixel Acc 84.1917% | Eval 0.12s
+[XGBoost] Tree 180/600 | mIoU 72.6062% | Pixel Acc 84.1926% | Eval 0.13s
+[XGBoost] Tree 190/600 | mIoU 72.6311% | Pixel Acc 84.2062% | Eval 0.13s <-- BEST
+[XGBoost] Tree 200/600 | mIoU 72.6259% | Pixel Acc 84.2052% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.6162% | Pixel Acc 84.2001% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.6222% | Pixel Acc 84.2012% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.6155% | Pixel Acc 84.1988% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.6009% | Pixel Acc 84.1929% | Eval 0.14s
+[XGBoost] Tree 250/600 | mIoU 72.5928% | Pixel Acc 84.1905% | Eval 0.13s
+[XGBoost] Tree 260/600 | mIoU 72.5848% | Pixel Acc 84.1840% | Eval 0.13s
+[XGBoost] Tree 270/600 | mIoU 72.5858% | Pixel Acc 84.1815% | Eval 0.13s
+[XGBoost] Tree 280/600 | mIoU 72.5847% | Pixel Acc 84.1804% | Eval 0.14s
+[XGBoost] Tree 290/600 | mIoU 72.5751% | Pixel Acc 84.1769% | Eval 0.13s
+[XGBoost] Tree 300/600 | mIoU 72.5740% | Pixel Acc 84.1782% | Eval 0.13s
+[XGBoost] Tree 310/600 | mIoU 72.5714% | Pixel Acc 84.1788% | Eval 0.13s
+[XGBoost] Tree 320/600 | mIoU 72.5751% | Pixel Acc 84.1797% | Eval 0.13s
+[XGBoost] Tree 330/600 | mIoU 72.5694% | Pixel Acc 84.1782% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.5683% | Pixel Acc 84.1782% | Eval 0.13s
+[XGBoost] Tree 350/600 | mIoU 72.5619% | Pixel Acc 84.1763% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5597% | Pixel Acc 84.1751% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.5572% | Pixel Acc 84.1710% | Eval 0.12s
+[XGBoost] Tree 380/600 | mIoU 72.5595% | Pixel Acc 84.1716% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.5546% | Pixel Acc 84.1675% | Eval 0.14s
+[XGBoost] Tree 400/600 | mIoU 72.5524% | Pixel Acc 84.1641% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.5479% | Pixel Acc 84.1609% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.5431% | Pixel Acc 84.1576% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.5459% | Pixel Acc 84.1590% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.5460% | Pixel Acc 84.1588% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.5515% | Pixel Acc 84.1613% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.5432% | Pixel Acc 84.1584% | Eval 0.13s
+[XGBoost] Tree 470/600 | mIoU 72.5463% | Pixel Acc 84.1595% | Eval 0.13s
+[XGBoost] Tree 480/600 | mIoU 72.5429% | Pixel Acc 84.1567% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.5431% | Pixel Acc 84.1579% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.5347% | Pixel Acc 84.1511% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.5351% | Pixel Acc 84.1527% | Eval 0.13s
+[XGBoost] Tree 520/600 | mIoU 72.5335% | Pixel Acc 84.1509% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.5376% | Pixel Acc 84.1542% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.5398% | Pixel Acc 84.1548% | Eval 0.13s
+[XGBoost] Tree 550/600 | mIoU 72.5383% | Pixel Acc 84.1528% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.5375% | Pixel Acc 84.1506% | Eval 0.13s
+[XGBoost] Tree 570/600 | mIoU 72.5356% | Pixel Acc 84.1457% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.5409% | Pixel Acc 84.1475% | Eval 0.13s
+[XGBoost] Tree 590/600 | mIoU 72.5420% | Pixel Acc 84.1464% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.5443% | Pixel Acc 84.1457% | Eval 0.13s
+
+Training time: 0.91 min
+Best round:    190
+Best mIoU:     72.6311%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.075         240  72.646322            84.222812
+     6          0.100         190  72.631083            84.206153
+     6          0.050         460  72.628599            84.204102
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 17/20: depth=7, lr=0.025
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          7
+Learning rate:  0.025
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 7,
+  "learning_rate": 0.025,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 16.9457% | Pixel Acc 50.8109% | Eval 0.20s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 65.4651% | Pixel Acc 81.1362% | Eval 0.16s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 70.2539% | Pixel Acc 83.2955% | Eval 0.12s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 71.4895% | Pixel Acc 83.7806% | Eval 0.16s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 71.9547% | Pixel Acc 83.9650% | Eval 0.16s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.2049% | Pixel Acc 84.0541% | Eval 0.16s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.3395% | Pixel Acc 84.0972% | Eval 0.13s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.4181% | Pixel Acc 84.1263% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.4690% | Pixel Acc 84.1451% | Eval 0.13s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.4939% | Pixel Acc 84.1484% | Eval 0.13s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.5168% | Pixel Acc 84.1571% | Eval 0.13s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.5256% | Pixel Acc 84.1584% | Eval 0.13s <-- BEST
+[XGBoost] Tree 130/600 | mIoU 72.5363% | Pixel Acc 84.1608% | Eval 0.13s <-- BEST
+[XGBoost] Tree 140/600 | mIoU 72.5367% | Pixel Acc 84.1564% | Eval 0.13s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.5386% | Pixel Acc 84.1574% | Eval 0.14s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.5417% | Pixel Acc 84.1575% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.5496% | Pixel Acc 84.1593% | Eval 0.13s <-- BEST
+[XGBoost] Tree 180/600 | mIoU 72.5531% | Pixel Acc 84.1608% | Eval 0.14s <-- BEST
+[XGBoost] Tree 190/600 | mIoU 72.5527% | Pixel Acc 84.1612% | Eval 0.13s
+[XGBoost] Tree 200/600 | mIoU 72.5529% | Pixel Acc 84.1622% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.5605% | Pixel Acc 84.1664% | Eval 0.13s <-- BEST
+[XGBoost] Tree 220/600 | mIoU 72.5668% | Pixel Acc 84.1697% | Eval 0.12s <-- BEST
+[XGBoost] Tree 230/600 | mIoU 72.5699% | Pixel Acc 84.1711% | Eval 0.13s <-- BEST
+[XGBoost] Tree 240/600 | mIoU 72.5689% | Pixel Acc 84.1726% | Eval 0.13s
+[XGBoost] Tree 250/600 | mIoU 72.5707% | Pixel Acc 84.1727% | Eval 0.13s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.5714% | Pixel Acc 84.1756% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.5692% | Pixel Acc 84.1754% | Eval 0.13s
+[XGBoost] Tree 280/600 | mIoU 72.5653% | Pixel Acc 84.1730% | Eval 0.13s
+[XGBoost] Tree 290/600 | mIoU 72.5575% | Pixel Acc 84.1679% | Eval 0.14s
+[XGBoost] Tree 300/600 | mIoU 72.5534% | Pixel Acc 84.1628% | Eval 0.13s
+[XGBoost] Tree 310/600 | mIoU 72.5590% | Pixel Acc 84.1660% | Eval 0.13s
+[XGBoost] Tree 320/600 | mIoU 72.5630% | Pixel Acc 84.1683% | Eval 0.12s
+[XGBoost] Tree 330/600 | mIoU 72.5667% | Pixel Acc 84.1705% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.5619% | Pixel Acc 84.1685% | Eval 0.13s
+[XGBoost] Tree 350/600 | mIoU 72.5660% | Pixel Acc 84.1710% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5696% | Pixel Acc 84.1729% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.5701% | Pixel Acc 84.1736% | Eval 0.13s
+[XGBoost] Tree 380/600 | mIoU 72.5731% | Pixel Acc 84.1755% | Eval 0.13s <-- BEST
+[XGBoost] Tree 390/600 | mIoU 72.5738% | Pixel Acc 84.1752% | Eval 0.14s <-- BEST
+[XGBoost] Tree 400/600 | mIoU 72.5786% | Pixel Acc 84.1785% | Eval 0.13s <-- BEST
+[XGBoost] Tree 410/600 | mIoU 72.5768% | Pixel Acc 84.1778% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.5790% | Pixel Acc 84.1799% | Eval 0.13s <-- BEST
+[XGBoost] Tree 430/600 | mIoU 72.5812% | Pixel Acc 84.1805% | Eval 0.12s <-- BEST
+[XGBoost] Tree 440/600 | mIoU 72.5862% | Pixel Acc 84.1817% | Eval 0.13s <-- BEST
+[XGBoost] Tree 450/600 | mIoU 72.5893% | Pixel Acc 84.1826% | Eval 0.13s <-- BEST
+[XGBoost] Tree 460/600 | mIoU 72.5939% | Pixel Acc 84.1836% | Eval 0.13s <-- BEST
+[XGBoost] Tree 470/600 | mIoU 72.5964% | Pixel Acc 84.1849% | Eval 0.13s <-- BEST
+[XGBoost] Tree 480/600 | mIoU 72.5970% | Pixel Acc 84.1860% | Eval 0.14s <-- BEST
+[XGBoost] Tree 490/600 | mIoU 72.5963% | Pixel Acc 84.1870% | Eval 0.14s
+[XGBoost] Tree 500/600 | mIoU 72.5932% | Pixel Acc 84.1852% | Eval 0.15s
+[XGBoost] Tree 510/600 | mIoU 72.5951% | Pixel Acc 84.1863% | Eval 0.14s
+[XGBoost] Tree 520/600 | mIoU 72.5951% | Pixel Acc 84.1862% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.5952% | Pixel Acc 84.1849% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.5937% | Pixel Acc 84.1835% | Eval 0.14s
+[XGBoost] Tree 550/600 | mIoU 72.5938% | Pixel Acc 84.1824% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.5840% | Pixel Acc 84.1768% | Eval 0.14s
+[XGBoost] Tree 570/600 | mIoU 72.5806% | Pixel Acc 84.1750% | Eval 0.14s
+[XGBoost] Tree 580/600 | mIoU 72.5814% | Pixel Acc 84.1745% | Eval 0.15s
+[XGBoost] Tree 590/600 | mIoU 72.5852% | Pixel Acc 84.1756% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.5838% | Pixel Acc 84.1751% | Eval 0.13s
+
+Training time: 1.05 min
+Best round:    480
+Best mIoU:     72.5970%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.075         240  72.646322            84.222812
+     6          0.100         190  72.631083            84.206153
+     6          0.050         460  72.628599            84.204102
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     7          0.025         480  72.597029            84.185991
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 18/20: depth=7, lr=0.05
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          7
+Learning rate:  0.05
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 7,
+  "learning_rate": 0.05,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 66.2201% | Pixel Acc 81.4185% | Eval 0.17s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 71.5629% | Pixel Acc 83.8025% | Eval 0.13s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.2196% | Pixel Acc 84.0572% | Eval 0.13s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.4076% | Pixel Acc 84.1229% | Eval 0.16s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.4948% | Pixel Acc 84.1476% | Eval 0.16s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.5322% | Pixel Acc 84.1565% | Eval 0.16s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.5520% | Pixel Acc 84.1606% | Eval 0.13s <-- BEST
+[XGBoost] Tree 80/600 | mIoU 72.5545% | Pixel Acc 84.1603% | Eval 0.14s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.5582% | Pixel Acc 84.1628% | Eval 0.13s <-- BEST
+[XGBoost] Tree 100/600 | mIoU 72.5604% | Pixel Acc 84.1639% | Eval 0.13s <-- BEST
+[XGBoost] Tree 110/600 | mIoU 72.5665% | Pixel Acc 84.1683% | Eval 0.13s <-- BEST
+[XGBoost] Tree 120/600 | mIoU 72.5571% | Pixel Acc 84.1646% | Eval 0.14s
+[XGBoost] Tree 130/600 | mIoU 72.5547% | Pixel Acc 84.1633% | Eval 0.13s
+[XGBoost] Tree 140/600 | mIoU 72.5464% | Pixel Acc 84.1588% | Eval 0.16s
+[XGBoost] Tree 150/600 | mIoU 72.5435% | Pixel Acc 84.1526% | Eval 0.16s
+[XGBoost] Tree 160/600 | mIoU 72.5430% | Pixel Acc 84.1511% | Eval 0.14s
+[XGBoost] Tree 170/600 | mIoU 72.5386% | Pixel Acc 84.1493% | Eval 0.14s
+[XGBoost] Tree 180/600 | mIoU 72.5385% | Pixel Acc 84.1542% | Eval 0.13s
+[XGBoost] Tree 190/600 | mIoU 72.5439% | Pixel Acc 84.1573% | Eval 0.13s
+[XGBoost] Tree 200/600 | mIoU 72.5472% | Pixel Acc 84.1559% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.5578% | Pixel Acc 84.1627% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.5592% | Pixel Acc 84.1642% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.5547% | Pixel Acc 84.1622% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.5694% | Pixel Acc 84.1696% | Eval 0.14s <-- BEST
+[XGBoost] Tree 250/600 | mIoU 72.5722% | Pixel Acc 84.1697% | Eval 0.13s <-- BEST
+[XGBoost] Tree 260/600 | mIoU 72.5775% | Pixel Acc 84.1707% | Eval 0.13s <-- BEST
+[XGBoost] Tree 270/600 | mIoU 72.5830% | Pixel Acc 84.1743% | Eval 0.13s <-- BEST
+[XGBoost] Tree 280/600 | mIoU 72.5752% | Pixel Acc 84.1709% | Eval 0.13s
+[XGBoost] Tree 290/600 | mIoU 72.5774% | Pixel Acc 84.1722% | Eval 0.13s
+[XGBoost] Tree 300/600 | mIoU 72.5764% | Pixel Acc 84.1719% | Eval 0.13s
+[XGBoost] Tree 310/600 | mIoU 72.5811% | Pixel Acc 84.1711% | Eval 0.13s
+[XGBoost] Tree 320/600 | mIoU 72.5736% | Pixel Acc 84.1655% | Eval 0.13s
+[XGBoost] Tree 330/600 | mIoU 72.5689% | Pixel Acc 84.1628% | Eval 0.13s
+[XGBoost] Tree 340/600 | mIoU 72.5686% | Pixel Acc 84.1617% | Eval 0.13s
+[XGBoost] Tree 350/600 | mIoU 72.5631% | Pixel Acc 84.1594% | Eval 0.13s
+[XGBoost] Tree 360/600 | mIoU 72.5620% | Pixel Acc 84.1586% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.5570% | Pixel Acc 84.1544% | Eval 0.13s
+[XGBoost] Tree 380/600 | mIoU 72.5533% | Pixel Acc 84.1527% | Eval 0.14s
+[XGBoost] Tree 390/600 | mIoU 72.5522% | Pixel Acc 84.1511% | Eval 0.14s
+[XGBoost] Tree 400/600 | mIoU 72.5497% | Pixel Acc 84.1502% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.5481% | Pixel Acc 84.1490% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.5498% | Pixel Acc 84.1504% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.5459% | Pixel Acc 84.1484% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.5476% | Pixel Acc 84.1490% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.5481% | Pixel Acc 84.1469% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.5508% | Pixel Acc 84.1490% | Eval 0.14s
+[XGBoost] Tree 470/600 | mIoU 72.5448% | Pixel Acc 84.1468% | Eval 0.14s
+[XGBoost] Tree 480/600 | mIoU 72.5375% | Pixel Acc 84.1428% | Eval 0.14s
+[XGBoost] Tree 490/600 | mIoU 72.5318% | Pixel Acc 84.1403% | Eval 0.14s
+[XGBoost] Tree 500/600 | mIoU 72.5333% | Pixel Acc 84.1408% | Eval 0.14s
+[XGBoost] Tree 510/600 | mIoU 72.5292% | Pixel Acc 84.1386% | Eval 0.14s
+[XGBoost] Tree 520/600 | mIoU 72.5302% | Pixel Acc 84.1391% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.5298% | Pixel Acc 84.1381% | Eval 0.14s
+[XGBoost] Tree 540/600 | mIoU 72.5310% | Pixel Acc 84.1408% | Eval 0.14s
+[XGBoost] Tree 550/600 | mIoU 72.5300% | Pixel Acc 84.1389% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.5278% | Pixel Acc 84.1362% | Eval 0.13s
+[XGBoost] Tree 570/600 | mIoU 72.5273% | Pixel Acc 84.1359% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.5214% | Pixel Acc 84.1326% | Eval 0.14s
+[XGBoost] Tree 590/600 | mIoU 72.5210% | Pixel Acc 84.1314% | Eval 0.17s
+[XGBoost] Tree 600/600 | mIoU 72.5188% | Pixel Acc 84.1294% | Eval 0.16s
+
+Training time: 1.04 min
+Best round:    270
+Best mIoU:     72.5830%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.075         240  72.646322            84.222812
+     6          0.100         190  72.631083            84.206153
+     6          0.050         460  72.628599            84.204102
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     7          0.025         480  72.597029            84.185991
+     7          0.050         270  72.582979            84.174284
+     4          0.100         370  72.558491            84.168481
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 19/20: depth=7, lr=0.075
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          7
+Learning rate:  0.075
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 7,
+  "learning_rate": 0.075,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 70.6217% | Pixel Acc 83.4405% | Eval 0.21s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.2679% | Pixel Acc 84.0662% | Eval 0.16s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.4978% | Pixel Acc 84.1520% | Eval 0.16s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.5596% | Pixel Acc 84.1690% | Eval 0.16s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.5723% | Pixel Acc 84.1714% | Eval 0.17s <-- BEST
+[XGBoost] Tree 60/600 | mIoU 72.5788% | Pixel Acc 84.1730% | Eval 0.17s <-- BEST
+[XGBoost] Tree 70/600 | mIoU 72.5758% | Pixel Acc 84.1728% | Eval 0.13s
+[XGBoost] Tree 80/600 | mIoU 72.5914% | Pixel Acc 84.1800% | Eval 0.13s <-- BEST
+[XGBoost] Tree 90/600 | mIoU 72.5898% | Pixel Acc 84.1843% | Eval 0.13s
+[XGBoost] Tree 100/600 | mIoU 72.5869% | Pixel Acc 84.1807% | Eval 0.13s
+[XGBoost] Tree 110/600 | mIoU 72.5903% | Pixel Acc 84.1880% | Eval 0.12s
+[XGBoost] Tree 120/600 | mIoU 72.5882% | Pixel Acc 84.1859% | Eval 0.13s
+[XGBoost] Tree 130/600 | mIoU 72.5820% | Pixel Acc 84.1816% | Eval 0.13s
+[XGBoost] Tree 140/600 | mIoU 72.6055% | Pixel Acc 84.1922% | Eval 0.13s <-- BEST
+[XGBoost] Tree 150/600 | mIoU 72.6099% | Pixel Acc 84.1988% | Eval 0.13s <-- BEST
+[XGBoost] Tree 160/600 | mIoU 72.6163% | Pixel Acc 84.1983% | Eval 0.13s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.6082% | Pixel Acc 84.1902% | Eval 0.13s
+[XGBoost] Tree 180/600 | mIoU 72.6021% | Pixel Acc 84.1837% | Eval 0.13s
+[XGBoost] Tree 190/600 | mIoU 72.6120% | Pixel Acc 84.1891% | Eval 0.13s
+[XGBoost] Tree 200/600 | mIoU 72.6094% | Pixel Acc 84.1846% | Eval 0.13s
+[XGBoost] Tree 210/600 | mIoU 72.5978% | Pixel Acc 84.1797% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.5992% | Pixel Acc 84.1800% | Eval 0.13s
+[XGBoost] Tree 230/600 | mIoU 72.5900% | Pixel Acc 84.1771% | Eval 0.17s
+[XGBoost] Tree 240/600 | mIoU 72.5859% | Pixel Acc 84.1757% | Eval 0.16s
+[XGBoost] Tree 250/600 | mIoU 72.5802% | Pixel Acc 84.1746% | Eval 0.17s
+[XGBoost] Tree 260/600 | mIoU 72.5734% | Pixel Acc 84.1671% | Eval 0.17s
+[XGBoost] Tree 270/600 | mIoU 72.5692% | Pixel Acc 84.1658% | Eval 0.17s
+[XGBoost] Tree 280/600 | mIoU 72.5583% | Pixel Acc 84.1594% | Eval 0.16s
+[XGBoost] Tree 290/600 | mIoU 72.5514% | Pixel Acc 84.1557% | Eval 0.17s
+[XGBoost] Tree 300/600 | mIoU 72.5488% | Pixel Acc 84.1537% | Eval 0.13s
+[XGBoost] Tree 310/600 | mIoU 72.5393% | Pixel Acc 84.1509% | Eval 0.13s
+[XGBoost] Tree 320/600 | mIoU 72.5347% | Pixel Acc 84.1462% | Eval 0.16s
+[XGBoost] Tree 330/600 | mIoU 72.5356% | Pixel Acc 84.1461% | Eval 0.17s
+[XGBoost] Tree 340/600 | mIoU 72.5267% | Pixel Acc 84.1408% | Eval 0.16s
+[XGBoost] Tree 350/600 | mIoU 72.5253% | Pixel Acc 84.1390% | Eval 0.17s
+[XGBoost] Tree 360/600 | mIoU 72.5199% | Pixel Acc 84.1370% | Eval 0.17s
+[XGBoost] Tree 370/600 | mIoU 72.5167% | Pixel Acc 84.1362% | Eval 0.14s
+[XGBoost] Tree 380/600 | mIoU 72.5158% | Pixel Acc 84.1364% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.5183% | Pixel Acc 84.1395% | Eval 0.13s
+[XGBoost] Tree 400/600 | mIoU 72.5169% | Pixel Acc 84.1378% | Eval 0.13s
+[XGBoost] Tree 410/600 | mIoU 72.5094% | Pixel Acc 84.1336% | Eval 0.13s
+[XGBoost] Tree 420/600 | mIoU 72.5083% | Pixel Acc 84.1348% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.5065% | Pixel Acc 84.1325% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.4989% | Pixel Acc 84.1271% | Eval 0.14s
+[XGBoost] Tree 450/600 | mIoU 72.4996% | Pixel Acc 84.1255% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.4966% | Pixel Acc 84.1249% | Eval 0.13s
+[XGBoost] Tree 470/600 | mIoU 72.4966% | Pixel Acc 84.1253% | Eval 0.13s
+[XGBoost] Tree 480/600 | mIoU 72.4957% | Pixel Acc 84.1220% | Eval 0.13s
+[XGBoost] Tree 490/600 | mIoU 72.4978% | Pixel Acc 84.1223% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.4965% | Pixel Acc 84.1208% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.4988% | Pixel Acc 84.1202% | Eval 0.13s
+[XGBoost] Tree 520/600 | mIoU 72.4914% | Pixel Acc 84.1161% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.4937% | Pixel Acc 84.1176% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.4904% | Pixel Acc 84.1154% | Eval 0.13s
+[XGBoost] Tree 550/600 | mIoU 72.4891% | Pixel Acc 84.1140% | Eval 0.12s
+[XGBoost] Tree 560/600 | mIoU 72.4808% | Pixel Acc 84.1094% | Eval 0.13s
+[XGBoost] Tree 570/600 | mIoU 72.4848% | Pixel Acc 84.1087% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.4802% | Pixel Acc 84.1050% | Eval 0.13s
+[XGBoost] Tree 590/600 | mIoU 72.4770% | Pixel Acc 84.1021% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.4699% | Pixel Acc 84.0971% | Eval 0.12s
+
+Training time: 1.06 min
+Best round:    160
+Best mIoU:     72.6163%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.075         240  72.646322            84.222812
+     6          0.100         190  72.631083            84.206153
+     6          0.050         460  72.628599            84.204102
+     7          0.075         160  72.616256            84.198298
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     7          0.025         480  72.597029            84.185991
+     7          0.050         270  72.582979            84.174284
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+################################################################################
+# Combination 20/20: depth=7, lr=0.1
+################################################################################
+
+================================================================================
+  Grid Search Training
+================================================================================
+Depth:          7
+Learning rate:  0.1
+Max estimators: 600
+Eval interval:  10
+
+Training parameters:
+{
+  "objective": "multi:softprob",
+  "num_class": 7,
+  "max_depth": 7,
+  "learning_rate": 0.1,
+  "min_child_weight": 1,
+  "subsample": 0.8,
+  "colsample_bytree": 1.0,
+  "tree_method": "hist",
+  "device": "cuda",
+  "eval_metric": "mlogloss",
+  "seed": 42,
+  "nthread": 8
+}
+[XGBoost] Tree 10/600 | mIoU 71.7422% | Pixel Acc 83.8698% | Eval 0.20s <-- BEST
+[XGBoost] Tree 20/600 | mIoU 72.4237% | Pixel Acc 84.1285% | Eval 0.12s <-- BEST
+[XGBoost] Tree 30/600 | mIoU 72.5260% | Pixel Acc 84.1561% | Eval 0.12s <-- BEST
+[XGBoost] Tree 40/600 | mIoU 72.5625% | Pixel Acc 84.1671% | Eval 0.13s <-- BEST
+[XGBoost] Tree 50/600 | mIoU 72.5460% | Pixel Acc 84.1586% | Eval 0.13s
+[XGBoost] Tree 60/600 | mIoU 72.5310% | Pixel Acc 84.1541% | Eval 0.12s
+[XGBoost] Tree 70/600 | mIoU 72.5189% | Pixel Acc 84.1500% | Eval 0.14s
+[XGBoost] Tree 80/600 | mIoU 72.5211% | Pixel Acc 84.1531% | Eval 0.13s
+[XGBoost] Tree 90/600 | mIoU 72.5094% | Pixel Acc 84.1480% | Eval 0.17s
+[XGBoost] Tree 100/600 | mIoU 72.5173% | Pixel Acc 84.1504% | Eval 0.13s
+[XGBoost] Tree 110/600 | mIoU 72.5367% | Pixel Acc 84.1572% | Eval 0.16s
+[XGBoost] Tree 120/600 | mIoU 72.5444% | Pixel Acc 84.1599% | Eval 0.17s
+[XGBoost] Tree 130/600 | mIoU 72.5402% | Pixel Acc 84.1583% | Eval 0.15s
+[XGBoost] Tree 140/600 | mIoU 72.5377% | Pixel Acc 84.1544% | Eval 0.15s
+[XGBoost] Tree 150/600 | mIoU 72.5431% | Pixel Acc 84.1583% | Eval 0.15s
+[XGBoost] Tree 160/600 | mIoU 72.5626% | Pixel Acc 84.1698% | Eval 0.15s <-- BEST
+[XGBoost] Tree 170/600 | mIoU 72.5446% | Pixel Acc 84.1555% | Eval 0.16s
+[XGBoost] Tree 180/600 | mIoU 72.5515% | Pixel Acc 84.1579% | Eval 0.13s
+[XGBoost] Tree 190/600 | mIoU 72.5421% | Pixel Acc 84.1560% | Eval 0.15s
+[XGBoost] Tree 200/600 | mIoU 72.5481% | Pixel Acc 84.1542% | Eval 0.15s
+[XGBoost] Tree 210/600 | mIoU 72.5369% | Pixel Acc 84.1510% | Eval 0.13s
+[XGBoost] Tree 220/600 | mIoU 72.5360% | Pixel Acc 84.1525% | Eval 0.15s
+[XGBoost] Tree 230/600 | mIoU 72.5302% | Pixel Acc 84.1511% | Eval 0.13s
+[XGBoost] Tree 240/600 | mIoU 72.5255% | Pixel Acc 84.1499% | Eval 0.13s
+[XGBoost] Tree 250/600 | mIoU 72.5196% | Pixel Acc 84.1452% | Eval 0.15s
+[XGBoost] Tree 260/600 | mIoU 72.5178% | Pixel Acc 84.1455% | Eval 0.13s
+[XGBoost] Tree 270/600 | mIoU 72.5104% | Pixel Acc 84.1369% | Eval 0.13s
+[XGBoost] Tree 280/600 | mIoU 72.5122% | Pixel Acc 84.1379% | Eval 0.15s
+[XGBoost] Tree 290/600 | mIoU 72.5144% | Pixel Acc 84.1378% | Eval 0.13s
+[XGBoost] Tree 300/600 | mIoU 72.5119% | Pixel Acc 84.1370% | Eval 0.14s
+[XGBoost] Tree 310/600 | mIoU 72.5014% | Pixel Acc 84.1307% | Eval 0.15s
+[XGBoost] Tree 320/600 | mIoU 72.5019% | Pixel Acc 84.1271% | Eval 0.14s
+[XGBoost] Tree 330/600 | mIoU 72.5118% | Pixel Acc 84.1324% | Eval 0.17s
+[XGBoost] Tree 340/600 | mIoU 72.5045% | Pixel Acc 84.1279% | Eval 0.14s
+[XGBoost] Tree 350/600 | mIoU 72.5012% | Pixel Acc 84.1262% | Eval 0.15s
+[XGBoost] Tree 360/600 | mIoU 72.4996% | Pixel Acc 84.1262% | Eval 0.13s
+[XGBoost] Tree 370/600 | mIoU 72.5025% | Pixel Acc 84.1259% | Eval 0.13s
+[XGBoost] Tree 380/600 | mIoU 72.4961% | Pixel Acc 84.1201% | Eval 0.13s
+[XGBoost] Tree 390/600 | mIoU 72.4992% | Pixel Acc 84.1178% | Eval 0.13s
+[XGBoost] Tree 400/600 | mIoU 72.4932% | Pixel Acc 84.1112% | Eval 0.15s
+[XGBoost] Tree 410/600 | mIoU 72.4877% | Pixel Acc 84.1077% | Eval 0.14s
+[XGBoost] Tree 420/600 | mIoU 72.4899% | Pixel Acc 84.1091% | Eval 0.13s
+[XGBoost] Tree 430/600 | mIoU 72.4823% | Pixel Acc 84.1037% | Eval 0.13s
+[XGBoost] Tree 440/600 | mIoU 72.4771% | Pixel Acc 84.0974% | Eval 0.13s
+[XGBoost] Tree 450/600 | mIoU 72.4669% | Pixel Acc 84.0927% | Eval 0.13s
+[XGBoost] Tree 460/600 | mIoU 72.4587% | Pixel Acc 84.0892% | Eval 0.15s
+[XGBoost] Tree 470/600 | mIoU 72.4591% | Pixel Acc 84.0888% | Eval 0.13s
+[XGBoost] Tree 480/600 | mIoU 72.4510% | Pixel Acc 84.0838% | Eval 0.14s
+[XGBoost] Tree 490/600 | mIoU 72.4489% | Pixel Acc 84.0830% | Eval 0.13s
+[XGBoost] Tree 500/600 | mIoU 72.4422% | Pixel Acc 84.0777% | Eval 0.13s
+[XGBoost] Tree 510/600 | mIoU 72.4453% | Pixel Acc 84.0791% | Eval 0.13s
+[XGBoost] Tree 520/600 | mIoU 72.4398% | Pixel Acc 84.0760% | Eval 0.13s
+[XGBoost] Tree 530/600 | mIoU 72.4417% | Pixel Acc 84.0770% | Eval 0.13s
+[XGBoost] Tree 540/600 | mIoU 72.4413% | Pixel Acc 84.0747% | Eval 0.15s
+[XGBoost] Tree 550/600 | mIoU 72.4344% | Pixel Acc 84.0697% | Eval 0.13s
+[XGBoost] Tree 560/600 | mIoU 72.4300% | Pixel Acc 84.0671% | Eval 0.12s
+[XGBoost] Tree 570/600 | mIoU 72.4265% | Pixel Acc 84.0631% | Eval 0.13s
+[XGBoost] Tree 580/600 | mIoU 72.4288% | Pixel Acc 84.0632% | Eval 0.14s
+[XGBoost] Tree 590/600 | mIoU 72.4296% | Pixel Acc 84.0631% | Eval 0.13s
+[XGBoost] Tree 600/600 | mIoU 72.4232% | Pixel Acc 84.0597% | Eval 0.13s
+
+Training time: 1.03 min
+Best round:    160
+Best mIoU:     72.5626%
+
+Current leaderboard:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.075         240  72.646322            84.222812
+     6          0.100         190  72.631083            84.206153
+     6          0.050         460  72.628599            84.204102
+     7          0.075         160  72.616256            84.198298
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     7          0.025         480  72.597029            84.185991
+     7          0.050         270  72.582979            84.174284
+
+Search results saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+================================================================================
+  GRID SEARCH FINISHED
+================================================================================
+Total time:     17.15 min
+Best depth:     5
+Best lr:        0.075
+Best round:     330
+Best mIoU:      72.6470%
+Results CSV:    submit/work_dirs/rerank_xgboost/loveda/xgboost_grid_search_results.csv
+
+Top combinations:
+ depth  learning_rate  best_round  best_miou  best_pixel_accuracy
+     5          0.075         330  72.647032            84.228065
+     6          0.075         240  72.646322            84.222812
+     6          0.100         190  72.631083            84.206153
+     6          0.050         460  72.628599            84.204102
+     7          0.075         160  72.616256            84.198298
+     6          0.025         590  72.609779            84.209955
+     5          0.050         580  72.606812            84.199099
+     5          0.100         240  72.601563            84.199699
+     7          0.025         480  72.597029            84.185991
+     7          0.050         270  72.582979            84.174284
+     7          0.100         160  72.562553            84.169832
+     4          0.100         370  72.558491            84.168481
+     4          0.050         470  72.556303            84.169782
+     4          0.075         510  72.555358            84.179137
+     5          0.025         600  72.539045            84.172834
+     3          0.100         350  72.534712            84.168731
+     3          0.075         420  72.517266            84.152772
+     3          0.050         590  72.496561            84.143617
+     4          0.025         600  72.463417            84.137813
+     3          0.025         600  72.375724            84.064271
+Best configuration saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_best_config.json
+
+================================================================================
+  Final Best-Combination Training
+================================================================================
+Depth:          5
+Learning rate:  0.075
+Best rounds:    330
+This is a second training run using the selected best combination.
+Final training time: 0.39 min
+Final FP32 model saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_depth5_lr0.075_mcw1_330_fp32.json
+Size: 8.83 MB
+
+======================================================================
+  Native FP32
+======================================================================
+ 1 background   IoU: 68.2826%
+ 2 building     IoU: 71.1752%
+ 3 road         IoU: 73.3912%
+ 4 water        IoU: 78.6531%
+ 5 barren       IoU: 59.0164%
+ 6 vegetation   IoU: 73.8014%
+ 7 agricultural IoU: 84.2093%
+
+Pixel Accuracy: 84.2281%
+mIoU:          72.6470%
+
+======================================================================
+  Loading Tree Cache
+======================================================================
+
+======================================================================
+  Streaming XGBoost JSON Tree Extraction
+======================================================================
+FP32 JSON: submit/work_dirs/rerank_xgboost/loveda/xgboost_depth5_lr0.075_mcw1_330_fp32.json
+JSON size: 8.83 MB
+Using streaming parser. The 4GB JSON will NOT be loaded into RAM.
+  Parsed trees: 100 | Nodes: 6,296 | Time: 0.00 min
+  Parsed trees: 200 | Nodes: 12,596 | Time: 0.00 min
+  Parsed trees: 300 | Nodes: 18,896 | Time: 0.00 min
+  Parsed trees: 400 | Nodes: 25,190 | Time: 0.00 min
+  Parsed trees: 500 | Nodes: 31,470 | Time: 0.00 min
+  Parsed trees: 600 | Nodes: 37,656 | Time: 0.01 min
+  Parsed trees: 700 | Nodes: 43,864 | Time: 0.01 min
+  Parsed trees: 800 | Nodes: 50,080 | Time: 0.01 min
+  Parsed trees: 900 | Nodes: 56,272 | Time: 0.01 min
+  Parsed trees: 1,000 | Nodes: 62,454 | Time: 0.01 min
+  Parsed trees: 1,100 | Nodes: 68,590 | Time: 0.01 min
+  Parsed trees: 1,200 | Nodes: 74,664 | Time: 0.01 min
+  Parsed trees: 1,300 | Nodes: 80,684 | Time: 0.01 min
+  Parsed trees: 1,400 | Nodes: 86,702 | Time: 0.01 min
+  Parsed trees: 1,500 | Nodes: 92,672 | Time: 0.01 min
+  Parsed trees: 1,600 | Nodes: 98,614 | Time: 0.02 min
+  Parsed trees: 1,700 | Nodes: 104,540 | Time: 0.02 min
+  Parsed trees: 1,800 | Nodes: 110,516 | Time: 0.02 min
+  Parsed trees: 1,900 | Nodes: 116,344 | Time: 0.02 min
+  Parsed trees: 2,000 | Nodes: 122,166 | Time: 0.02 min
+  Parsed trees: 2,100 | Nodes: 127,948 | Time: 0.02 min
+  Parsed trees: 2,200 | Nodes: 133,684 | Time: 0.02 min
+  Parsed trees: 2,300 | Nodes: 139,334 | Time: 0.02 min
+
+Total trees:  2,310
+Total nodes:  139,914
+Total leaves: 71,112
+Tree extraction time: 0.02 min
+
+Loading streamed raw arrays for final compressed cache...
+Saving compressed tree cache...
+Tree cache saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_depth5_lr0.075_mcw1_330_tree_cache.npz
+Cache size: 0.90 MB
+
+======================================================================
+  FP32 Custom GPU Inference Validation
+======================================================================
+Validation pixels: 65,536
+Custom GPU FP32 time: 0.35s
+Prediction agreement: 100.000000%
+Max margin diff:      0.00000000
+Mean margin diff:     0.00000000
+Max probability diff: 0.00000030
+Mean probability diff:0.00000001
+Native base score:    [ 1.149587   -0.02495074 -0.75902414 -0.53840876 -0.75761986  0.3499019
+  0.58051383]
+
+======================================================================
+  Native XGBoost validation
+======================================================================
+ 1 background   IoU: 68.3767%
+ 2 building     IoU: 70.9743%
+ 3 road         IoU: 73.0501%
+ 4 water        IoU: 79.3808%
+ 5 barren       IoU: 59.1489%
+ 6 vegetation   IoU: 73.1861%
+ 7 agricultural IoU: 84.1952%
+
+Pixel Accuracy: 84.1858%
+mIoU:          72.6160%
+
+======================================================================
+  Custom GPU FP32 validation
+======================================================================
+ 1 background   IoU: 68.3767%
+ 2 building     IoU: 70.9743%
+ 3 road         IoU: 73.0501%
+ 4 water        IoU: 79.3808%
+ 5 barren       IoU: 59.1489%
+ 6 vegetation   IoU: 73.1861%
+ 7 agricultural IoU: 84.1952%
+
+Pixel Accuracy: 84.1858%
+mIoU:          72.6160%
+
+mIoU difference: 0.00000000%
+
+[OK] Custom GPU FP32 inference matches native XGBoost.
+
+======================================================================
+  FP16 GPU Evaluation
+======================================================================
+
+======================================================================
+  Saving FP16 Tree Model
+======================================================================
+FP16 saved: submit/work_dirs/rerank_xgboost/loveda/xgboost_depth5_lr0.075_mcw1_330_fp16.npz
+Size: 0.50 MB
+
+======================================================================
+  FP16 GPU
+======================================================================
+ 1 background   IoU: 68.0305%
+ 2 building     IoU: 71.2028%
+ 3 road         IoU: 73.5057%
+ 4 water        IoU: 78.6801%
+ 5 barren       IoU: 58.1289%
+ 6 vegetation   IoU: 73.6795%
+ 7 agricultural IoU: 84.2592%
+
+Pixel Accuracy: 84.1388%
+mIoU:          72.4981%
+
+================================================================================
+  FINAL COMPARISON
+================================================================================
+model      miou  pixel_accuracy  agreement_with_fp32  inference_seconds  size_mb
+ FP32 72.647032       84.228065           100.000000           0.000000 8.830965
+ FP16 72.498107       84.138764            99.328613           0.745825 0.498763
+
+================================================================================
+  Per-Class IoU Comparison
+================================================================================
+ class_id   class_name  FP32_IoU  FP16_IoU
+        1   background 68.282592 68.030503
+        2     building 71.175238 71.202813
+        3         road 73.391217 73.505708
+        4        water 78.653109 78.680143
+        5       barren 59.016393 58.128895
+        6   vegetation 73.801353 73.679509
+        7 agricultural 84.209323 84.259180
+
+================================================================================
+  Files
+================================================================================
+Eval NPZ:   submit/work_dirs/rerank_xgboost/loveda_val_pixel_candidates.npz
+FP32:       submit/work_dirs/rerank_xgboost/loveda/xgboost_depth5_lr0.075_mcw1_330_fp32.json
+Tree cache: submit/work_dirs/rerank_xgboost/loveda/xgboost_depth5_lr0.075_mcw1_330_tree_cache.npz
+FP16:       submit/work_dirs/rerank_xgboost/loveda/xgboost_depth5_lr0.075_mcw1_330_fp16.npz
+Results:    submit/work_dirs/rerank_xgboost/loveda/quantization_results.csv
+Class IoU:  submit/work_dirs/rerank_xgboost/loveda/quantization_class_iou.csv
+
+================================================================================
+  Finished
+================================================================================

@@ -145,95 +145,165 @@ def extract_upernet_swin_uvdd(checkpoint):
     return upernet_swin_state_dict
 
 
-class XGBRerankTorch(nn.Module):
-    def __init__(self, tree_cache_path):
+class XGBRerank(nn.Module):
+    def __init__(self, pth_path, chunk_size=65536):
         super().__init__()
 
-        data = np.load(tree_cache_path, allow_pickle=False)
+        data = torch.load(pth_path, map_location='cpu', weights_only=False)
 
-        self.num_features = int(data['num_features'][0])
-        self.num_classes = int(data['num_classes'][0])
-        self.num_nodes = int(data['feature'].shape[0])
-        self.num_trees = int(data['tree_classes'].shape[0])
+        self.num_features = int(data['num_features'])
+        self.num_classes = int(data['num_classes'])
+        self.num_trees = int(data['num_trees'])
+        self.trees_per_class = int(data['trees_per_class'])
+        self.max_depth = int(data['max_depth'])
+        self.chunk_size = chunk_size
 
-        self.register_buffer('feature', torch.from_numpy(data['feature'].astype(np.int16, copy=False)))
-        self.register_buffer('threshold', torch.from_numpy(data['threshold'].astype(np.float32, copy=False)))
-        self.register_buffer('left', torch.from_numpy(data['left'].astype(np.int32, copy=False)))
-        self.register_buffer('right', torch.from_numpy(data['right'].astype(np.int32, copy=False)))
-        self.register_buffer('default', torch.from_numpy(data['default'].astype(np.int32, copy=False)))
-        self.register_buffer('leaf', torch.from_numpy(data['leaf'].astype(np.float32, copy=False)))
-        self.register_buffer('tree_offsets', torch.from_numpy(data['tree_offsets'].astype(np.int64, copy=False)))
-        self.register_buffer('tree_classes', torch.from_numpy(data['tree_classes'].astype(np.int16, copy=False)))
-        self.register_buffer('base_score', torch.from_numpy(data['base_score'].astype(np.float32, copy=False)))
+        for depth in range(self.max_depth):
+            self.register_buffer(f'split_feature_{depth}', data['split_feature'][depth].long())
+            self.register_buffer(f'split_threshold_{depth}', data['split_threshold'][depth].float())
+            self.register_buffer(f'split_default_{depth}', data['split_default'][depth].long())
 
-        data.close()
+        self.register_buffer('leaf_table', data['leaf_table'].float())
+        self.register_buffer('base_score', data['base_score'].float())
 
-    def _predict_tree(self, X):
-        batch_size, num_samples, _ = X.shape
-        X = X.reshape(-1, self.num_features)
+    @torch.no_grad()
+    def _predict_chunk(self, X):
+        num_samples = X.shape[0]
 
-        predictions = self.base_score.unsqueeze(0).expand(X.shape[0], -1).clone()
+        path = torch.zeros((num_samples, self.num_classes, self.trees_per_class), dtype=torch.long, device=X.device)
 
-        for tree_id in range(self.num_trees):
-            tree_class = int(self.tree_classes[tree_id].item())
+        X_expand = X.unsqueeze(1).unsqueeze(1).expand(-1, self.num_classes, self.trees_per_class, -1)
 
-            if tree_class < 0 or tree_class >= self.num_classes:
-                continue
+        for depth in range(self.max_depth):
+            split_feature = getattr(self, f'split_feature_{depth}')
+            split_threshold = getattr(self, f'split_threshold_{depth}')
+            split_default = getattr(self, f'split_default_{depth}')
 
-            node = torch.zeros(X.shape[0], dtype=torch.int32, device=X.device)
-            begin = int(self.tree_offsets[tree_id].item())
+            split_feature = split_feature.unsqueeze(0).expand(num_samples, -1, -1, -1)
+            split_threshold = split_threshold.unsqueeze(0).expand(num_samples, -1, -1, -1)
+            split_default = split_default.unsqueeze(0).expand(num_samples, -1, -1, -1)
 
-            while True:
-                global_node = begin + node.long()
-                split_feature = self.feature[global_node]
+            feature = torch.gather(split_feature, 3, path.unsqueeze(-1)).squeeze(-1)
+            threshold = torch.gather(split_threshold, 3, path.unsqueeze(-1)).squeeze(-1)
+            default_right = torch.gather(split_default, 3, path.unsqueeze(-1)).squeeze(-1)
 
-                leaf_mask = split_feature < 0
+            safe_feature = feature.clamp_min(0)
 
-                if leaf_mask.any():
-                    predictions[leaf_mask, tree_class] += self.leaf[global_node[leaf_mask]]
+            values = torch.gather(X_expand, 3, safe_feature.unsqueeze(-1)).squeeze(-1)
 
-                if leaf_mask.all():
-                    break
+            missing = torch.isnan(values) | torch.isinf(values)
 
-                active = ~leaf_mask
-                active_idx = torch.nonzero(active, as_tuple=False).squeeze(1)
+            go_right = torch.where(missing, default_right.bool(), values >= threshold)
 
-                active_node = global_node[active_idx]
-                active_feature = split_feature[active_idx].long()
-                values = X[active_idx, active_feature]
+            active = feature >= 0
 
-                next_node = torch.empty_like(node[active_idx])
+            go_right = torch.where(active, go_right, torch.zeros_like(go_right))
 
-                missing = torch.isnan(values) | torch.isinf(values)
+            path = path * 2 + go_right.long()
 
-                if missing.any():
-                    next_node[missing] = self.default[active_node[missing]]
+        leaf_table = self.leaf_table.unsqueeze(0).expand(num_samples, -1, -1, -1)
 
-                valid = ~missing
+        leaf_values = torch.gather(leaf_table, 3, path.unsqueeze(-1)).squeeze(-1)
 
-                if valid.any():
-                    valid_idx = torch.nonzero(valid, as_tuple=False).squeeze(1)
-                    valid_nodes = active_node[valid_idx]
-                    valid_values = values[valid_idx]
+        logits = self.base_score.unsqueeze(0).expand(num_samples, -1).clone()
 
-                    go_left = valid_values < self.threshold[valid_nodes]
+        logits = logits + leaf_values.sum(dim=2)
 
-                    next_node[valid_idx] = torch.where(
-                        go_left,
-                        self.left[valid_nodes],
-                        self.right[valid_nodes]
-                    )
+        return logits
 
-                node[active_idx] = next_node
-
-        return predictions.reshape(batch_size, num_samples, self.num_classes)
-
+    @torch.no_grad()
     def forward(self, x):
-        if x.shape[-1] != self.num_features:
-            raise RuntimeError(f'Invalid XGB input features: expected {self.num_features}, got {x.shape[-1]}')
+        original_shape = x.shape
 
-        logits = self._predict_tree(x)
-        return torch.softmax(logits, dim=-1)
+        x = x.reshape(-1, self.num_features)
+
+        outputs = []
+
+        for start in range(0, x.shape[0], self.chunk_size):
+            end = min(start + self.chunk_size, x.shape[0])
+
+            logits = self._predict_chunk(x[start:end])
+
+            outputs.append(torch.softmax(logits, dim=-1))
+
+        return torch.cat(outputs, dim=0).reshape(*original_shape[:-1], self.num_classes)
+
+
+class XGBRerankFast(nn.Module):
+    def __init__(self, pth_path, chunk_size=65536):
+        super().__init__()
+
+        data = torch.load(pth_path, map_location='cpu', weights_only=False)
+
+        self.num_features = int(data['num_features'])
+        self.num_classes = int(data['num_classes'])
+        self.num_trees = int(data['num_trees'])
+        self.trees_per_class = int(data['trees_per_class'])
+        self.max_depth = int(data['max_depth'])
+        self.chunk_size = chunk_size
+
+        num_trees_flat = self.num_classes * self.trees_per_class
+
+        for depth in range(self.max_depth):
+            self.register_buffer(f'split_feature_{depth}', data['split_feature'][depth].reshape(num_trees_flat, -1).long())
+            self.register_buffer(f'split_threshold_{depth}', data['split_threshold'][depth].reshape(num_trees_flat, -1).float())
+            self.register_buffer(f'split_default_{depth}', data['split_default'][depth].reshape(num_trees_flat, -1).long())
+
+        self.register_buffer('leaf_table', data['leaf_table'].reshape(num_trees_flat, -1).float())
+        self.register_buffer('base_score', data['base_score'].float())
+
+    @torch.no_grad()
+    def _predict_chunk(self, X):
+        num_samples = X.shape[0]
+
+        path = torch.zeros((num_samples, self.num_classes * self.trees_per_class), dtype=torch.long, device=X.device)
+
+        invalid = torch.isnan(X) | torch.isinf(X)
+
+        for depth in range(self.max_depth):
+            split_feature = getattr(self, f'split_feature_{depth}')
+            split_threshold = getattr(self, f'split_threshold_{depth}')
+            split_default = getattr(self, f'split_default_{depth}')
+
+            feature = split_feature[path]
+            threshold = split_threshold[path]
+            default_right = split_default[path]
+
+            safe_feature = feature.clamp_min(0)
+
+            values = torch.gather(X, 1, safe_feature)
+            missing = torch.gather(invalid, 1, safe_feature)
+
+            go_right = torch.where(missing, default_right.bool(), values >= threshold)
+
+            active = feature >= 0
+
+            go_right = torch.where(active, go_right, torch.zeros_like(go_right))
+
+            path = path * 2 + go_right.long()
+
+        leaf_values = self.leaf_table[path]
+
+        logits = leaf_values.view(num_samples, self.num_classes, self.trees_per_class).sum(dim=2) + self.base_score
+
+        return logits
+
+    @torch.no_grad()
+    def forward(self, x):
+        original_shape = x.shape
+
+        x = x.reshape(-1, self.num_features)
+
+        outputs = []
+
+        for start in range(0, x.shape[0], self.chunk_size):
+            end = min(start + self.chunk_size, x.shape[0])
+
+            logits = self._predict_chunk(x[start:end])
+
+            outputs.append(torch.argmax(logits, dim=-1))
+
+        return torch.cat(outputs, dim=0).reshape(*original_shape[:-1])
 
 
 def main():

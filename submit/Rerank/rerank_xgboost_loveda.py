@@ -1094,20 +1094,176 @@ def evaluate_fp16(tree_model, X_eval, y_eval, fp16_path):
     }
 
 
+def export_xgb_rerank_pth(cache_path, output_path):
+    print('\n' + '=' * 80)
+    print('  Export XGB Tree Cache -> V2 PTH')
+    print('=' * 80)
+
+    cache_path = Path(cache_path)
+    output_path = Path(output_path)
+
+    print(f'[XGB] Cache:  {cache_path}')
+    print(f'[XGB] Output: {output_path}')
+
+    data = np.load(cache_path, allow_pickle=False)
+
+    num_features = int(data['num_features'][0])
+    num_classes = int(data['num_classes'][0])
+    tree_classes = data['tree_classes'].astype(np.int64)
+    base_score = data['base_score'].astype(np.float32)
+
+    feature = data['feature']
+    threshold = data['threshold']
+    left = data['left']
+    right = data['right']
+    default = data['default']
+    leaf = data['leaf']
+    offsets = data['tree_offsets']
+
+    num_trees = len(tree_classes)
+
+    max_depth = 0
+
+    for tree_id in range(num_trees):
+        begin = int(offsets[tree_id])
+        stack = [(0, 0)]
+
+        while stack:
+            node, depth = stack.pop()
+            global_node = begin + node
+
+            if int(feature[global_node]) < 0:
+                max_depth = max(max_depth, depth)
+                continue
+
+            stack.append((int(left[global_node]), depth + 1))
+            stack.append((int(right[global_node]), depth + 1))
+
+    print(f'num_features = {num_features}')
+    print(f'num_classes  = {num_classes}')
+    print(f'num_trees    = {num_trees}')
+    print(f'max_depth    = {max_depth}')
+
+    split_feature = []
+    split_threshold = []
+    split_default = []
+
+    for depth in range(max_depth):
+        num_paths = 2 ** depth
+        depth_feature = np.full((num_trees, num_paths), -1, dtype=np.int16)
+        depth_threshold = np.zeros((num_trees, num_paths), dtype=np.float32)
+        depth_default = np.zeros((num_trees, num_paths), dtype=np.int8)
+
+        for tree_id in range(num_trees):
+            begin = int(offsets[tree_id])
+
+            for path in range(num_paths):
+                node = 0
+
+                for d in range(depth):
+                    bit = (path >> (depth - 1 - d)) & 1
+                    global_node = begin + node
+                    node = int(right[global_node] if bit else left[global_node])
+
+                global_node = begin + node
+                f = int(feature[global_node])
+
+                if f >= 0:
+                    depth_feature[tree_id, path] = f
+                    depth_threshold[tree_id, path] = threshold[global_node]
+                    d = int(default[global_node])
+                    r = int(right[global_node])
+                    depth_default[tree_id, path] = 1 if d == r else 0
+
+        split_feature.append(depth_feature)
+        split_threshold.append(depth_threshold)
+        split_default.append(depth_default)
+
+    leaf_table = np.zeros((num_trees, 2 ** max_depth), dtype=np.float32)
+
+    for tree_id in range(num_trees):
+        begin = int(offsets[tree_id])
+
+        for path in range(2 ** max_depth):
+            node = 0
+
+            for depth in range(max_depth):
+                global_node = begin + node
+
+                if int(feature[global_node]) < 0:
+                    break
+
+                bit = (path >> (max_depth - 1 - depth)) & 1
+                node = int(right[global_node] if bit else left[global_node])
+
+            global_node = begin + node
+
+            if int(feature[global_node]) < 0:
+                leaf_table[tree_id, path] = leaf[global_node]
+            else:
+                raise RuntimeError(f'Tree {tree_id} path {path} exceeds max_depth={max_depth}')
+
+    class_tree_ids = []
+
+    for class_id in range(num_classes):
+        ids = np.nonzero(tree_classes == class_id)[0].astype(np.int64)
+        class_tree_ids.append(ids)
+        print(f'class {class_id}: {len(ids)} trees')
+
+    trees_per_class = len(class_tree_ids[0])
+
+    if trees_per_class * num_classes != num_trees:
+        raise RuntimeError(f'{trees_per_class} * {num_classes} != {num_trees}')
+
+    for class_id in range(num_classes):
+        if len(class_tree_ids[class_id]) != trees_per_class:
+            raise RuntimeError(f'class {class_id} tree count mismatch')
+
+    split_feature_v2 = [np.stack([split_feature[depth][class_tree_ids[class_id], :] for class_id in range(num_classes)], axis=0) for depth in range(max_depth)]
+    split_threshold_v2 = [np.stack([split_threshold[depth][class_tree_ids[class_id], :] for class_id in range(num_classes)], axis=0) for depth in range(max_depth)]
+    split_default_v2 = [np.stack([split_default[depth][class_tree_ids[class_id], :] for class_id in range(num_classes)], axis=0) for depth in range(max_depth)]
+    leaf_table_v2 = np.stack([leaf_table[class_tree_ids[class_id], :] for class_id in range(num_classes)], axis=0)
+
+    v2_data = {
+        'num_features': num_features,
+        'num_classes': num_classes,
+        'num_trees': num_trees,
+        'trees_per_class': trees_per_class,
+        'max_depth': max_depth,
+        'split_feature': [torch.from_numpy(x.copy()) for x in split_feature_v2],
+        'split_threshold': [torch.from_numpy(x.copy()) for x in split_threshold_v2],
+        'split_default': [torch.from_numpy(x.copy()) for x in split_default_v2],
+        'leaf_table': torch.from_numpy(leaf_table_v2.copy()),
+        'tree_classes': torch.from_numpy(tree_classes.copy()),
+        'class_tree_ids': [torch.from_numpy(x.copy()) for x in class_tree_ids],
+        'base_score': torch.from_numpy(base_score.copy())
+    }
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(v2_data, output_path)
+
+    data.close()
+
+    print(f'[SUCCESS] Saved: {output_path}')
+    print(f'[SUCCESS] File size: {output_path.stat().st_size / 1024 / 1024:.2f} MB')
+
+    return output_path
+
+
 def main():
     parser = argparse.ArgumentParser(description='XGBoost Grid Search / FP32 / FP16 Quantization')
 
     parser.add_argument('--train-input', type=str, default='submit/work_dirs/rerank_xgboost/loveda_train_pixel_candidates.npz')
     parser.add_argument('--eval-input', type=str, default='submit/work_dirs/rerank_xgboost/loveda_val_pixel_candidates.npz')
-    parser.add_argument('--output-dir', type=str, default='submit/work_dirs/rerank_xgboost')
+    parser.add_argument('--output-dir', type=str, default='submit/work_dirs/rerank_xgboost/loveda')
 
-    parser.add_argument('--depths', type=int, nargs='+', default=[4, 5, 6, 7, 8, 9])
+    parser.add_argument('--depths', type=int, nargs='+', default=[3, 4, 5, 6, 7])
     parser.add_argument('--learning-rates', type=float, nargs='+', default=[0.025, 0.050, 0.075, 0.100])
     
     parser.add_argument('--subsample', type=float, default=0.8)
     parser.add_argument('--min-child-weight', type=float, default=1)
     parser.add_argument('--colsample-bytree', type=float, default=1.0)
-    parser.add_argument('--n-estimators-max', type=int, default=400)
+    parser.add_argument('--n-estimators-max', type=int, default=600)
     parser.add_argument('--n-estimators-step', type=int, default=10)
 
     parser.add_argument('--fp32-model', type=str, default='')
@@ -1236,6 +1392,8 @@ def main():
             fp16_path.unlink()
 
     tree_model = load_or_extract_tree_model(fp32_model_path, cache_path, cache_meta_path, XGB_NUM_CLASSES)
+    
+    export_xgb_rerank_pth(cache_path, output_dir / 'xgb_rerank_loveda.pth')
 
     validation = validate_custom_fp32(booster, tree_model, X_eval, y_eval, check_size=args.fp32_check_size)
 

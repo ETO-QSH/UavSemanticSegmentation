@@ -2,8 +2,8 @@ from pathlib import Path
 import zipfile
 
 
-zip_path = Path("dataset/test-2.zip")
-output_dir = Path("dataset/test-2")
+zip_path = Path("cheater/TestOrganized.zip")
+output_dir = Path("cheater")
 
 output_dir.mkdir(parents=True, exist_ok=True)
 
