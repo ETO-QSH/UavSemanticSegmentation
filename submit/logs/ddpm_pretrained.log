@@ -1,0 +1,1272 @@
+nohup: ignoring input
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+
+libgomp: Invalid value for environment variable OMP_NUM_THREADS
+============================================================
+  DDPM Adaptation
+  Train: domain=LoveDA, split=train
+  Val:   domain=LoveDA, split=val
+  Loss:  80% FG/BG + 20% DDPM Noise
+  Best:  DDPM Noise Loss (lower is better)
+============================================================
+  Config: submit/UNet/ddpm_pretrained_config.py
+  Work dir: submit/work_dirs/ddpm_pretrained
+  Max epochs: 16
+  Batch size: 1
+  AMP: False
+  Resume: True
+============================================================
+09/24 23:11:43 - mmengine - INFO - 
+------------------------------------------------------------
+System environment:
+    sys.platform: linux
+    Python: 3.10.20 (main, Jun 11 2026, 15:17:37) [GCC 14.3.0]
+    CUDA available: True
+    MUSA available: False
+    numpy_random_seed: 560792354
+    GPU 0: NVIDIA GeForce RTX 3090
+    CUDA_HOME: /usr/local/cuda
+    NVCC: Cuda compilation tools, release 12.1, V12.1.105
+    GCC: gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+    PyTorch: 2.3.0+cu121
+    PyTorch compiling details: PyTorch built with:
+  - GCC 9.3
+  - C++ Version: 201703
+  - Intel(R) oneAPI Math Kernel Library Version 2022.2-Product Build 20220804 for Intel(R) 64 architecture applications
+  - Intel(R) MKL-DNN v3.3.6 (Git Hash 86e6af5974177e513fd3fee58425e1063e7f1361)
+  - OpenMP 201511 (a.k.a. OpenMP 4.5)
+  - LAPACK is enabled (usually provided by MKL)
+  - NNPACK is enabled
+  - CPU capability usage: AVX512
+  - CUDA Runtime 12.1
+  - NVCC architecture flags: -gencode;arch=compute_50,code=sm_50;-gencode;arch=compute_60,code=sm_60;-gencode;arch=compute_70,code=sm_70;-gencode;arch=compute_75,code=sm_75;-gencode;arch=compute_80,code=sm_80;-gencode;arch=compute_86,code=sm_86;-gencode;arch=compute_90,code=sm_90
+  - CuDNN 8.9.2
+  - Magma 2.6.1
+  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, CUDA_VERSION=12.1, CUDNN_VERSION=8.9.2, CXX_COMPILER=/opt/rh/devtoolset-9/root/usr/bin/c++, CXX_FLAGS= -D_GLIBCXX_USE_CXX11_ABI=0 -fabi-version=11 -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOROCTRACER -DUSE_FBGEMM -DUSE_QNNPACK -DUSE_PYTORCH_QNNPACK -DUSE_XNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-type-limits -Wno-array-bounds -Wno-unknown-pragmas -Wno-unused-parameter -Wno-unused-function -Wno-unused-result -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=pedantic -Wno-error=old-style-cast -Wno-missing-braces -fdiagnostics-color=always -faligned-new -Wno-unused-but-set-variable -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, PERF_WITH_AVX512=1, TORCH_VERSION=2.3.0, USE_CUDA=ON, USE_CUDNN=ON, USE_CUSPARSELT=1, USE_EXCEPTION_PTR=1, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=1, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, 
+
+    TorchVision: 0.18.0+cu121
+    OpenCV: 5.0.0
+    MMEngine: 0.10.7
+
+Runtime environment:
+    cudnn_benchmark: True
+    mp_cfg: {'mp_start_method': 'fork', 'opencv_num_threads': 0}
+    dist_cfg: {'backend': 'nccl'}
+    seed: 560792354
+    Distributed launcher: none
+    Distributed training: False
+    GPU number: 1
+------------------------------------------------------------
+
+09/24 23:11:43 - mmengine - INFO - Config:
+_meta_keys = (
+    'img_path',
+    'seg_map_path',
+    'domain',
+    'domain_name',
+    'ori_shape',
+    'img_shape',
+    'pad_shape',
+    'scale_factor',
+    'flip',
+    'flip_direction',
+)
+batch_size = 1
+crop_size = (
+    256,
+    256,
+)
+custom_hooks = [
+    dict(filename='best_noise_loss.pth', type='BestNoiseCheckpointHook'),
+]
+default_hooks = dict(
+    checkpoint=dict(
+        interval=1,
+        max_keep_ckpts=1,
+        save_last=True,
+        save_optimizer=True,
+        save_param_scheduler=True,
+        type='CheckpointHook'),
+    logger=dict(interval=300, type='LoggerHook'))
+default_scope = 'mmseg'
+env_cfg = dict(
+    cudnn_benchmark=True,
+    dist_cfg=dict(backend='nccl'),
+    mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0))
+ignore_index = 0
+json_path = 'submit/domain_labels_test.json'
+load_from = None
+log_level = 'INFO'
+log_processor = dict(by_epoch=True)
+model = dict(
+    attn_res=[
+        16,
+    ],
+    bg_classes=[
+        1,
+    ],
+    bg_weight=1.4072,
+    channel_mults=[
+        1,
+        2,
+        4,
+        8,
+        8,
+    ],
+    dropout=0.0,
+    fg_classes=[
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+    ],
+    fg_weight=0.7756,
+    ignore_index=0,
+    image_size=256,
+    in_channel=3,
+    inner_channel=128,
+    norm_groups=32,
+    num_timesteps=2000,
+    out_channel=3,
+    pretrained='submit/pretrain/ddpm_pretrained.pth',
+    res_blocks=2,
+    train_timesteps=[
+        50,
+        100,
+    ],
+    type='FGBGDDPMModel',
+    use_noise=True,
+    with_noise_level_emb=True)
+num_classes = 9
+optim_wrapper = dict(
+    clip_grad=dict(max_norm=1.0),
+    loss_scale='dynamic',
+    optimizer=dict(
+        betas=(
+            0.9,
+            0.999,
+        ), lr=1e-05, type='AdamW', weight_decay=0.01),
+    paramwise_cfg=dict(
+        custom_keys=dict(fg_bg_head=dict(lr_mult=1.0), unet=dict(
+            lr_mult=1.0))),
+    type='AmpOptimWrapper')
+param_scheduler = [
+    dict(
+        begin=0,
+        by_epoch=True,
+        end=3,
+        start_factor=0.1111111111111111,
+        type='LinearLR'),
+    dict(
+        begin=3,
+        by_epoch=True,
+        end=16,
+        eta_min=1e-06,
+        power=1.0,
+        type='PolyLR'),
+]
+pretrained = 'submit/pretrain/ddpm_pretrained.pth'
+resume = True
+test_cfg = dict(type='TestLoop')
+test_dataloader = dict(
+    batch_size=1,
+    dataset=dict(
+        data_prefix=dict(img_path='.', seg_map_path='.'),
+        data_root='.',
+        domain_filter=1,
+        json_path='submit/domain_labels_test.json',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(type='LoadAnnotations'),
+            dict(keep_ratio=False, scale=(
+                256,
+                256,
+            ), type='Resize'),
+            dict(
+                meta_keys=(
+                    'img_path',
+                    'seg_map_path',
+                    'domain',
+                    'domain_name',
+                    'ori_shape',
+                    'img_shape',
+                    'pad_shape',
+                    'scale_factor',
+                    'flip',
+                    'flip_direction',
+                ),
+                type='PackSegInputs'),
+        ],
+        split='val',
+        type='UAVDatasetWithDomain'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+test_evaluator = dict(type='DDPMNoiseMetric')
+train_cfg = dict(max_epochs=16, type='EpochBasedTrainLoop', val_interval=1)
+train_dataloader = dict(
+    batch_size=1,
+    dataset=dict(
+        data_prefix=dict(img_path='.', seg_map_path='.'),
+        data_root='.',
+        domain_filter=1,
+        json_path='submit/domain_labels_test.json',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(type='LoadAnnotations'),
+            dict(keep_ratio=False, scale=(
+                256,
+                256,
+            ), type='Resize'),
+            dict(direction='horizontal', prob=0.5, type='RandomFlip'),
+            dict(direction='vertical', prob=0.5, type='RandomFlip'),
+            dict(
+                brightness_delta=6,
+                contrast_range=(
+                    0.85,
+                    1.15,
+                ),
+                hue_delta=6,
+                saturation_range=(
+                    0.85,
+                    1.15,
+                ),
+                type='PhotoMetricDistortion'),
+            dict(
+                meta_keys=(
+                    'img_path',
+                    'seg_map_path',
+                    'domain',
+                    'domain_name',
+                    'ori_shape',
+                    'img_shape',
+                    'pad_shape',
+                    'scale_factor',
+                    'flip',
+                    'flip_direction',
+                ),
+                type='PackSegInputs'),
+        ],
+        split='train',
+        type='UAVDatasetWithDomain'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=True, type='DefaultSampler'))
+train_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(keep_ratio=False, scale=(
+        256,
+        256,
+    ), type='Resize'),
+    dict(direction='horizontal', prob=0.5, type='RandomFlip'),
+    dict(direction='vertical', prob=0.5, type='RandomFlip'),
+    dict(
+        brightness_delta=6,
+        contrast_range=(
+            0.85,
+            1.15,
+        ),
+        hue_delta=6,
+        saturation_range=(
+            0.85,
+            1.15,
+        ),
+        type='PhotoMetricDistortion'),
+    dict(
+        meta_keys=(
+            'img_path',
+            'seg_map_path',
+            'domain',
+            'domain_name',
+            'ori_shape',
+            'img_shape',
+            'pad_shape',
+            'scale_factor',
+            'flip',
+            'flip_direction',
+        ),
+        type='PackSegInputs'),
+]
+val_cfg = dict(type='ValLoop')
+val_dataloader = dict(
+    batch_size=1,
+    dataset=dict(
+        data_prefix=dict(img_path='.', seg_map_path='.'),
+        data_root='.',
+        domain_filter=1,
+        json_path='submit/domain_labels_test.json',
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(type='LoadAnnotations'),
+            dict(keep_ratio=False, scale=(
+                256,
+                256,
+            ), type='Resize'),
+            dict(
+                meta_keys=(
+                    'img_path',
+                    'seg_map_path',
+                    'domain',
+                    'domain_name',
+                    'ori_shape',
+                    'img_shape',
+                    'pad_shape',
+                    'scale_factor',
+                    'flip',
+                    'flip_direction',
+                ),
+                type='PackSegInputs'),
+        ],
+        split='val',
+        type='UAVDatasetWithDomain'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+val_evaluator = dict(type='DDPMNoiseMetric')
+val_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(keep_ratio=False, scale=(
+        256,
+        256,
+    ), type='Resize'),
+    dict(
+        meta_keys=(
+            'img_path',
+            'seg_map_path',
+            'domain',
+            'domain_name',
+            'ori_shape',
+            'img_shape',
+            'pad_shape',
+            'scale_factor',
+            'flip',
+            'flip_direction',
+        ),
+        type='PackSegInputs'),
+]
+work_dir = 'submit/work_dirs/ddpm_pretrained'
+
+[DDPM] Loaded pretrained: submit/pretrain/ddpm_pretrained.pth
+[DDPM] Loaded keys: 362
+[DDPM] Missing keys: 0
+[DDPM] Unexpected keys: 0
+[DDPM] Trainable: ups + final_conv + fg_bg_head
+09/24 23:11:49 - mmengine - INFO - Distributed training is not used, all SyncBatchNorm (SyncBN) layers in the model will be automatically reverted to BatchNormXd layers if they are used.
+09/24 23:11:49 - mmengine - INFO - Hooks will be executed in the following order:
+before_run:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(BELOW_NORMAL) LoggerHook                         
+(VERY_LOW    ) BestNoiseCheckpointHook            
+ -------------------- 
+before_train:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_train_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+(NORMAL      ) DistSamplerSeedHook                
+ -------------------- 
+before_train_iter:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_train_iter:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+after_train_epoch:
+(NORMAL      ) IterTimerHook                      
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_val:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_val_epoch:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+before_val_iter:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_val_iter:
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_val_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+(LOW         ) ParamSchedulerHook                 
+(VERY_LOW    ) CheckpointHook                     
+(VERY_LOW    ) BestNoiseCheckpointHook            
+ -------------------- 
+after_val:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+after_train:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(VERY_LOW    ) CheckpointHook                     
+ -------------------- 
+before_test:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+before_test_epoch:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+before_test_iter:
+(NORMAL      ) IterTimerHook                      
+ -------------------- 
+after_test_iter:
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_test_epoch:
+(VERY_HIGH   ) RuntimeInfoHook                    
+(NORMAL      ) IterTimerHook                      
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+after_test:
+(VERY_HIGH   ) RuntimeInfoHook                    
+ -------------------- 
+after_run:
+(BELOW_NORMAL) LoggerHook                         
+ -------------------- 
+[UAVDatasetWithDomain] split='train' domain='loveda' | 2100 samples
+09/24 23:11:49 - mmengine - WARNING - unet.noise_level_mlp.1.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.noise_level_mlp.1.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.noise_level_mlp.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.noise_level_mlp.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.init_conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.init_conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.0.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.1.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.2.conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.2.conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.res_conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.3.res_block.res_conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.4.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.5.conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.5.conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.res_conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.6.res_block.res_conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.7.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.8.conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.8.conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.res_conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.9.res_block.res_conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.10.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.11.conv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.11.conv.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.attn.norm.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.attn.norm.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.attn.qkv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.attn.out.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.12.attn.out.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.attn.norm.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.attn.norm.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.attn.qkv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.attn.out.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.downs.13.attn.out.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.attn.norm.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.attn.norm.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.attn.qkv.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.attn.out.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.0.attn.out.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.noise_func.noise_func.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.noise_func.noise_func.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block1.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block1.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block1.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block1.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block2.block.0.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block2.block.0.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block2.block.3.weight is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - WARNING - unet.mid.1.res_block.block2.block.3.bias is skipped since its requires_grad=False
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.norm.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.norm.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.norm.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.norm.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.norm.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.norm.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.qkv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.qkv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.qkv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.out.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.out.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.out.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.out.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.out.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.0.attn.out.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.norm.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.norm.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.norm.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.norm.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.norm.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.norm.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.qkv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.qkv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.qkv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.out.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.out.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.out.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.out.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.out.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.1.attn.out.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.norm.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.norm.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.norm.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.norm.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.norm.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.norm.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.qkv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.qkv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.qkv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.out.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.out.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.out.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.out.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.out.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.2.attn.out.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.3.conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.3.conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.3.conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.3.conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.3.conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.3.conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.4.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.5.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.6.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.7.conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.7.conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.7.conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.7.conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.7.conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.7.conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.8.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.9.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.10.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.11.conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.11.conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.11.conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.11.conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.11.conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.11.conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.12.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.13.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.14.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.15.conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.15.conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.15.conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.15.conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.15.conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.15.conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.16.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.17.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.noise_func.noise_func.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.noise_func.noise_func.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.noise_func.noise_func.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.noise_func.noise_func.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.noise_func.noise_func.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.noise_func.noise_func.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block1.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.block2.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.res_conv.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.res_conv.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.res_conv.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.res_conv.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.res_conv.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.ups.18.res_block.res_conv.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.0.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.0.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.0.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.0.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.0.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.0.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.3.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.3.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.3.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.3.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.3.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- unet.final_conv.block.3.bias:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- fg_bg_head.weight:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- fg_bg_head.weight:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- fg_bg_head.weight:lr_mult=1.0
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- fg_bg_head.bias:lr=1e-05
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- fg_bg_head.bias:weight_decay=0.01
+09/24 23:11:49 - mmengine - INFO - paramwise_options -- fg_bg_head.bias:lr_mult=1.0
+[UAVDatasetWithDomain] split='val' domain='loveda' | 422 samples
+09/24 23:11:50 - mmengine - INFO - [BestNoise] Loaded previous best noise_loss=0.2879
+09/24 23:11:51 - mmengine - INFO - Auto resumed from the latest checkpoint /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/ddpm_pretrained/epoch_14.pth.
+Loads checkpoint by local backend from path: /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/ddpm_pretrained/epoch_14.pth
+09/24 23:11:53 - mmengine - INFO - Load checkpoint from /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/ddpm_pretrained/epoch_14.pth
+09/24 23:11:53 - mmengine - INFO - resumed epoch: 14, iter: 29400
+09/24 23:11:53 - mmengine - WARNING - "FileClient" will be deprecated in future. Please use io functions in https://mmengine.readthedocs.io/en/latest/api/fileio.html#file-io
+09/24 23:11:53 - mmengine - WARNING - "HardDiskBackend" is the alias of "LocalBackend" and the former will be deprecated in future.
+09/24 23:11:53 - mmengine - INFO - Checkpoints will be saved to /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/ddpm_pretrained.
+09/24 23:13:25 - mmengine - INFO - Epoch(train) [15][ 300/2100]  base_lr: 1.7500e-06 lr: 1.7500e-06  eta: 0:19:55  time: 0.2947  data_time: 0.0028  memory: 15388  grad_norm: 1.0693  loss: 0.1609
+09/24 23:14:53 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260924_231143
+09/24 23:14:53 - mmengine - INFO - Epoch(train) [15][ 600/2100]  base_lr: 1.7500e-06 lr: 1.7500e-06  eta: 0:18:00  time: 0.2965  data_time: 0.0028  memory: 9180  grad_norm: 1.2914  loss: 0.2167
+09/24 23:16:22 - mmengine - INFO - Epoch(train) [15][ 900/2100]  base_lr: 1.7500e-06 lr: 1.7500e-06  eta: 0:16:24  time: 0.2944  data_time: 0.0027  memory: 9180  grad_norm: 1.5593  loss: 0.1835
+09/24 23:17:50 - mmengine - INFO - Epoch(train) [15][1200/2100]  base_lr: 1.7500e-06 lr: 1.7500e-06  eta: 0:14:52  time: 0.2959  data_time: 0.0028  memory: 9180  grad_norm: 1.2290  loss: 0.1991
+09/24 23:19:18 - mmengine - INFO - Epoch(train) [15][1500/2100]  base_lr: 1.7500e-06 lr: 1.7500e-06  eta: 0:13:21  time: 0.2938  data_time: 0.0026  memory: 9180  grad_norm: 0.8393  loss: 0.1534
+09/24 23:19:48 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260924_231143
+09/24 23:20:47 - mmengine - INFO - Epoch(train) [15][1800/2100]  base_lr: 1.7500e-06 lr: 1.7500e-06  eta: 0:11:51  time: 0.2948  data_time: 0.0026  memory: 9180  grad_norm: 1.0020  loss: 0.1741
+09/24 23:22:15 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260924_231143
+09/24 23:22:15 - mmengine - INFO - Epoch(train) [15][2100/2100]  base_lr: 1.7500e-06 lr: 1.7500e-06  eta: 0:10:21  time: 0.2938  data_time: 0.0026  memory: 9180  grad_norm: 0.9526  loss: 0.1856
+09/24 23:22:15 - mmengine - INFO - Saving checkpoint at 15 epochs
+09/24 23:23:08 - mmengine - INFO - Epoch(val) [15][300/422]    eta: 0:00:18  time: 0.1449  data_time: 0.0018  memory: 4446  
+================================================================================
+LoveDA Validation - noise_loss: 0.287732
+================================================================================
+09/24 23:23:26 - mmengine - INFO - Epoch(val) [15][422/422]    loveda/noise_loss: 0.2926  data_time: 0.0026  time: 0.1492
+09/24 23:23:29 - mmengine - INFO - [BestNoise] New best noise_loss=0.287700, saved to /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/ddpm_pretrained/best_noise_loss.pth
+09/24 23:24:58 - mmengine - INFO - Epoch(train) [16][ 300/2100]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:08:53  time: 0.2982  data_time: 0.0029  memory: 9186  grad_norm: 0.9722  loss: 0.1702
+09/24 23:25:58 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260924_231143
+09/24 23:26:28 - mmengine - INFO - Epoch(train) [16][ 600/2100]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:07:25  time: 0.2982  data_time: 0.0032  memory: 9186  grad_norm: 0.9387  loss: 0.1799
+09/24 23:28:15 - mmengine - INFO - Epoch(train) [16][ 900/2100]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:06:03  time: 0.2980  data_time: 0.0029  memory: 9186  grad_norm: 1.1691  loss: 0.1889
+09/24 23:29:45 - mmengine - INFO - Epoch(train) [16][1200/2100]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:04:32  time: 0.2969  data_time: 0.0029  memory: 9186  grad_norm: 1.2001  loss: 0.1886
+09/24 23:31:15 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260924_231143
+09/24 23:31:15 - mmengine - INFO - Epoch(train) [16][1500/2100]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:03:01  time: 0.2978  data_time: 0.0030  memory: 9186  grad_norm: 1.0146  loss: 0.1697
+09/24 23:32:44 - mmengine - INFO - Epoch(train) [16][1800/2100]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:01:30  time: 0.2979  data_time: 0.0031  memory: 9186  grad_norm: 1.0257  loss: 0.1510
+09/24 23:34:14 - mmengine - INFO - Exp name: ddpm_pretrained_config_20260924_231143
+09/24 23:34:14 - mmengine - INFO - Epoch(train) [16][2100/2100]  base_lr: 1.0000e-06 lr: 1.0000e-06  eta: 0:00:00  time: 0.2973  data_time: 0.0030  memory: 9186  grad_norm: 1.3547  loss: 0.1896
+09/24 23:34:14 - mmengine - INFO - Saving checkpoint at 16 epochs
+09/24 23:35:05 - mmengine - INFO - Epoch(val) [16][300/422]    eta: 0:00:17  time: 0.1450  data_time: 0.0018  memory: 4446  
+================================================================================
+LoveDA Validation - noise_loss: 0.287493
+================================================================================
+09/24 23:35:23 - mmengine - INFO - Epoch(val) [16][422/422]    loveda/noise_loss: 0.2910  data_time: 0.0020  time: 0.1453
+09/24 23:35:25 - mmengine - INFO - [BestNoise] New best noise_loss=0.287500, saved to /root/autodl-tmp/UavSemanticSegmentation/submit/work_dirs/ddpm_pretrained/best_noise_loss.pth

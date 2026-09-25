@@ -118,7 +118,7 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
-    dict(type='PolyLR', power=1.0, eta_min=0, by_epoch=True, begin=3, end=16)
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=16)
 ]
 
 train_cfg = dict(

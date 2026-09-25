@@ -1,7 +1,6 @@
-pretrained = 'pretrain/ddpm_pretrained.pth'
-metrics = '../../metrics/pretrained_metrics.json'
+pretrained = 'submit/pretrain/ddpm_pretrained.pth'
 work_dir = 'submit/work_dirs/ddpm_pretrained'
-json_path = 'submit/domain_labels.json'
+json_path = 'submit/domain_labels_test.json'
 
 crop_size = (256, 256)
 num_classes = 9
@@ -62,14 +61,7 @@ val_dataloader = dict(
     )
 )
 
-val_evaluator = dict(
-    type='FGBGMetric',
-    ignore_index=ignore_index
-)
-
 test_dataloader = val_dataloader
-test_evaluator = val_evaluator
-test_pipeline = val_pipeline
 
 model = dict(
     type='FGBGDDPMModel',
@@ -90,8 +82,8 @@ model = dict(
     fg_classes=[2, 3, 4, 5, 6, 7, 8],
     bg_classes=[1],
     ignore_index=ignore_index,
-    fg_weight=0.7786,
-    bg_weight=1.3972
+    fg_weight=0.7756,
+    bg_weight=1.4072
 )
 
 optim_wrapper = dict(
@@ -105,7 +97,8 @@ optim_wrapper = dict(
     ),
     paramwise_cfg=dict(
         custom_keys=dict(
-            fg_head=dict(lr_mult=10.0)
+            unet=dict(lr_mult=1.0),
+            fg_bg_head=dict(lr_mult=1.0)
         )
     ),
     clip_grad=dict(max_norm=1.0)
@@ -113,59 +106,43 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
-    dict(type='PolyLR', power=1.0, eta_min=0, by_epoch=True, begin=3, end=16)
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=16)
 ]
 
-train_cfg = dict(
-    type='EpochBasedTrainLoop',
-    max_epochs=16,
-    val_interval=1
-)
-
+train_cfg = dict(type='EpochBasedTrainLoop', max_epochs=16, val_interval=1)
 val_cfg = dict(type='ValLoop')
 test_cfg = dict(type='TestLoop')
 
+val_evaluator = dict(type='DDPMNoiseMetric')
+test_evaluator = val_evaluator
+
+default_scope = 'mmseg'
+
 default_hooks = dict(
-    timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=200),
-    param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
         max_keep_ckpts=1,
         save_last=True,
         save_optimizer=True,
-        save_best='loveda/mIoU',
         save_param_scheduler=True,
     ),
-    sampler_seed=dict(type='DistSamplerSeedHook')
+    logger=dict(
+        type='LoggerHook',
+        interval=300
+    )
 )
-
-half_momentum = round(0.5 ** (1 / ((2400 + batch_size - 1) // batch_size)), 6)
 
 custom_hooks = [
     dict(
-        type='EMAHook',
-        ema_type='ExponentialMovingAverage',
-        momentum=half_momentum,
-        priority='ABOVE_NORMAL'
-    ),
-    dict(
-        type='MetricsRecorderHook',
-        json_path=metrics,
-        keep_line=50.0,
-        stop_miou=75.0
+        type='BestNoiseCheckpointHook',
+        filename='best_noise_loss.pth'
     )
 ]
 
-default_scope = 'mmseg'
-
 env_cfg = dict(
     cudnn_benchmark=True,
-    mp_cfg=dict(
-        mp_start_method='fork',
-        opencv_num_threads=0
-    ),
+    mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0),
     dist_cfg=dict(backend='nccl')
 )
 

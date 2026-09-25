@@ -1,7 +1,7 @@
-ddpm_pretrained = 'submit/work_dirs/ddpm_pretrained/best.pth'
+ddpm_pretrained = 'submit/work_dirs/ddpm_pretrained/best_noise_loss.pth'
 sf5_pretrained = 'pretrain/mit_b5_backbone.pth'
 metrics = '../../metrics/ddpm_sf5_metrics.json'
-json_path = 'submit/domain_labels.json'
+json_path = 'submit/domain_labels_test.json'
 
 crop_size = (1024, 1024)
 num_classes = 9
@@ -17,7 +17,7 @@ _meta_keys = (
     'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
 
-class_weight = [0.0, 0.3493, 1.1301, 2.3718, 1.9548, 2.3963, 0.7776, 0.6189, 0.0]
+class_weight = [0.0000, 0.4097, 1.8703, 2.6493, 1.2879, 3.1137, 1.8376, 0.4987, 0.0000]
 
 train_pipeline = [
     dict(type='LoadImageFromFile'),
@@ -81,6 +81,7 @@ test_pipeline = val_pipeline
 model = dict(
     type='DDPMSegFormer',
     ddpm_timestep=ddpm_timestep,
+    suppress_weight=0.0,
     data_preprocessor=dict(
         type='SegDataPreProcessor',
         mean=[123.675, 116.28, 103.53],
@@ -190,12 +191,12 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=3),
-    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=16)
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=3, end=8)
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=16,
+    max_epochs=8,
     val_interval=1
 )
 
@@ -204,7 +205,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=100),
+    logger=dict(type='LoggerHook', interval=300),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
@@ -219,7 +220,7 @@ default_hooks = dict(
     visualization=dict(type='SegVisualizationHook')
 )
 
-half_momentum = round(0.5 ** (1 / ((2400 + batch_size - 1) // batch_size)), 6)
+half_momentum = round(0.5 ** (1 / ((2100 + batch_size - 1) // batch_size)), 6)
 
 custom_hooks = [
     dict(
@@ -232,7 +233,11 @@ custom_hooks = [
         type='MetricsRecorderHook',
         json_path=metrics,
         keep_line=60.0,
-        stop_miou=90.0
+        stop_miou=80.0
+    ),
+    dict(
+        type='FreezeDDPMPriorHook', 
+        train_epochs=3
     )
 ]
 

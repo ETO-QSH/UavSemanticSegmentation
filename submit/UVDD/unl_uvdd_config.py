@@ -14,7 +14,7 @@ _meta_keys = (
     'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
 
-class_weight = [0.0, 0.5254, 0.5633, 1.1467, 2.0048, 0.0, 0.3504, 0.0, 10.3467]
+class_weight = [0.000000, 0.679916, 0.628317, 1.766923, 3.154715, 0.000000, 0.501355, 0.000000, 16.628026]
 
 train_pipeline = [
     dict(type='LoadImageFromFile'),
@@ -208,7 +208,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=200),
+    logger=dict(type='LoggerHook', interval=350),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
@@ -223,7 +223,7 @@ default_hooks = dict(
     visualization=dict(type='SegVisualizationHook'),
 )
 
-half_momentum = round(0.5 ** (1 / ((4200 + batch_size - 1) // batch_size)), 6)
+half_momentum = round(0.5 ** (1 / ((3500 + batch_size - 1) // batch_size)), 6)
 
 custom_hooks = [
     dict(

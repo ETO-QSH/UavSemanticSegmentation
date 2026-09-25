@@ -179,9 +179,15 @@ class LoveDAIoUMetric(BaseMetric):
                 gt = ds['gt_sem_seg']
                 if not isinstance(gt, torch.Tensor):
                     gt = gt.data if hasattr(gt, 'data') else gt['data']
+                prior_logits = ds.get('prior_logits', None)
+                if prior_logits is not None and not isinstance(prior_logits, torch.Tensor):
+                    prior_logits = prior_logits.data if hasattr(prior_logits, 'data') else prior_logits['data']
             else:
                 pred = ds.pred_sem_seg.data
                 gt = ds.gt_sem_seg.data
+                prior_logits = getattr(ds, 'prior_logits', None)
+                if prior_logits is not None:
+                    prior_logits = prior_logits.data if hasattr(prior_logits, 'data') else prior_logits
 
             if pred.dim() == 4:
                 pred = pred.squeeze(0)
@@ -208,27 +214,62 @@ class LoveDAIoUMetric(BaseMetric):
             if pred.shape != gt.shape:
                 raise RuntimeError(f'Prediction/GT shape mismatch: pred={pred.shape}, gt={gt.shape}')
 
-            self.results.append((pred, gt))
+            if prior_logits is not None:
+                if prior_logits.dim() == 4:
+                    prior_logits = prior_logits.squeeze(0)
+
+                if prior_logits.dim() == 3 and prior_logits.shape[0] == 1:
+                    prior_logits = prior_logits.squeeze(0)
+
+                if prior_logits.dim() != 2:
+                    raise RuntimeError(f'Unexpected PriorLogits shape: {tuple(prior_logits.shape)}')
+
+                if prior_logits.shape != gt.shape:
+                    prior_logits = F.interpolate(
+                        prior_logits.unsqueeze(0).unsqueeze(0).float(),
+                        size=gt.shape,
+                        mode='bilinear',
+                        align_corners=False
+                    ).squeeze(0).squeeze(0)
+
+                prior_pred = (torch.sigmoid(prior_logits) > 0.5).detach().cpu().numpy().astype(np.int64)
+            else:
+                prior_pred = None
+
+            self.results.append((pred, gt, prior_pred))
 
     def compute_metrics(self, results):
         if not results:
-            return dict(mIoU=0.0, mAcc=0.0, aAcc=0.0)
+            return dict(mIoU=0.0, mAcc=0.0, aAcc=0.0, pIoU=0.0)
 
         cm = np.zeros((self.num_classes, self.num_classes), dtype=np.int64)
 
-        for pred, gt in results:
+        prior_fg_inter = 0
+        prior_fg_union = 0
+        prior_bg_inter = 0
+        prior_bg_union = 0
+
+        for pred, gt, prior_pred in results:
             pred = pred.reshape(-1)
             gt = gt.reshape(-1)
 
             mask = gt != self.ignore_index
-            pred = pred[mask]
-            gt = gt[mask]
+            valid = mask & (pred >= 0) & (pred < self.num_classes) & (gt >= 0) & (gt < self.num_classes)
 
-            valid = (pred >= 0) & (pred < self.num_classes) & (gt >= 0) & (gt < self.num_classes)
-            pred = pred[valid]
-            gt = gt[valid]
+            cm += np.bincount(self.num_classes * gt[valid] + pred[valid], minlength=self.num_classes ** 2).reshape(self.num_classes, self.num_classes)
 
-            cm += np.bincount(self.num_classes * gt + pred, minlength=self.num_classes ** 2).reshape(self.num_classes, self.num_classes)
+            if prior_pred is not None:
+                prior_pred = prior_pred.reshape(-1)
+
+                fg_pred = prior_pred[valid] == 1
+                fg_gt = gt[valid] != 1
+                bg_pred = prior_pred[valid] == 0
+                bg_gt = gt[valid] == 1
+
+                prior_fg_inter += np.logical_and(fg_pred, fg_gt).sum()
+                prior_fg_union += np.logical_or(fg_pred, fg_gt).sum()
+                prior_bg_inter += np.logical_and(bg_pred, bg_gt).sum()
+                prior_bg_union += np.logical_or(bg_pred, bg_gt).sum()
 
         intersect = np.diag(cm)
         gt_counts = cm.sum(axis=1)
@@ -257,6 +298,11 @@ class LoveDAIoUMetric(BaseMetric):
         total_gt = gt_counts[valid_classes].sum()
         aacc = float(total_correct / total_gt) if total_gt > 0 else 0.0
 
+        prior_fg_iou = float(prior_fg_inter / max(prior_fg_union, 1))
+        prior_bg_iou = float(prior_bg_inter / max(prior_bg_union, 1))
+
+        piou = (prior_fg_iou + prior_bg_iou) / 2
+
         metrics = {}
 
         print('\n' + '=' * 70)
@@ -275,11 +321,13 @@ class LoveDAIoUMetric(BaseMetric):
         print(f'  {"mIoU":<15} {miou * 100:>10.2f}')
         print(f'  {"mAcc":<15} {macc * 100:>10.2f}')
         print(f'  {"aAcc":<15} {aacc * 100:>10.2f}')
+        print(f'  {"pIoU":<15} {piou * 100:>10.2f}')
         print('=' * 70 + '\n')
 
         metrics['mIoU'] = miou
         metrics['mAcc'] = macc
         metrics['aAcc'] = aacc
+        metrics['pIoU'] = piou
 
         return metrics
 
@@ -368,6 +416,53 @@ class MetricsRecorderHook(Hook):
             json.dump(self.history, f, indent=4, ensure_ascii=False)
 
 
+@HOOKS.register_module()
+class FreezeDDPMPriorHook(Hook):
+    priority = 'HIGH'
+
+    def __init__(self, train_epochs=1):
+        self.train_epochs = train_epochs
+
+    def _freeze(self, runner):
+        model = runner.model
+        if hasattr(model, 'module'):
+            model = model.module
+
+        for p in model.prior_fusion.parameters():
+            p.requires_grad = False
+        
+        for p in model.prior_head.parameters():
+            p.requires_grad = False
+        
+        model.prior_fusion.eval()
+        model.prior_head.eval()
+        model.prior_frozen = True
+
+        runner.logger.info(f'[DDPM-Prior] Frozen after {self.train_epochs} epoch(s).')
+
+    def before_train_epoch(self, runner):
+        epoch = runner.epoch + 1
+
+        if epoch > self.train_epochs:
+            model = runner.model
+            if hasattr(model, 'module'):
+                model = model.module
+
+            if not model.prior_frozen:
+                self._freeze(runner)
+
+    def after_train_epoch(self, runner):
+        epoch = runner.epoch + 1
+
+        if epoch >= self.train_epochs:
+            model = runner.model
+            if hasattr(model, 'module'):
+                model = model.module
+
+            if not model.prior_frozen:
+                self._freeze(runner)
+
+
 class DDPMFeatureExtractor(nn.Module):
     def __init__(self, model, n_timestep=2000):
         super().__init__()
@@ -398,7 +493,7 @@ class DDPMFeatureExtractor(nn.Module):
         if noise is None:
             noise = torch.randn_like(x_start)
         noise_level = noise_level.to(x_start.dtype)
-        return noise_level.view(-1, 1, 1, 1) * x_start + (1.0 - noise_level.view(-1, 1, 1, 1) ** 2).sqrt() * noise
+        return noise_level * x_start + (1.0 - noise_level ** 2).sqrt() * noise
 
     def forward(self, image, timestep):
         noise_level = self.get_noise_level(timestep, image.shape[0], image.device)
@@ -437,7 +532,66 @@ class DDPMFeatureExtractor(nn.Module):
             'D4': decoder_features[self.target_layers[3]]
         }
 
-        return features
+        return features, decoder_features[0]
+
+
+class PriorFusionNet(nn.Module):
+    def __init__(self, channels=128):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv2d(channels * 2, channels, 3, padding=1, bias=False),
+            nn.BatchNorm2d(channels),
+            nn.GELU(),
+            nn.Conv2d(channels, channels, 3, padding=1, bias=False),
+            nn.BatchNorm2d(channels),
+            nn.GELU()
+        )
+        self.scale = nn.Parameter(torch.tensor(0.1))
+
+    def forward(self, p50, p100):
+        avg = (p50 + p100) * 0.5
+        delta = self.net(torch.cat([p50, p100], dim=1))
+        return avg + self.scale * delta
+
+
+class MultiScalePriorInjection(nn.Module):
+    def __init__(self, in_channels=128, out_channels=(64, 128, 320, 512)):
+        super().__init__()
+
+        self.inject1 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels[0], 3, stride=1, padding=1, bias=False), 
+            nn.BatchNorm2d(out_channels[0]), nn.GELU()
+        )
+        self.inject2 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels[1], 3, stride=2, padding=1, bias=False), 
+            nn.BatchNorm2d(out_channels[1]), nn.GELU()
+        )
+        self.inject3 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels[2], 5, stride=4, padding=2, bias=False), 
+            nn.BatchNorm2d(out_channels[2]), nn.GELU()
+        )
+        self.inject4 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels[3], 7, stride=8, padding=3, bias=False), 
+            nn.BatchNorm2d(out_channels[3]), nn.GELU()
+        )
+
+        self.scale1 = nn.Parameter(torch.tensor(0.1))
+        self.scale2 = nn.Parameter(torch.tensor(0.1))
+        self.scale3 = nn.Parameter(torch.tensor(0.1))
+        self.scale4 = nn.Parameter(torch.tensor(0.1))
+
+    def forward(self, prior_feature, fusion1, fusion2, fusion3, fusion4):
+        prior1 = self.inject1(prior_feature)
+        prior2 = self.inject2(prior_feature)
+        prior3 = self.inject3(prior_feature)
+        prior4 = self.inject4(prior_feature)
+
+        fusion1 = fusion1 + self.scale1 * prior1
+        fusion2 = fusion2 + self.scale2 * prior2
+        fusion3 = fusion3 + self.scale3 * prior3
+        fusion4 = fusion4 + self.scale4 * prior4
+
+        return fusion1, fusion2, fusion3, fusion4
 
 
 class LocalCrossAttention(nn.Module):
@@ -459,22 +613,20 @@ class LocalCrossAttention(nn.Module):
         self.v_proj = nn.Conv2d(key_dim, embed_dim, kernel_size=1, bias=False)
         self.out_proj = nn.Conv2d(embed_dim, query_dim, kernel_size=1, bias=False)
 
-    def forward_local(self, query, key_value, spatial_scale=4, window_size=4, chunk_rows=8):
+    def forward_local(self, query, key_value, window_size=3, chunk_rows=8):
         q = self.q_proj(query)
         k = self.k_proj(key_value)
         v = self.v_proj(key_value)
 
         b, d, h, w = q.shape
-        kh = h * spatial_scale
-        kw = w * spatial_scale
 
-        if k.shape[-2:] != (kh, kw) or v.shape[-2:] != (kh, kw):
-            raise ValueError(f'Local CA spatial mismatch: query={query.shape[-2:]}, key={k.shape[-2:]}, expected={(kh, kw)}')
+        if k.shape[-2:] != (h, w) or v.shape[-2:] != (h, w):
+            raise ValueError(f'Local CA spatial mismatch: query={query.shape[-2:]}, key={k.shape[-2:]}, value={v.shape[-2:]}')
 
-        if window_size % 2 != 0:
-            raise ValueError(f'window_size={window_size} must be even')
+        if window_size % 2 == 0:
+            raise ValueError(f'window_size={window_size} must be odd')
 
-        pad = (window_size - spatial_scale) // 2
+        pad = window_size // 2
         k = F.pad(k, (pad, pad, pad, pad))
         v = F.pad(v, (pad, pad, pad, pad))
 
@@ -485,13 +637,13 @@ class LocalCrossAttention(nn.Module):
             rows = row_end - row_start
 
             q_chunk = q[:, :, row_start:row_end, :]
-            k_start = row_start * spatial_scale
-            k_end = row_end * spatial_scale + window_size - spatial_scale
+            k_start = row_start
+            k_end = row_end + 2 * pad
             k_chunk = k[:, :, k_start:k_end, :]
             v_chunk = v[:, :, k_start:k_end, :]
 
-            k_windows = F.unfold(k_chunk, kernel_size=window_size, stride=spatial_scale)
-            v_windows = F.unfold(v_chunk, kernel_size=window_size, stride=spatial_scale)
+            k_windows = F.unfold(k_chunk, kernel_size=window_size, stride=1)
+            v_windows = F.unfold(v_chunk, kernel_size=window_size, stride=1)
 
             n = rows * w
 
@@ -520,7 +672,7 @@ class LocalCrossAttention(nn.Module):
 class DDPMSegFormer(BaseModel):
     def __init__(
         self, data_preprocessor, backbone, decode_head, 
-        cross_attention=None, ddpm=None, ddpm_timestep=None,
+        cross_attention=None, ddpm=None, ddpm_timestep=None, suppress_weight=0,
         train_cfg=None, test_cfg=None, init_cfg=None, **kwargs
     ):
         super().__init__(data_preprocessor=data_preprocessor, init_cfg=init_cfg)
@@ -535,6 +687,7 @@ class DDPMSegFormer(BaseModel):
         self.ddpm_timestep = ddpm_timestep if ddpm_timestep is not None else [50, 100]
         self.ddpm_timestep_count = len(self.ddpm_timestep)
         self.ddpm_size = self.ddpm_cfg.get('image_size', 256)
+        self.suppress_weight = suppress_weight
 
         if cross_attention is None:
             cross_attention = dict(heads=[8, 8, 8, 8])
@@ -560,29 +713,28 @@ class DDPMSegFormer(BaseModel):
             raise ValueError('DDPM checkpoint is not specified')
 
         checkpoint = torch.load(checkpoint_path, map_location='cpu')
-        
-        if 'ema_state_dict' not in checkpoint:
-            raise KeyError("Checkpoint 中不存在 'ema_state_dict'")
-        
-        ema_state_dict = checkpoint['ema_state_dict']
+
+        state_dict = checkpoint['state_dict']
+
         unet_state = {}
-        
-        for name, param in ema_state_dict.items():
+
+        for name, param in state_dict.items():
             if not torch.is_tensor(param):
                 continue
-        
+
             name = name.removeprefix('module.')
-        
+
             if name.startswith('unet.'):
-                unet_state[name.removeprefix('unet.')] = param
-        
+                unet_state[name[len('unet.'):]] = param
+
         if not unet_state:
-            raise RuntimeError("未找到 DDPM U-Net 参数")
-        
-        print(f'[DDPM] Loading EMA U-Net: {len(unet_state)} keys')
-        
+            raise RuntimeError('Checkpoint 中未找到 unet 参数')
+
+        print(f'[DDPM] Loading best U-Net: {len(unet_state)} keys')
+        print(f'[DDPM] Best noise_loss: {checkpoint.get("best_noise_loss", "N/A")}')
+
         result = ddpm_model.load_state_dict(unet_state, strict=True)
-        
+
         print(f'[DDPM] Weight loading: {result}')
         print(f'[DDPM] Size: {self.ddpm_size} | timesteps={self.ddpm_timestep}')
 
@@ -594,10 +746,29 @@ class DDPMSegFormer(BaseModel):
         self.ddpm_model.eval()
 
         ddpm_channels = {'D1': 128, 'D2': 256, 'D3': 512, 'D4': 1024}
+
         self.ddpm_timestep_fusion = nn.ModuleDict({
             key: nn.Sequential(nn.Conv2d(channels * self.ddpm_timestep_count, channels, 3, padding=1, bias=False), 
             nn.BatchNorm2d(channels), nn.ReLU(inplace=True)) for key, channels in ddpm_channels.items()
         })
+
+        self.prior_fusion = PriorFusionNet(128)
+        self.prior_head = nn.Conv2d(128, 1, 1)
+
+        self.prior_injection = MultiScalePriorInjection(in_channels=128, out_channels=(64, 128, 320, 512))
+
+        for p in self.prior_fusion.parameters():
+            p.requires_grad = True
+
+        for p in self.prior_head.parameters():
+            p.requires_grad = True
+
+        self.prior_fusion.train()
+        self.prior_head.train()
+
+        self.prior_frozen = False
+
+        print('[DDPM-Prior] Initialized randomly and will be trained for 3 epochs.')
 
         self.attn1 = LocalCrossAttention(64, 128, embed_dim=64, num_heads=heads[0])
         self.attn2 = LocalCrossAttention(128, 256, embed_dim=128, num_heads=heads[1])
@@ -614,36 +785,42 @@ class DDPMSegFormer(BaseModel):
         std = inputs.new_tensor([58.395, 57.12, 57.375]).view(1, 3, 1, 1)
 
         ddpm_inputs = inputs * std + mean
+        ddpm_inputs = ddpm_inputs[:, [2, 1, 0], :, :]
         ddpm_inputs = ddpm_inputs / 127.5 - 1.0
         ddpm_inputs = F.interpolate(ddpm_inputs, size=(self.ddpm_size, self.ddpm_size), mode='bilinear', align_corners=False)
 
         ddpm_features_list = []
+        prior_features_list = []
 
-        with torch.inference_mode():
+        with torch.no_grad():
+            self.ddpm_model.eval()
             for t in self.ddpm_timestep:
                 timestep = torch.full((ddpm_inputs.shape[0],), t, device=ddpm_inputs.device, dtype=torch.long)
-                ddpm_features_list.append(self.ddpm_model(ddpm_inputs, timestep))
+                ddpm_features, prior_feature = self.ddpm_model(ddpm_inputs, timestep)
+                ddpm_features_list.append(ddpm_features)
+                prior_features_list.append(prior_feature)
 
         ddpm_features = {key: self.ddpm_timestep_fusion[key](torch.cat([f[key] for f in ddpm_features_list], dim=1)) for key in ddpm_features_list[0]}
 
-        ddpm_scale = 1024 // self.ddpm_size
-
-        for key in ddpm_features:
-            if ddpm_scale != 1:
-                ddpm_features[key] = F.interpolate(ddpm_features[key], scale_factor=ddpm_scale, mode='bilinear', align_corners=False)
-
-        return ddpm_features
+        return ddpm_features, prior_features_list
 
     def extract_feat(self, inputs):
         transformer_features = self.backbone(inputs)
-        ddpm_features = self._extract_ddpm_features(inputs)
+        ddpm_features, prior_features = self._extract_ddpm_features(inputs)
 
         t1, t2, t3, t4 = transformer_features
 
-        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'], window_size=4, chunk_rows=8)
-        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'], window_size=8, chunk_rows=4)
-        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'], window_size=16, chunk_rows=2)
-        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'], window_size=32, chunk_rows=1)
+        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'], window_size=15, chunk_rows=8)
+        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'], window_size=15, chunk_rows=8)
+        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'], window_size=15, chunk_rows=8)
+        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'], window_size=15, chunk_rows=8)
+        
+        prior_feature = self.prior_fusion(prior_features[0], prior_features[1])
+
+        fusion1, fusion2, fusion3, fusion4 = self.prior_injection(prior_feature, fusion1, fusion2, fusion3, fusion4)
+
+        self._last_prior_feature = prior_feature
+        self._last_logits = self.prior_head(prior_feature)
 
         return (
             self.fusion_norm1(fusion1),
@@ -654,14 +831,19 @@ class DDPMSegFormer(BaseModel):
 
     def extract_analysis_features(self, inputs):
         transformer_features = self.backbone(inputs)
-        ddpm_features = self._extract_ddpm_features(inputs)
+        ddpm_features, prior_features = self._extract_ddpm_features(inputs)
 
         t1, t2, t3, t4 = transformer_features
 
-        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'], window_size=4, chunk_rows=8)
-        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'], window_size=8, chunk_rows=4)
-        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'], window_size=16, chunk_rows=2)
-        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'], window_size=32, chunk_rows=1)
+        fusion1 = self.attn1.forward_local(t1, ddpm_features['D1'], window_size=15, chunk_rows=8)
+        fusion2 = self.attn2.forward_local(t2, ddpm_features['D2'], window_size=15, chunk_rows=8)
+        fusion3 = self.attn3.forward_local(t3, ddpm_features['D3'], window_size=15, chunk_rows=8)
+        fusion4 = self.attn4.forward_local(t4, ddpm_features['D4'], window_size=15, chunk_rows=8)
+
+        prior_feature = self.prior_fusion(prior_features[0], prior_features[1])
+        prior_logits = self.prior_head(prior_feature)
+
+        fusion1, fusion2, fusion3, fusion4 = self.prior_injection(prior_feature, fusion1, fusion2, fusion3, fusion4)
 
         return {
             'D1': ddpm_features['D1'], 'D2': ddpm_features['D2'], 
@@ -670,23 +852,84 @@ class DDPMSegFormer(BaseModel):
             'Fusion1': self.fusion_norm1(fusion1), 
             'Fusion2': self.fusion_norm2(fusion2), 
             'Fusion3': self.fusion_norm3(fusion3), 
-            'Fusion4': self.fusion_norm4(fusion4)
+            'Fusion4': self.fusion_norm4(fusion4),
+            'PriorFeature': prior_feature,
+            'PriorLogits': prior_logits
         }
+
+    def apply_suppression(self, seg_logits, logits):
+        prob = 1.0 - torch.sigmoid(logits)
+        if prob.shape[-2:] != seg_logits.shape[-2:]:
+            prob = F.interpolate(prob, size=seg_logits.shape[-2:], mode='bilinear', align_corners=False)
+        seg_logits = seg_logits.clone()
+        seg_logits[:, 1:2] = seg_logits[:, 1:2] - self.suppress_weight * prob
+        return seg_logits
+
+    def make_prior_target(self, gt):
+        target = torch.full_like(gt, -1, dtype=torch.float32)
+        target[torch.isin(gt, torch.tensor([2, 3, 4, 5, 6, 7, 8], device=gt.device))] = 1.0
+        target[gt == 1] = 0.0
+        return target
+
+    def prior_loss(self, logits, target):
+        if logits.shape[-2:] != target.shape[-2:]:
+            logits = F.interpolate(logits, size=target.shape[-2:], mode='bilinear', align_corners=False)
+
+        valid = target >= 0
+
+        if not valid.any():
+            return logits.sum() * 0.0
+
+        logit = logits[:, 0][valid].float()
+        y = target[valid].float()
+
+        fg_weight = 0.7756
+        bg_weight = 1.4072
+
+        weight = torch.where(y > 0.5, torch.full_like(y, fg_weight), torch.full_like(y, bg_weight))
+
+        bce = F.binary_cross_entropy_with_logits(logit, y, weight=weight)
+
+        prob_fg = torch.sigmoid(logit)
+        prob_bg = 1.0 - prob_fg
+
+        inter_fg = (prob_fg * y).sum()
+        inter_bg = (prob_bg * (1.0 - y)).sum()
+
+        dice_fg = 1.0 - (2.0 * inter_fg + 1.0) / (prob_fg.sum() + y.sum() + 1.0)
+        dice_bg = 1.0 - (2.0 * inter_bg + 1.0) / (prob_bg.sum() + (1.0 - y).sum() + 1.0)
+
+        dice = (fg_weight * dice_fg + bg_weight * dice_bg) / (fg_weight + bg_weight)
+
+        return 0.5 * bce + 0.5 * dice
 
     def loss(self, inputs, data_samples):
         x = self.extract_feat(inputs)
-        losses = self.decode_head.loss(x, data_samples, self.train_cfg)
+        seg_logits = self.decode_head.forward(x)
+        losses = self.decode_head.loss_by_feat(seg_logits, data_samples)
+
+        gt = torch.stack([sample.gt_sem_seg.data.squeeze(0) for sample in data_samples], dim=0)
+        target = self.make_prior_target(gt)
+
+        prior_logits = self.prior_head(self._last_prior_feature)
+
+        if not self.prior_frozen:
+            losses['loss_prior'] = self.prior_loss(prior_logits, target)
+
         return losses
 
     def predict(self, inputs, data_samples):
         x = self.extract_feat(inputs)
         batch_img_metas = [sample.metainfo for sample in data_samples]
-        seg_logits = self.decode_head.predict(x, batch_img_metas, self.test_cfg)
+        seg_logits = self.decode_head.forward(x)
+        seg_logits = self.apply_suppression(seg_logits, self._last_logits)
+        seg_logits = self.decode_head.predict_by_feat(seg_logits, batch_img_metas)
 
         results = []
         for i, logits in enumerate(seg_logits):
             data_sample = data_samples[i].clone()
             data_sample.pred_sem_seg = PixelData(data=logits)
+            data_sample.prior_logits = PixelData(data=self._last_logits[i].detach())
             results.append(data_sample)
 
         return results
@@ -697,7 +940,8 @@ class DDPMSegFormer(BaseModel):
         elif mode == 'predict':
             return self.predict(inputs, data_samples)
         elif mode == 'tensor':
-            return self.decode_head.forward(self.extract_feat(inputs))
+            seg_logits = self.decode_head.forward(self.extract_feat(inputs))
+            return self.apply_suppression(seg_logits, self._last_logits)
         else:
             raise RuntimeError(f'Invalid mode: {mode}')
 

@@ -279,6 +279,6 @@ class UNet(nn.Module):
 
         # Output encoder and decoder features if feat_need
         if feat_need:
-            return fe, Reverse(fd)
+            return fe, Reverse(fd), x  # ETO : return fe, Reverse(fd)
         else:
             return x
