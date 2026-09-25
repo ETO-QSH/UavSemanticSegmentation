@@ -19,8 +19,7 @@ class_weight = [0.000000, 0.679916, 0.628317, 1.766923, 3.154715, 0.000000, 0.50
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
-    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.8, 1.25), keep_ratio=True),
-    dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=1.0),
+    dict(type='Resize', scale=crop_size, keep_ratio=False),
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
     dict(type='PhotoMetricDistortion', brightness_delta=12, contrast_range=(0.85, 1.15), saturation_range=(0.75, 1.25), hue_delta=9),
@@ -74,6 +73,7 @@ val_evaluator = dict(
 
 test_dataloader = val_dataloader
 test_evaluator = val_evaluator
+test_pipeline = val_pipeline
 
 model = dict(
     type='EncoderDecoder',
@@ -165,7 +165,7 @@ model = dict(
         loss_decode=dict(
             type='CrossEntropyLoss',
             use_sigmoid=False,
-            loss_weight=0.4,
+            loss_weight=0.2,
             class_weight=class_weight,
         ),
     ),
@@ -213,7 +213,7 @@ default_hooks = dict(
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=2,
+        max_keep_ckpts=1,
         save_last=True,
         save_optimizer=True,
         save_best='uvdd/mIoU', 
