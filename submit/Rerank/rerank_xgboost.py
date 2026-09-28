@@ -653,9 +653,12 @@ def load_npz_data(input_path, name='Dataset'):
     if not np.all(np.isin(unique_xgb_labels, np.arange(XGB_NUM_CLASSES))):
         raise ValueError(f'Invalid XGBoost labels. Expected 0-5, got {unique_xgb_labels.tolist()}')
 
-    print('XGBoost labels: 0-5')
+    y_original = XGB_TO_CLASS[y_xgb]
 
-    return X, y, y_xgb
+    print('XGBoost labels: 0-5')
+    print(f'Original classes: {VALID_CLASSES}')
+
+    return X, y_original, y_xgb
 
 
 class TrainingProgressCallback(xgb.callback.TrainingCallback):

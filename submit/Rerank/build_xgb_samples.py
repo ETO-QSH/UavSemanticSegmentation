@@ -60,13 +60,12 @@ XGB_TO_CLASS = {
     5: 8
 }
 
-SAMPLES_PER_IMAGE = 4096
-VAL_SAMPLES_PER_IMAGE = 4096
+SAMPLES_PER_IMAGE = 16384
 
 FILTER_DOMAIN = 0
 
-TRAIN_SPLIT = 'train'
-VAL_SPLIT = 'val'
+SOURCE_SPLIT = 'val'
+TRAIN_RATIO = 0.8
 
 
 def find_best_checkpoint(directory):
@@ -116,6 +115,25 @@ def load_samples_from_json(json_path, split='train', domain_filter=1):
     print(f"[JSON] split='{split}' domain='{domain_filter}' | {len(samples)} samples")
 
     return samples
+
+
+def split_samples(samples, train_ratio=0.8, seed=42):
+    rng = np.random.RandomState(seed)
+
+    indices = np.arange(len(samples))
+    rng.shuffle(indices)
+
+    train_size = int(len(samples) * train_ratio)
+
+    train_indices = indices[:train_size]
+    val_indices = indices[train_size:]
+
+    train_samples = [samples[i] for i in train_indices]
+    val_samples = [samples[i] for i in val_indices]
+
+    print(f"[Split] Total={len(samples)} | XGB train={len(train_samples)} | XGB val={len(val_samples)}")
+
+    return train_samples, val_samples, train_indices, val_indices
 
 
 def build_model(config_path, checkpoint_path, device):
@@ -272,13 +290,13 @@ def main():
     print(f'  JSON            : {json_path}')
     print(f'  Config          : {config_path}')
     print(f'  Checkpoint      : {checkpoint_path}')
-    print(f'  Train split     : {TRAIN_SPLIT}')
-    print(f'  Val split       : {VAL_SPLIT}')
+    print(f'  Source split    : {SOURCE_SPLIT}')
+    print(f'  Train ratio     : {TRAIN_RATIO:.1%}')
     print(f'  Domain          : uvdd')
     print(f'  Train sampling  : RANDOM')
     print(f'  Train samples   : {SAMPLES_PER_IMAGE:,} / image')
     print(f'  Val sampling    : RANDOM')
-    print(f'  Val samples     : {VAL_SAMPLES_PER_IMAGE:,} / image')
+    print(f'  Val samples     : {SAMPLES_PER_IMAGE:,} / image')
     print(f'  Random seed     : {RANDOM_SEED}')
     print(f'  Valid classes   : {VALID_CLASSES}')
     print(f'  XGB classes     : {NUM_CLASSES}')
@@ -295,28 +313,22 @@ def main():
     if not checkpoint_path.exists():
         raise FileNotFoundError(f'Checkpoint file not found: {checkpoint_path}')
 
-    train_samples = load_samples_from_json(json_path, TRAIN_SPLIT, FILTER_DOMAIN)
-    val_samples = load_samples_from_json(json_path, VAL_SPLIT, FILTER_DOMAIN)
+    all_samples = load_samples_from_json(json_path, SOURCE_SPLIT, FILTER_DOMAIN)
+    train_samples, val_samples, train_indices, val_indices = split_samples(all_samples, TRAIN_RATIO, RANDOM_SEED)
 
-    print(f'Train target samples: {len(train_samples) * SAMPLES_PER_IMAGE:,}')
-    print(f'Val target samples  : {len(val_samples) * VAL_SAMPLES_PER_IMAGE:,}')
+    print(f'XGB train target samples: {len(train_samples) * SAMPLES_PER_IMAGE:,}')
+    print(f'XGB val target samples  : {len(val_samples) * SAMPLES_PER_IMAGE:,}')
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     print(f'[Model] Loading UVDD model on {device}...')
     model, cfg = build_model(config_path, checkpoint_path, device)
 
-    print('[Model] Building UVDD train dataset for deterministic inference...')
-    train_dataset = build_dataset(cfg, json_path, TRAIN_SPLIT)
-
-    if len(train_dataset) != len(train_samples):
-        raise ValueError(f'Train dataset/sample count mismatch: dataset={len(train_dataset)}, json={len(train_samples)}')
-
     print('[Model] Building UVDD val dataset for deterministic inference...')
-    val_dataset = build_dataset(cfg, json_path, VAL_SPLIT)
+    full_val_dataset = build_dataset(cfg, json_path, SOURCE_SPLIT)
 
-    if len(val_dataset) != len(val_samples):
-        raise ValueError(f'Val dataset/sample count mismatch: dataset={len(val_dataset)}, json={len(val_samples)}')
+    train_dataset = torch.utils.data.Subset(full_val_dataset, train_indices.tolist())
+    val_dataset = torch.utils.data.Subset(full_val_dataset, val_indices.tolist())
 
     train_rng = np.random.RandomState(RANDOM_SEED)
     val_rng = np.random.RandomState(RANDOM_SEED)
@@ -395,7 +407,7 @@ def main():
 
         calculate_pixel_confusion(val_confusion, gt_mask, pred_mask)
 
-        X, y = sample_one_image_random(gt_mask, probability, val_rng, VAL_SAMPLES_PER_IMAGE)
+        X, y = sample_one_image_random(gt_mask, probability, val_rng, SAMPLES_PER_IMAGE)
 
         X_val_list.append(X)
         y_val_list.append(y)
@@ -407,7 +419,7 @@ def main():
     y_val = np.concatenate(y_val_list, axis=0)
 
     expected_train_samples = len(train_dataset) * SAMPLES_PER_IMAGE
-    expected_val_samples = len(val_dataset) * VAL_SAMPLES_PER_IMAGE
+    expected_val_samples = len(val_dataset) * SAMPLES_PER_IMAGE
 
     if len(X_train) != expected_train_samples:
         raise RuntimeError(f'Final train sample count mismatch: {len(X_train)} != {expected_train_samples}')
@@ -440,7 +452,7 @@ def main():
         X=X_val,
         y=y_val,
         seed=np.int64(RANDOM_SEED),
-        samples_per_image=np.int64(VAL_SAMPLES_PER_IMAGE),
+        samples_per_image=np.int64(SAMPLES_PER_IMAGE),
         num_images=np.int64(len(val_dataset)),
         valid_classes=np.array(VALID_CLASSES, dtype=np.int64),
         num_classes=np.int64(NUM_CLASSES)
@@ -470,7 +482,7 @@ def main():
     print('\nValidation set:')
     print(f'  Images                  : {len(val_dataset):,}')
     print(f'  Sampling                : RANDOM')
-    print(f'  Samples/image           : {VAL_SAMPLES_PER_IMAGE:,}')
+    print(f'  Samples/image           : {SAMPLES_PER_IMAGE:,}')
     print(f'  Actual samples          : {len(X_val):,}')
     print(f'  X shape                 : {X_val.shape}')
     print(f'  X dtype                 : {X_val.dtype}')

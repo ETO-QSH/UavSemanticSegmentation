@@ -710,33 +710,35 @@ class DDPMSegFormer(BaseModel):
 
         checkpoint_path = self.ddpm_cfg.get('checkpoint', None)
 
-        if checkpoint_path is None:
-            raise ValueError('DDPM checkpoint is not specified')
+        if checkpoint_path is not None:
+            checkpoint = torch.load(checkpoint_path, map_location='cpu')
 
-        checkpoint = torch.load(checkpoint_path, map_location='cpu')
+            state_dict = checkpoint['state_dict']
 
-        state_dict = checkpoint['state_dict']
+            unet_state = {}
 
-        unet_state = {}
+            for name, param in state_dict.items():
+                if not torch.is_tensor(param):
+                    continue
 
-        for name, param in state_dict.items():
-            if not torch.is_tensor(param):
-                continue
+                name = name.removeprefix('module.')
 
-            name = name.removeprefix('module.')
+                if name.startswith('unet.'):
+                    unet_state[name[len('unet.'):]] = param
 
-            if name.startswith('unet.'):
-                unet_state[name[len('unet.'):]] = param
+            if not unet_state:
+                raise RuntimeError('Checkpoint 中未找到 unet 参数')
 
-        if not unet_state:
-            raise RuntimeError('Checkpoint 中未找到 unet 参数')
+            print(f'[DDPM] Loading best U-Net: {len(unet_state)} keys')
+            print(f'[DDPM] Best noise_loss: {checkpoint.get("best_noise_loss", "N/A")}')
 
-        print(f'[DDPM] Loading best U-Net: {len(unet_state)} keys')
-        print(f'[DDPM] Best noise_loss: {checkpoint.get("best_noise_loss", "N/A")}')
+            result = ddpm_model.load_state_dict(unet_state, strict=True)
 
-        result = ddpm_model.load_state_dict(unet_state, strict=True)
+            print(f'[DDPM] Weight loading: {result}')
+            
+        else:
+            print('[DDPM] No external checkpoint, waiting for DPSFUP-Net checkpoint')
 
-        print(f'[DDPM] Weight loading: {result}')
         print(f'[DDPM] Size: {self.ddpm_size} | timesteps={self.ddpm_timestep}')
 
         self.ddpm_model = DDPMFeatureExtractor(ddpm_model, n_timestep=self.ddpm_cfg.get('n_timestep', 2000))

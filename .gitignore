@@ -6,6 +6,7 @@ work_dirs/
 pretrain/
 dataset/
 results/
+output/
 
 .idea/
 .venv/

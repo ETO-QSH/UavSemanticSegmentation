@@ -70,6 +70,7 @@ def load_samples_from_json(json_path, split='test-2', domain_filter=1):
             'domain': s['domain']
         })
 
+    samples = samples[:100]
     print(f"[JSON] split='{split}' domain='{domain_filter}' | {len(samples)} samples")
 
     return samples

@@ -100,7 +100,7 @@ class Test2UAVDataset(BaseSegDataset):
 def main():
     parser = argparse.ArgumentParser(description='UperNet-Swin-L UVDD test-2 Inference')
     parser.add_argument('--config', type=str, default='submit/UVDD/unl_uvdd_config.py')
-    parser.add_argument('--checkpoint', type=str, default='submit/work_dirs/upernet_swin_uvdd/best_uvdd_mIoU_epoch_32.pth')
+    parser.add_argument('--checkpoint', type=str, default='submit/work_dirs/upernet_swin_uvdd/best_uvdd_mIoU_epoch_36.pth')
     parser.add_argument('--json', type=str, default='submit/domain_labels_test.json')
     parser.add_argument('--mask-dir', type=str, default='cheater/TestOrganized/masks')
     parser.add_argument('--batch-size', type=int, default=4)
