@@ -14,8 +14,8 @@ import torch.nn.functional as F
 
 import mmcv
 mmcv.__version__ = '2.0.0'
-sys.path.insert(0, 'QuadHead')
-import sf5_loveda_train
+sys.path.insert(0, 'submit')
+import UVDD.unl_uvdd_train
 
 from mmseg.apis import init_model
 from mmseg.utils import register_all_modules
@@ -23,19 +23,21 @@ from mmseg.utils import register_all_modules
 from mmengine.config import Config
 from mmengine.dataset import Compose
 from mmengine.runner import Runner
+from mmseg.datasets import BaseSegDataset
+from mmseg.registry import DATASETS
 
 
-CONFIG_PATH = 'QuadHead/sf5_loveda_config.py'
-CHECKPOINT_PATH = 'checkpoints/sf5_loveda/best_t1_e15.pth'
-OUTPUT_DIR = 'scripts/work_dirs/loveda_analysis'
+CONFIG_PATH = 'submit/UVDD/unl_uvdd_config.py'
+CHECKPOINT_PATH = 'submit/work_dirs/upernet_swin_uvdd/best_uvdd_mIoU_epoch_32.pth'
+OUTPUT_DIR = 'submit/work_dirs/upernet_swin_uvdd/analysis'
 DEVICE = 'cuda:0'
 
-USE_EMA = False
+USE_EMA = True
 
 NUM_CLASSES = 9
 IGNORE_INDEX = 0
 VEHICLE_CLASS = 8
-VALID_CLASSES = [1, 2, 3, 4, 5, 6, 7]
+VALID_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8]
 
 CLASS_NAMES = {
     0: 'ignore',
@@ -52,6 +54,50 @@ CLASS_NAMES = {
 CONF_HIST_BINS = 1000
 CONF_PLOT_BINS = 20
 TOPK_MAX = 3
+
+
+JSON_PATH = 'submit/domain_labels_test.json'
+MASK_DIR = 'cheater/TestOrganized/masks'
+
+
+@DATASETS.register_module()
+class Test2UAVDataset(BaseSegDataset):
+    METAINFO = dict(classes=tuple(CLASS_NAMES.values()), palette=[[0, 0, 0], [128, 128, 128], [0, 0, 255], [128, 0, 128], [0, 255, 255], [128, 128, 0], [0, 128, 0], [255, 255, 0], [255, 0, 0]], label_map={i: i for i in range(NUM_CLASSES)}, reduce_zero_label=False)
+
+    def __init__(self, json_path=None, mask_dir=None, domain_filter=None, **kwargs):
+        self.json_path = json_path
+        self.mask_dir = mask_dir
+        self.domain_filter = domain_filter
+        super().__init__(img_suffix='.png', seg_map_suffix='.png', reduce_zero_label=False, **kwargs)
+
+    def load_data_list(self):
+        with open(self.json_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+
+        data_list = []
+
+        for s in data.get('samples', []):
+            if s.get('split') != 'test-2':
+                continue
+            if self.domain_filter is not None and s.get('domain') != self.domain_filter:
+                continue
+
+            img_path = s['image']
+            mask_path = os.path.join(self.mask_dir, os.path.basename(img_path))
+
+            if not os.path.exists(mask_path):
+                raise FileNotFoundError(f'Mask not found: {mask_path}')
+
+            data_list.append(dict(img_path=img_path, seg_map_path=mask_path, domain=s.get('domain')))
+
+        print(f"[Test2UAVDataset] split='test-2' domain='{self.domain_filter}' | {len(data_list)} samples")
+        return data_list
+
+    def prepare_data(self, idx):
+        data_info = self.get_data_info(idx)
+        data_info['seg_fields'] = []
+        data_info['reduce_zero_label'] = False
+        return self.pipeline(data_info)
 
 
 def ensure_dir(path):
@@ -88,7 +134,9 @@ def load_checkpoint(model, checkpoint_path, use_ema=False):
                 state_dict = checkpoint['ema']
                 print('Using checkpoint["ema"]')
             else:
-                print('EMA state dict not found, using normal checkpoint')
+                raise RuntimeError('USE_EMA=True but checkpoint["ema"] is not a state dict.')
+        else:
+            raise RuntimeError('USE_EMA=True but EMA state dict was not found in checkpoint.')
 
     new_state_dict = {}
 
@@ -107,6 +155,7 @@ def load_checkpoint(model, checkpoint_path, use_ema=False):
         print('Missing keys:')
         for key in missing_keys[:20]:
             print(f'  {key}')
+        raise RuntimeError(f'Checkpoint has {len(missing_keys)} missing keys, refusing to run inference.')
 
     if len(unexpected_keys) > 0:
         print('Unexpected keys:')
@@ -170,7 +219,7 @@ def compute_confusion_matrix(gt, pred):
     gt = gt.reshape(-1)
     pred = pred.reshape(-1)
 
-    valid = np.isin(gt, VALID_CLASSES) & np.isin(pred, VALID_CLASSES)
+    valid = np.isin(gt, VALID_CLASSES)
 
     gt_valid = gt[valid]
     pred_valid = pred[valid]
@@ -1025,7 +1074,12 @@ def plot_individual_tp_fp_fn(metrics_df, output_dir):
         values = [row['TP'], row['FP'], row['FN']]
 
         plt.figure(figsize=(8, 6))
+        
+        if sum(values) <= 0:
+            plt.close()
+            continue
         plt.pie(values, labels=labels, autopct='%1.1f%%', startangle=90)
+
         plt.title(f"{row['class_name']} TP / FP / FN")
         plt.tight_layout()
         plt.savefig(tp_fp_fn_dir / f"{row['class_id']}_{row['class_name']}_tp_fp_fn.png", dpi=200)
@@ -1322,7 +1376,7 @@ def save_summary_txt(output_dir, metrics_df, confidence_df, error_df, pairwise_s
 
     with open(path, 'w', encoding='utf-8') as f:
         f.write('=' * 100 + '\n')
-        f.write('LoveDA SegFormer Prediction Analysis Summary\n')
+        f.write('UVDD Prediction Analysis Summary\n')
         f.write('=' * 100 + '\n\n')
 
         f.write(f'Total pixels: {total_pixels:,}\n')
@@ -1719,14 +1773,18 @@ def main():
     output_dir = Path(OUTPUT_DIR)
 
     print('=' * 80)
-    print('SegFormer Prediction Analysis')
+    print('UperNet-Swin-L UVDD Test-2 Prediction Analysis')
     print('=' * 80)
     print(f'Config: {CONFIG_PATH}')
     print(f'Checkpoint: {CHECKPOINT_PATH}')
     print(f'Output: {OUTPUT_DIR}')
     print(f'Valid classes: {VALID_CLASSES}')
+    print('Split: test-2')
+    print('Domain: uvdd')
+    print(f'JSON: {JSON_PATH}')
+    print(f'Mask dir: {MASK_DIR}')
+    print('EMA: enabled')
     print('Ignore class 0: excluded')
-    print('Vehicle class 8: excluded')
     print('Streaming statistics: enabled')
     print('Pairwise analysis: enabled')
     print('Top-K analysis: enabled')
@@ -1743,9 +1801,10 @@ def main():
     model = load_checkpoint(model, CHECKPOINT_PATH, USE_EMA)
     model.eval()
 
+    cfg.val_dataloader.dataset = dict(type='Test2UAVDataset', json_path=JSON_PATH, mask_dir=MASK_DIR, domain_filter='uvdd', data_root='.', data_prefix=dict(img_path='.', seg_map_path='.'), pipeline=cfg.val_pipeline)
+
     runner = Runner.from_cfg(cfg)
     dataloader = runner.val_dataloader
-    dataloader.dataset.pipeline = Compose(cfg.val_pipeline)
 
     print('=' * 80)
     print('Validation samples')
@@ -1959,4 +2018,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-    

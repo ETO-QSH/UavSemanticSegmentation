@@ -1,5 +1,5 @@
 ddpm_pretrained = 'submit/work_dirs/ddpm_pretrained/best_noise_loss.pth'
-sf5_pretrained = 'pretrain/mit_b5_backbone.pth'
+sf5_pretrained = 'submit/pretrain/mit_b5_backbone.pth'
 metrics = '../../metrics/ddpm_sf5_metrics.json'
 json_path = 'submit/domain_labels_test.json'
 

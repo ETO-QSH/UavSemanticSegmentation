@@ -8,7 +8,7 @@
 # cmd: nohup python -u submit/Loveda/ddpm_sf5_train.py --resume --amp > submit/logs/ddpm_sf5_train.log 2>&1 &
 
 # 4st: 训练 SF5 / UNL 无人机分割
-# cmd: nohup python -u submit/UVdd/sf5_uvdd_train.py --resume --amp > submit/logs/sf5_uvdd_train.log 2>&1 &
+# cmd: nohup python -u submit/UVDD/unl_uvdd_train.py --resume --amp > submit/logs/unl_uvdd_train.log 2>&1 &
 
 # 5st: 后训练 xgboost 无人机召回
 # cmd: python submit/Rerank/build_xgb_samples.py

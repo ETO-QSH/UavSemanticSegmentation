@@ -13,6 +13,7 @@ import torch.nn.functional as F
 
 import mmcv
 mmcv.__version__ = '2.0.0'
+
 sys.path.insert(0, 'submit')
 from Loveda import ddpm_sf5_train
 
@@ -21,8 +22,6 @@ from mmengine.dataset import Compose
 from mmengine.runner import load_checkpoint
 
 from mmseg.utils import register_all_modules
-
-from extract_dpsf_net import XGBRerankFast
 
 
 CLASS_NAMES = {
@@ -43,7 +42,19 @@ IGNORE_INDEX = 0
 FILTER_DOMAIN = 1
 TEST_SPLIT = 'test-2'
 
-SPEED_TEST_SAMPLES = 10
+VIS_DIR = Path('submit/visualization')
+
+CLASS_COLORS = {
+    0: (0, 0, 0),
+    1: (128, 128, 128),
+    2: (0, 0, 255),
+    3: (128, 0, 128),
+    4: (0, 255, 255),
+    5: (128, 128, 0),
+    6: (0, 128, 0),
+    7: (255, 255, 0),
+    8: (255, 0, 0)
+}
 
 
 def load_samples_from_json(json_path, split='test-2', domain_filter=1):
@@ -83,7 +94,20 @@ def build_model(config_path, checkpoint_path, device):
     cfg.model.ddpm.checkpoint = "submit/work_dirs/ddpm_pretrained/best_noise_loss.pth"
 
     model = ddpm_sf5_train.MODELS.build(cfg.model)
-    load_checkpoint(model, str(checkpoint_path), map_location='cpu')
+
+    checkpoint = torch.load(checkpoint_path, map_location='cpu')
+    ema_state_dict = checkpoint['ema_state_dict']
+
+    ema_state_dict = {
+        k[len('module.'):]: v
+        for k, v in ema_state_dict.items()
+        if k != 'steps' and k.startswith('module.')
+    }
+
+    msg = model.load_state_dict(ema_state_dict, strict=True)
+    print(f'[EMA] Loaded EMA parameters: {len(ema_state_dict)}')
+    print(f'[EMA] Missing keys: {msg.missing_keys}')
+    print(f'[EMA] Unexpected keys: {msg.unexpected_keys}')
 
     model = model.to(device)
     model.eval()
@@ -107,7 +131,7 @@ def build_inference_pipeline(cfg):
 
 
 @torch.inference_mode()
-def infer_probability(model, data, device):
+def infer_prediction(model, data, device):
     data_batch = {
         'inputs': data['inputs'].unsqueeze(0) if data['inputs'].dim() == 3 else data['inputs'],
         'data_samples': [data['data_samples']]
@@ -125,38 +149,9 @@ def infer_probability(model, data, device):
 
     outputs = F.interpolate(outputs, size=(1024, 1024), mode='bilinear', align_corners=False)
 
-    probability = F.softmax(outputs.float(), dim=1)
+    pred_mask = torch.argmax(outputs, dim=1)[0].cpu().numpy().astype(np.uint8)
 
-    return probability[0].permute(1, 2, 0).cpu().numpy().astype(np.float32)
-
-
-def prepare_xgb_input(probability, device):
-    if probability.shape[-1] != FULL_NUM_CLASSES:
-        raise ValueError(f'Expected 9-class probability, got {probability.shape}')
-
-    h, w = probability.shape[:2]
-
-    xgb_input = probability[:, :, 1:8].reshape(-1, 7)
-    xgb_input = torch.from_numpy(xgb_input).to(device=device, dtype=torch.float32).reshape(1, h * w, 7)
-
-    return xgb_input, h, w
-
-
-@torch.inference_mode()
-def infer_xgb(xgb_model, xgb_input, h, w):
-    probability = xgb_model(xgb_input)
-    pred = torch.argmax(probability, dim=-1) + 1
-    pred = pred.reshape(h, w)
-
-    return probability, pred
-
-
-@torch.inference_mode()
-def infer_xgb_fast(xgb_fast, xgb_input, h, w):
-    pred = xgb_fast(xgb_input) + 1
-    pred = pred.reshape(h, w)
-
-    return pred
+    return pred_mask
 
 
 def load_mask(mask_path):
@@ -166,6 +161,36 @@ def load_mask(mask_path):
         mask = mask[..., 0]
 
     return mask.astype(np.uint8)
+
+
+def colorize_mask(mask):
+    color_mask = np.zeros((mask.shape[0], mask.shape[1], 3), dtype=np.uint8)
+
+    for class_id, color in CLASS_COLORS.items():
+        color_mask[mask == class_id] = color
+
+    return color_mask
+
+
+def save_visualization(image_path, gt_mask, pred_mask, output_path):
+    image = Image.open(image_path).convert('RGB')
+    gt_color = Image.fromarray(colorize_mask(gt_mask))
+    pred_color = Image.fromarray(colorize_mask(pred_mask))
+
+    if image.size != gt_color.size:
+        gt_color = gt_color.resize(image.size, Image.Resampling.NEAREST)
+
+    if image.size != pred_color.size:
+        pred_color = pred_color.resize(image.size, Image.Resampling.NEAREST)
+
+    w, h = image.size
+
+    canvas = Image.new('RGB', (w * 3, h))
+    canvas.paste(image, (0, 0))
+    canvas.paste(gt_color, (w, 0))
+    canvas.paste(pred_color, (w * 2, 0))
+
+    canvas.save(output_path)
 
 
 def calculate_pixel_confusion(confusion, gt_mask, pred_mask):
@@ -195,9 +220,9 @@ def calculate_global_iou(confusion, class_ids):
     return ious
 
 
-def print_iou_result(ious, class_ids, title):
+def print_iou_result(ious, class_ids):
     print('\n' + '=' * 80)
-    print(title)
+    print('Raw DDPM-SegFormer test-2 LoveDA Result')
     print('=' * 80)
 
     miou = []
@@ -217,24 +242,25 @@ def print_iou_result(ious, class_ids, title):
 
 
 def main():
-    json_path = Path('submit/domain_labels.json')
+    json_path = Path('submit/domain_labels_test.json')
     config_path = Path('submit/Loveda/ddpm_sf5_config.py')
     checkpoint_path = Path('submit/work_dirs/ddpm_sf5_loveda/best_loveda_mIoU_epoch_7.pth')
-    xgb_pth_path = Path('submit/work_dirs/rerank_xgboost/loveda/xgb_rerank_loveda.pth')
+
     mask_dir = Path('cheater/TestOrganized/masks')
 
+    VIS_DIR.mkdir(parents=True, exist_ok=True)
+
     print('=' * 80)
-    print('  DDPM-SegFormer + XGB-Fast | LoveDA test-2')
+    print('  DDPM-SegFormer Epoch 16 | Raw Inference | LoveDA test-2')
     print('=' * 80)
     print(f'  JSON            : {json_path}')
     print(f'  Config          : {config_path}')
     print(f'  DDPM checkpoint : {checkpoint_path}')
-    print(f'  XGB checkpoint  : {xgb_pth_path}')
     print(f'  GT mask dir     : {mask_dir}')
+    print(f'  Visualization   : {VIS_DIR}')
     print(f'  Split           : {TEST_SPLIT}')
     print(f'  Domain          : loveda')
-    print(f'  Speed test      : first {SPEED_TEST_SAMPLES} samples')
-    print(f'  Full inference  : after speed/accuracy validation')
+    print(f'  Rerank          : DISABLED')
     print('=' * 80)
 
     if not json_path.exists():
@@ -245,9 +271,6 @@ def main():
 
     if not checkpoint_path.exists():
         raise FileNotFoundError(f'DDPM-SegFormer checkpoint not found: {checkpoint_path}')
-
-    if not xgb_pth_path.exists():
-        raise FileNotFoundError(f'XGB checkpoint not found: {xgb_pth_path}')
 
     if not mask_dir.exists():
         raise FileNotFoundError(f'GT mask directory not found: {mask_dir}')
@@ -265,174 +288,28 @@ def main():
     print('[Model] Building inference pipeline...')
     pipeline = build_inference_pipeline(cfg)
 
-    print('[XGB] Loading XGBRerankFast...')
-    xgb_model_fast = XGBRerankFast(str(xgb_pth_path), chunk_size=65536).to(device)
-    xgb_model_fast.eval()
-
-    print(f'[XGB] features       = {xgb_model_fast.num_features}')
-    print(f'[XGB] classes        = {xgb_model_fast.num_classes}')
-    print(f'[XGB] trees          = {xgb_model_fast.num_trees}')
-    print(f'[XGB] trees/class    = {xgb_model_fast.trees_per_class}')
-    print(f'[XGB] max depth      = {xgb_model_fast.max_depth}')
-    print(f'[XGB] chunk size     = {xgb_model_fast.chunk_size}')
-
-    print('[XGB] Warmup...')
-    warmup = torch.rand(1, xgb_model_fast.chunk_size + 123, xgb_model_fast.num_features, device=device)
-    _ = xgb_model_fast(warmup)
-    torch.cuda.synchronize() if device.type == 'cuda' else None
-
-    # =========================================================================
-    # 1. Speed + Accuracy Verification
-    # =========================================================================
-
-    verify_samples = min(SPEED_TEST_SAMPLES, len(samples))
-
-    print()
-    print('=' * 80)
-    print(f'  Step 1 | Speed + Accuracy Verification | {verify_samples} samples')
-    print('=' * 80)
-
-    confusion_verify_ddpm = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
-    confusion_verify_fast = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
-
-    verify_ddpm_time = 0.0
-    verify_xgb_fast_time = 0.0
-
-    verify_evaluated = 0
-    verify_skipped = 0
-
-    for index in tqdm(range(verify_samples), desc='Verification'):
-        sample = samples[index]
-        image_path = Path(sample['image'])
-
-        data = pipeline({'img_path': str(image_path)})
-
-        # ---------------------------------------------------------------------
-        # DDPM
-        # ---------------------------------------------------------------------
-
-        ddpm_start = time.perf_counter()
-
-        probability = infer_probability(model, data, device)
-
-        torch.cuda.synchronize() if device.type == 'cuda' else None
-
-        ddpm_elapsed = time.perf_counter() - ddpm_start
-
-        ddpm_pred_mask = np.argmax(probability, axis=-1).astype(np.uint8)
-
-        # ---------------------------------------------------------------------
-        # XGB Fast
-        # ---------------------------------------------------------------------
-
-        xgb_input, h, w = prepare_xgb_input(probability, device)
-
-        xgb_fast_start = time.perf_counter()
-
-        pred_mask_fast = infer_xgb_fast(xgb_model_fast, xgb_input, h, w)
-
-        torch.cuda.synchronize() if device.type == 'cuda' else None
-
-        xgb_fast_elapsed = time.perf_counter() - xgb_fast_start
-
-        verify_ddpm_time += ddpm_elapsed
-        verify_xgb_fast_time += xgb_fast_elapsed
-
-        # ---------------------------------------------------------------------
-        # GT
-        # ---------------------------------------------------------------------
-
-        mask_path = mask_dir / image_path.name
-
-        if not mask_path.exists():
-            print(f'[WARN] GT mask not found: {mask_path}')
-            verify_skipped += 1
-            continue
-
-        pred_mask_fast = pred_mask_fast.cpu().numpy().astype(np.uint8)
-
-        gt_mask = load_mask(mask_path)
-
-        if gt_mask.shape != ddpm_pred_mask.shape:
-            raise ValueError(f'Shape mismatch for {image_path.name}: GT={gt_mask.shape}, DDPM={ddpm_pred_mask.shape}')
-
-        if gt_mask.shape != pred_mask_fast.shape:
-            raise ValueError(f'Shape mismatch for {image_path.name}: GT={gt_mask.shape}, XGB-Fast={pred_mask_fast.shape}')
-
-        calculate_pixel_confusion(confusion_verify_ddpm, gt_mask, ddpm_pred_mask)
-        calculate_pixel_confusion(confusion_verify_fast, gt_mask, pred_mask_fast)
-
-        verify_evaluated += 1
-
-    verify_ious_ddpm = calculate_global_iou(confusion_verify_ddpm, EVAL_CLASSES)
-    verify_ious_fast = calculate_global_iou(confusion_verify_fast, EVAL_CLASSES)
-
-    verify_miou_ddpm = np.mean(list(verify_ious_ddpm.values())) if verify_ious_ddpm else 0.0
-    verify_miou_fast = np.mean(list(verify_ious_fast.values())) if verify_ious_fast else 0.0
-
-    print()
-    print('=' * 80)
-    print('  Step 1 Result | Speed')
-    print('=' * 80)
-    print(f'  Samples            : {verify_samples}')
-    print(f'  DDPM total         : {verify_ddpm_time:.3f} s')
-    print(f'  XGB-Fast total     : {verify_xgb_fast_time:.3f} s')
-    print(f'  DDPM / image       : {verify_ddpm_time / verify_samples:.4f} s')
-    print(f'  XGB-Fast / image   : {verify_xgb_fast_time / verify_samples:.4f} s')
-
-    if verify_xgb_fast_time > 0:
-        print(f'  DDPM / XGB-Fast     : {verify_ddpm_time / verify_xgb_fast_time:.2f}x')
-
-    print('=' * 80)
-
-    print()
-    print('=' * 80)
-    print('  Step 1 Result | Accuracy')
-    print('=' * 80)
-    print(f'  Evaluated          : {verify_evaluated}')
-    print(f'  Skipped            : {verify_skipped}')
-    print(f'  Raw DDPM mIoU      : {verify_miou_ddpm * 100:.4f}%')
-    print(f'  XGB-Fast mIoU      : {verify_miou_fast * 100:.4f}%')
-    print(f'  Improvement        : {(verify_miou_fast - verify_miou_ddpm) * 100:+.4f}%')
-    print('=' * 80)
-
-    print_iou_result(verify_ious_ddpm, EVAL_CLASSES, 'Verification | Raw DDPM')
-    print_iou_result(verify_ious_fast, EVAL_CLASSES, 'Verification | XGB-Fast')
-
-    # =========================================================================
-    # 2. Full Inference
-    # =========================================================================
-
-    print()
-    print('=' * 80)
-    print(f'  Step 2 | Full Test-2 Inference | {len(samples)} samples')
-    print('=' * 80)
-    print('  DDPM         : ENABLED')
-    print('  XGB-Fast     : ENABLED')
-    print('=' * 80)
-
-    confusion_ddpm = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
-    confusion_fast = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
+    confusion = np.zeros((FULL_NUM_CLASSES, FULL_NUM_CLASSES), dtype=np.int64)
 
     evaluated = 0
     skipped = 0
 
     total_start = time.perf_counter()
+    ddpm_time = 0.0
 
-    for sample in tqdm(samples, desc='Full DDPM + XGB-Fast inference'):
+    print()
+    print('=' * 80)
+    print('  Full test-2 Raw Inference')
+    print('=' * 80)
+
+    for index, sample in enumerate(tqdm(samples, desc='Raw DDPM-SegFormer inference')):
         image_path = Path(sample['image'])
 
         data = pipeline({'img_path': str(image_path)})
 
-        probability = infer_probability(model, data, device)
-
-        ddpm_pred_mask = np.argmax(probability, axis=-1).astype(np.uint8)
-
-        xgb_input, h, w = prepare_xgb_input(probability, device)
-
-        pred_mask_fast = infer_xgb_fast(xgb_model_fast, xgb_input, h, w)
-
-        pred_mask_fast = pred_mask_fast.cpu().numpy().astype(np.uint8)
+        ddpm_start = time.perf_counter()
+        pred_mask = infer_prediction(model, data, device)
+        torch.cuda.synchronize() if device.type == 'cuda' else None
+        ddpm_time += time.perf_counter() - ddpm_start
 
         mask_path = mask_dir / image_path.name
 
@@ -443,50 +320,42 @@ def main():
 
         gt_mask = load_mask(mask_path)
 
-        if gt_mask.shape != ddpm_pred_mask.shape:
-            raise ValueError(f'Shape mismatch for {image_path.name}: GT={gt_mask.shape}, DDPM={ddpm_pred_mask.shape}')
+        if gt_mask.shape != pred_mask.shape:
+            raise ValueError(f'Shape mismatch for {image_path.name}: GT={gt_mask.shape}, prediction={pred_mask.shape}')
 
-        if gt_mask.shape != pred_mask_fast.shape:
-            raise ValueError(f'Shape mismatch for {image_path.name}: GT={gt_mask.shape}, XGB-Fast={pred_mask_fast.shape}')
+        calculate_pixel_confusion(confusion, gt_mask, pred_mask)
 
-        calculate_pixel_confusion(confusion_ddpm, gt_mask, ddpm_pred_mask)
-        calculate_pixel_confusion(confusion_fast, gt_mask, pred_mask_fast)
+        output_path = VIS_DIR / f'{index + 1:02d}_{image_path.stem}_compare.png'
+        save_visualization(image_path, gt_mask, pred_mask, output_path)
 
         evaluated += 1
 
     total_time = time.perf_counter() - total_start
 
-    ious_ddpm = calculate_global_iou(confusion_ddpm, EVAL_CLASSES)
-    ious_fast = calculate_global_iou(confusion_fast, EVAL_CLASSES)
-
-    miou_ddpm = np.mean(list(ious_ddpm.values())) if ious_ddpm else 0.0
-    miou_fast = np.mean(list(ious_fast.values())) if ious_fast else 0.0
+    ious = calculate_global_iou(confusion, EVAL_CLASSES)
 
     print()
     print('=' * 80)
-    print('  Step 2 Result | Full Test-2 Evaluation')
+    print('  Inference Time')
     print('=' * 80)
-    print(f'  JSON samples    : {len(samples)}')
-    print(f'  Evaluated       : {evaluated}')
-    print(f'  Skipped         : {skipped}')
-    print(f'  Total time      : {total_time:.3f} s')
+    print(f'  Evaluated samples : {evaluated}')
+    print(f'  Skipped samples   : {skipped}')
+    print(f'  Total time        : {total_time:.3f} s')
+    print(f'  DDPM total        : {ddpm_time:.3f} s')
 
     if evaluated > 0:
-        print(f'  Total / image   : {total_time / evaluated:.4f} s')
+        print(f'  DDPM / image      : {ddpm_time / evaluated:.4f} s')
+        print(f'  Total / image     : {total_time / evaluated:.4f} s')
 
     print('=' * 80)
-
-    print_iou_result(ious_ddpm, EVAL_CLASSES, 'Full Test-2 | Raw DDPM-SegFormer')
-    print_iou_result(ious_fast, EVAL_CLASSES, 'Full Test-2 | XGB RerankFast')
 
     print()
-    print('=' * 80)
-    print('  Final DDPM vs XGB-Fast')
-    print('=' * 80)
-    print(f'  DDPM mIoU     : {miou_ddpm * 100:.4f}%')
-    print(f'  XGB-Fast mIoU : {miou_fast * 100:.4f}%')
-    print(f'  Improvement   : {(miou_fast - miou_ddpm) * 100:+.4f}%')
-    print('=' * 80)
+    print(f'[Result] JSON samples : {len(samples)}')
+    print(f'[Result] Evaluated    : {evaluated}')
+    print(f'[Result] Skipped      : {skipped}')
+    print(f'[Result] Visualization: {VIS_DIR}')
+
+    print_iou_result(ious, EVAL_CLASSES)
 
 
 if __name__ == '__main__':

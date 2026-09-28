@@ -169,6 +169,11 @@ class LoveDAIoUMetric(BaseMetric):
         self.class_names = class_names or CLASS_NAMES
         self.ignore_index = ignore_index
         self.num_classes = num_classes
+        self.confusion_matrix = np.zeros((self.num_classes, self.num_classes), dtype=np.int64)
+        self.prior_fg_inter = 0
+        self.prior_fg_union = 0
+        self.prior_bg_inter = 0
+        self.prior_bg_union = 0
 
     def process(self, data_batch, data_samples):
         for ds in data_samples:
@@ -208,11 +213,8 @@ class LoveDAIoUMetric(BaseMetric):
             if gt.dim() != 2:
                 raise RuntimeError(f'Unexpected GT shape: {tuple(gt.shape)}')
 
-            pred = pred.detach().cpu().numpy().astype(np.int64)
-            gt = gt.detach().cpu().numpy().astype(np.int64)
-
             if pred.shape != gt.shape:
-                raise RuntimeError(f'Prediction/GT shape mismatch: pred={pred.shape}, gt={gt.shape}')
+                raise RuntimeError(f'Prediction/GT shape mismatch: pred={tuple(pred.shape)}, gt={tuple(gt.shape)}')
 
             if prior_logits is not None:
                 if prior_logits.dim() == 4:
@@ -236,40 +238,40 @@ class LoveDAIoUMetric(BaseMetric):
             else:
                 prior_pred = None
 
-            self.results.append((pred, gt, prior_pred))
+            pred = pred.detach().cpu().numpy().astype(np.int64)
+            gt = gt.detach().cpu().numpy().astype(np.int64)
 
-    def compute_metrics(self, results):
-        if not results:
-            return dict(mIoU=0.0, mAcc=0.0, aAcc=0.0, pIoU=0.0)
-
-        cm = np.zeros((self.num_classes, self.num_classes), dtype=np.int64)
-
-        prior_fg_inter = 0
-        prior_fg_union = 0
-        prior_bg_inter = 0
-        prior_bg_union = 0
-
-        for pred, gt, prior_pred in results:
             pred = pred.reshape(-1)
             gt = gt.reshape(-1)
 
-            mask = gt != self.ignore_index
-            valid = mask & (pred >= 0) & (pred < self.num_classes) & (gt >= 0) & (gt < self.num_classes)
+            valid = (gt != self.ignore_index) & (pred >= 0) & (pred < self.num_classes) & (gt >= 0) & (gt < self.num_classes)
 
-            cm += np.bincount(self.num_classes * gt[valid] + pred[valid], minlength=self.num_classes ** 2).reshape(self.num_classes, self.num_classes)
+            if valid.any():
+                self.confusion_matrix += np.bincount(
+                    self.num_classes * gt[valid] + pred[valid],
+                    minlength=self.num_classes ** 2
+                ).reshape(self.num_classes, self.num_classes)
 
-            if prior_pred is not None:
-                prior_pred = prior_pred.reshape(-1)
+                if prior_pred is not None:
+                    prior_pred = prior_pred.reshape(-1)[valid]
 
-                fg_pred = prior_pred[valid] == 1
-                fg_gt = gt[valid] != 1
-                bg_pred = prior_pred[valid] == 0
-                bg_gt = gt[valid] == 1
+                    fg_pred = prior_pred == 1
+                    fg_gt = gt[valid] != 1
+                    bg_pred = prior_pred == 0
+                    bg_gt = gt[valid] == 1
 
-                prior_fg_inter += np.logical_and(fg_pred, fg_gt).sum()
-                prior_fg_union += np.logical_or(fg_pred, fg_gt).sum()
-                prior_bg_inter += np.logical_and(bg_pred, bg_gt).sum()
-                prior_bg_union += np.logical_or(bg_pred, bg_gt).sum()
+                    self.prior_fg_inter += np.logical_and(fg_pred, fg_gt).sum()
+                    self.prior_fg_union += np.logical_or(fg_pred, fg_gt).sum()
+                    self.prior_bg_inter += np.logical_and(bg_pred, bg_gt).sum()
+                    self.prior_bg_union += np.logical_or(bg_pred, bg_gt).sum()
+
+        self.results.append(None)
+
+    def compute_metrics(self, results):
+        cm = self.confusion_matrix
+
+        if cm.sum() == 0:
+            return dict(mIoU=0.0, mAcc=0.0, aAcc=0.0, pIoU=0.0)
 
         intersect = np.diag(cm)
         gt_counts = cm.sum(axis=1)
@@ -298,9 +300,8 @@ class LoveDAIoUMetric(BaseMetric):
         total_gt = gt_counts[valid_classes].sum()
         aacc = float(total_correct / total_gt) if total_gt > 0 else 0.0
 
-        prior_fg_iou = float(prior_fg_inter / max(prior_fg_union, 1))
-        prior_bg_iou = float(prior_bg_inter / max(prior_bg_union, 1))
-
+        prior_fg_iou = float(self.prior_fg_inter / max(self.prior_fg_union, 1))
+        prior_bg_iou = float(self.prior_bg_inter / max(self.prior_bg_union, 1))
         piou = (prior_fg_iou + prior_bg_iou) / 2
 
         metrics = {}

@@ -1,4 +1,4 @@
-unl_pretrained = 'pretrain/swin_large_backbone.pth'
+unl_pretrained = 'submit/pretrain/swin_large_backbone.pth'
 metrics = '../../metrics/upernet_metrics.json'
 json_path = 'submit/domain_labels_test.json'
 
@@ -22,7 +22,7 @@ train_pipeline = [
     dict(type='Resize', scale=crop_size, keep_ratio=False),
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
-    dict(type='PhotoMetricDistortion', brightness_delta=12, contrast_range=(0.85, 1.15), saturation_range=(0.75, 1.25), hue_delta=9),
+    dict(type='PhotoMetricDistortion', brightness_delta=16, contrast_range=(0.85, 1.15), saturation_range=(0.75, 1.25), hue_delta=9),
     dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
 
@@ -145,28 +145,36 @@ model = dict(
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.3,
+                loss_weight=0.2,
                 reduction='none',
+            ),
+            dict(
+                type='SegBoundaryLoss',
+                boundary_width=3,
+                loss_weight=0.1,
+                ignore_index=0,
+                hard_threshold=0.5,
+                gamma=2.0,
             )
         ]
     ),
     auxiliary_head=dict(
         type='FCNHead',
-        in_channels=768,
-        in_index=2,
+        in_channels=384,
+        in_index=1,
         channels=256,
         num_convs=1,
         concat_input=False,
         dropout_ratio=0.1,
-        num_classes=num_classes,
         norm_cfg=norm_cfg,
         align_corners=False,
+        num_classes=num_classes,
         ignore_index=ignore_index,
         loss_decode=dict(
             type='CrossEntropyLoss',
             use_sigmoid=False,
-            loss_weight=0.2,
             class_weight=class_weight,
+            loss_weight=0.4,
         ),
     ),
     train_cfg=dict(),
@@ -194,12 +202,12 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='PolyLR', eta_min=1e-6, by_epoch=True, begin=5, end=32),
+    dict(type='PolyLR', eta_min=1e-6, by_epoch=True, begin=5, end=48),
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=32,
+    max_epochs=48,
     val_interval=1,
 )
 
@@ -208,7 +216,7 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=350),
+    logger=dict(type='LoggerHook', interval=100),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',

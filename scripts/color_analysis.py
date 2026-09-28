@@ -13,7 +13,7 @@ from collections import defaultdict
 
 def parse_args():
     parser = argparse.ArgumentParser(description='Domain Image Color Space Analysis')
-    parser.add_argument('--json', type=str, default='QuadHead/domain_labels.json')
+    parser.add_argument('--json', type=str, default='submit/domain_labels_test.json')
     parser.add_argument('--output-dir', type=str, default='QuadHead/color_analysis')
     parser.add_argument('--max-samples', type=int, default=None)
     parser.add_argument('--bins', type=int, default=80)
@@ -390,8 +390,8 @@ def main():
     cache_miss = 0
 
     for i, sample in enumerate(tqdm(samples, desc='Analyzing images')):
-        img_path = sample['img_path']
-        domain_name = normalize_domain(sample.get('domain_name', 'Unknown'))
+        img_path = sample['image']
+        domain_name = normalize_domain(sample.get('domain', sample.get('domain_name', 'Unknown')))
 
         result = None if args.no_cache else get_cached_result(img_path, cache)
         if result is not None:

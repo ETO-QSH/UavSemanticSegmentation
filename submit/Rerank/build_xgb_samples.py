@@ -258,7 +258,7 @@ def print_iou_result(title, ious, class_ids):
 
 def main():
     json_path = Path('submit/domain_labels_test.json')
-    config_path = Path('submit/UVDD/ddpm_sf5_config.py')
+    config_path = Path('submit/UVDD/unl_uvdd_config.py')
 
     work_dir_path = Path('submit/work_dirs/upernet_swin_uvdd')
     checkpoint_path = find_best_checkpoint(work_dir_path)
