@@ -60,7 +60,7 @@ IGNORE_INDEX = 0
 
 
 @MODELS.register_module()
-class DPSFUPNet(nn.Module):
+class DPSFNet(nn.Module):
     def __init__(self, domain, uvdd, loveda):
         super().__init__()
 
@@ -257,7 +257,7 @@ def calculate_global_iou(confusion, class_ids):
     return ious
 
 
-def print_iou_result(ious, class_ids, title='DPSFUP-Net test-2 Result'):
+def print_iou_result(ious, class_ids, title='DPSF-Net test-2 Result'):
     print('\n' + '=' * 80)
     print(title)
     print('=' * 80)
@@ -291,7 +291,7 @@ def print_domain_result(domain_total, domain_correct):
     domain_accuracy = correct_routing / total_samples if total_samples > 0 else 0.0
 
     print('=' * 80)
-    print('DPSFUP-Net Domain Routing Result')
+    print('DPSF-Net Domain Routing Result')
     print('=' * 80)
     print(f'  Total samples     : {total_samples}')
     print(f'  UVDD routed       : {domain_total["uvdd"]}')
@@ -305,14 +305,14 @@ def print_domain_result(domain_total, domain_correct):
 
 def main():
     json_path = Path('submit/domain_labels_test.json')
-    config_path = Path('submit/dpsfup_config.py')
-    checkpoint_path = Path('submit/output/DPSFUPNET.pth')
+    config_path = Path('submit/dpsf_net_config.py')
+    checkpoint_path = Path('submit/output/DPSFNet.pth')
 
     mask_dir = Path('cheater/TestOrganized/masks')
-    vis_pdf = Path('submit/output/DPSFUP-Net-test-2.pdf')
+    vis_pdf = Path('submit/output/DPSF-Net-test-2.pdf')
 
     print('=' * 80)
-    print('  DPSFUP-Net | Full test-2 | Domain Routing Inference')
+    print('  DPSF-Net | Full test-2 | Domain Routing Inference')
     print('=' * 80)
     print(f'  JSON            : {json_path}')
     print(f'  Config          : {config_path}')
@@ -331,7 +331,7 @@ def main():
         raise FileNotFoundError(f'Config file not found: {config_path}')
 
     if not checkpoint_path.exists():
-        raise FileNotFoundError(f'DPSFUP-Net checkpoint not found: {checkpoint_path}')
+        raise FileNotFoundError(f'DPSF-Net checkpoint not found: {checkpoint_path}')
 
     if not mask_dir.exists():
         raise FileNotFoundError(f'GT mask directory not found: {mask_dir}')
@@ -343,7 +343,7 @@ def main():
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
-    print(f'[Model] Loading DPSFUP-Net on {device}...')
+    print(f'[Model] Loading DPSF-Net on {device}...')
     model, cfg = build_model(config_path, checkpoint_path, device)
 
     print('[Model] Building inference pipeline...')
@@ -376,7 +376,7 @@ def main():
 
     print()
     print('=' * 80)
-    print('  Full test-2 DPSFUP-Net Inference')
+    print('  Full test-2 DPSF-Net Inference')
     print('=' * 80)
 
     with PdfPages(vis_pdf) as pdf:
@@ -385,7 +385,7 @@ def main():
         name_axes = None
         label_axes = None
 
-        for index, sample in enumerate(tqdm(samples, desc='DPSFUP-Net inference')):
+        for index, sample in enumerate(tqdm(samples, desc='DPSF-Net inference')):
             image_path = Path(sample['image'])
             gt_domain = sample['domain']
 
@@ -494,10 +494,10 @@ def main():
     print(f'  Evaluated samples : {evaluated}')
     print(f'  Skipped samples   : {skipped}')
     print(f'  Total time        : {total_time:.3f} s')
-    print(f'  DPSFUP total      : {model_time:.3f} s')
+    print(f'  DPSF total      : {model_time:.3f} s')
 
     if evaluated > 0:
-        print(f'  DPSFUP / image    : {model_time / evaluated:.4f} s')
+        print(f'  DPSF / image    : {model_time / evaluated:.4f} s')
         print(f'  Total / image     : {total_time / evaluated:.4f} s')
 
     print('=' * 80)
@@ -510,9 +510,9 @@ def main():
     print(f'[Result] Skipped      : {skipped}')
     print(f'[Result] Visualization: {vis_pdf}')
 
-    print_iou_result(ious, EVAL_CLASSES, 'DPSFUP-Net test-2 Overall Result')
-    print_iou_result(uvdd_ious, EVAL_CLASSES, 'DPSFUP-Net UVDD Result')
-    print_iou_result(loveda_ious, EVAL_CLASSES, 'DPSFUP-Net LoveDA Result')
+    print_iou_result(ious, EVAL_CLASSES, 'DPSF-Net test-2 Overall Result')
+    print_iou_result(uvdd_ious, EVAL_CLASSES, 'DPSF-Net UVDD Result')
+    print_iou_result(loveda_ious, EVAL_CLASSES, 'DPSF-Net LoveDA Result')
 
 
 if __name__ == '__main__':

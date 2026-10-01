@@ -13,7 +13,7 @@ import torch.nn.functional as F
 import mmcv
 mmcv.__version__ = '2.0.0'
 sys.path.insert(0, 'submit')
-import UVDD.unl_uvdd_train
+import UVDD.sf5_uvdd_train
 
 from mmengine.config import Config
 from mmengine.runner import Runner
@@ -99,8 +99,8 @@ class Test2UAVDataset(BaseSegDataset):
 
 def main():
     parser = argparse.ArgumentParser(description='UperNet-Swin-L UVDD test-2 Inference')
-    parser.add_argument('--config', type=str, default='submit/UVDD/unl_uvdd_config.py')
-    parser.add_argument('--checkpoint', type=str, default='submit/work_dirs/upernet_swin_uvdd/best_uvdd_mIoU_epoch_36.pth')
+    parser.add_argument('--config', type=str, default='submit/UVDD/sf5_uvdd_config.py')
+    parser.add_argument('--checkpoint', type=str, default='submit/work_dirs/segformer_uvdd/best_uvdd_mIoU_epoch_24.pth')
     parser.add_argument('--json', type=str, default='submit/domain_labels_test.json')
     parser.add_argument('--mask-dir', type=str, default='cheater/TestOrganized/masks')
     parser.add_argument('--batch-size', type=int, default=4)
@@ -149,7 +149,6 @@ def main():
     print('=' * 70)
 
     runner = Runner.from_cfg(cfg)
-
     results = runner.test()
 
     print('=' * 70)

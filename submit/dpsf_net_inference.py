@@ -27,7 +27,7 @@ from mmseg.utils import register_all_modules
 
 
 @MODELS.register_module()
-class DPSFUPNet(nn.Module):
+class DPSFNet(nn.Module):
     def __init__(self, domain, uvdd, loveda):
         super().__init__()
 
@@ -126,7 +126,7 @@ def run_inference(model, pipeline, test_dir, output_dir, device):
 
     test_images = sorted([f for f in os.listdir(test_dir) if f.endswith('.png')])
 
-    for img_name in tqdm(test_images, desc='DPSFUP-Net inference'):
+    for img_name in tqdm(test_images, desc='DPSF-Net inference'):
         img_path = os.path.join(test_dir, img_name)
 
         data = pipeline({'img_path': img_path})
@@ -184,16 +184,16 @@ def pack_submission(output_dir, zip_path, test_dir):
 
 
 def main():
-    checkpoint_path = 'submit/output/DPSFUPNET.pth'
-    config_path = 'submit/dpsfup_config.py'
+    checkpoint_path = 'submit/output/DPSFNet.pth'
+    config_path = 'submit/dpsf_net_config.py'
     test_dir = 'dataset/test-2/images'
     output_dir = 'submit/output/submission'
-    zip_path = 'submit/output/DPSFUP-Net-test-2.zip'
+    zip_path = 'submit/output/DPSF-Net-test-2.zip'
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     print('=' * 80)
-    print('DPSFUP-Net | test-2 submission inference')
+    print('DPSF-Net | test-2 submission inference')
     print('=' * 80)
     print(f'Checkpoint : {checkpoint_path}')
     print(f'Config     : {config_path}')
@@ -211,7 +211,7 @@ def main():
     if not os.path.exists(test_dir):
         raise FileNotFoundError(f'Test directory not found: {test_dir}')
 
-    print(f'[Model] Loading DPSFUP-Net on {device}...')
+    print(f'[Model] Loading DPSF-Net on {device}...')
     model, cfg = build_model(config_path, checkpoint_path, device)
 
     print('[Model] Building inference pipeline...')

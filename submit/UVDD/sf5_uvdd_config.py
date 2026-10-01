@@ -1,9 +1,11 @@
-json_path = 'Domain/work_dirs/domain_labels.json'
+pretrained = 'submit/pretrain/mit_b5_backbone.pth'
+metrics = '../../metrics/sf5_uvdd_metrics.json'
+json_path = 'submit/domain_labels_test.json'
 
 crop_size = (1024, 1024)
 num_classes = 9
 ignore_index = 0
-batch_size = 9
+batch_size = 4
 
 norm_cfg = dict(type='SyncBN', requires_grad=True)
 
@@ -12,16 +14,15 @@ _meta_keys = (
     'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
 
-class_weight = [0.0, 0.5254, 0.5633, 1.1467, 2.0048, 0.0, 0.3504, 0.0, 10.3467]
+class_weight = [0.000000, 0.679916, 0.628317, 1.766923, 3.154715, 0.000000, 0.501355, 0.000000, 16.628026]
 
 train_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
-    dict(type='RandomResize', scale=(1024, 1024), ratio_range=(0.8, 1.25), keep_ratio=True),
-    dict(type='RandomCrop', crop_size=crop_size, cat_max_ratio=1.0),
+    dict(type='Resize', scale=crop_size, keep_ratio=False),
     dict(type='RandomFlip', prob=0.5, direction='horizontal'),
     dict(type='RandomFlip', prob=0.5, direction='vertical'),
-    dict(type='PhotoMetricDistortion', brightness_delta=12, contrast_range=(0.85, 1.15), saturation_range=(0.75, 1.25), hue_delta=9),
+    dict(type='PhotoMetricDistortion', brightness_delta=16, contrast_range=(0.85, 1.15), saturation_range=(0.75, 1.25), hue_delta=9),
     dict(type='PackSegInputs', meta_keys=_meta_keys)
 ]
 
@@ -29,7 +30,7 @@ val_pipeline = [
     dict(type='LoadImageFromFile'),
     dict(type='LoadAnnotations'),
     dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys)
+    dict(type='PackSegInputs', meta_keys=_meta_keys),
 ]
 
 train_dataloader = dict(
@@ -40,7 +41,7 @@ train_dataloader = dict(
     dataset=dict(
         type='UAVDatasetWithDomain',
         json_path=json_path,
-        split='test',
+        split='train',
         domain_filter=0,
         data_root='.',
         data_prefix=dict(img_path='.', seg_map_path='.'),
@@ -64,15 +65,15 @@ val_dataloader = dict(
     )
 )
 
-test_dataloader = val_dataloader
-
 val_evaluator = dict(
     type='UVDDIoUMetric',
     ignore_index=ignore_index,
-    num_classes=num_classes
+    num_classes=num_classes,
 )
 
+test_dataloader = val_dataloader
 test_evaluator = val_evaluator
+test_pipeline = val_pipeline
 
 model = dict(
     type='EncoderDecoder',
@@ -83,7 +84,7 @@ model = dict(
         size=crop_size,
         bgr_to_rgb=True,
         pad_val=0,
-        seg_pad_val=0
+        seg_pad_val=0,
     ),
     backbone=dict(
         type='MixVisionTransformer',
@@ -103,7 +104,7 @@ model = dict(
         with_cp=True,
         init_cfg=dict(
             type='Pretrained',
-            checkpoint='pretrain/mit_b5_backbone.pth'
+            checkpoint=pretrained
         )
     ),
     decode_head=dict(
@@ -120,37 +121,55 @@ model = dict(
             dict(
                 type='CrossEntropyLoss',
                 use_sigmoid=False,
-                loss_weight=0.30,
-                class_weight=class_weight
+                loss_weight=0.4,
+                class_weight=class_weight,
             ),
             dict(
                 type='DiceLoss',
-                loss_weight=0.15,
-                ignore_index=ignore_index
+                loss_weight=0.2,
+                ignore_index=ignore_index,
             ),
             dict(
                 type='SafeFocalLoss',
-                loss_weight=0.10,
+                loss_weight=0.1,
                 gamma=2.0,
                 class_weight=class_weight,
-                ignore_index=ignore_index
+                ignore_index=ignore_index,
             ),
             dict(
                 type='LovaszLoss',
-                loss_weight=0.30,
-                reduction='none'
+                loss_weight=0.2,
+                reduction='none',
             ),
             dict(
                 type='SegBoundaryLoss',
-                boundary_width=1,
-                loss_weight=0.15,
-                ignore_index=ignore_index,
+                boundary_width=3,
+                loss_weight=0.1,
+                ignore_index=0,
                 hard_threshold=0.5,
-                gamma=2.0
+                gamma=2.0,
             )
         ]
     ),
-    auxiliary_head=None,
+    auxiliary_head=dict(
+        type='FCNHead',
+        in_channels=128,
+        in_index=1,
+        channels=256,
+        num_convs=1,
+        concat_input=False,
+        dropout_ratio=0.1,
+        norm_cfg=norm_cfg,
+        align_corners=False,
+        num_classes=num_classes,
+        ignore_index=ignore_index,
+        loss_decode=dict(
+            type='CrossEntropyLoss',
+            use_sigmoid=False,
+            class_weight=class_weight,
+            loss_weight=0.4,
+        ),
+    ),
     train_cfg=dict(),
     test_cfg=dict(mode='whole')
 )
@@ -161,7 +180,7 @@ optim_wrapper = dict(
         type='AdamW',
         lr=1e-4,
         betas=(0.9, 0.999),
-        weight_decay=0.01
+        weight_decay=0.01,
     ),
     paramwise_cfg=dict(
         custom_keys=dict(
@@ -175,13 +194,13 @@ optim_wrapper = dict(
 
 param_scheduler = [
     dict(type='LinearLR', start_factor=1 / 9, by_epoch=True, begin=0, end=5),
-    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=5, end=32)
+    dict(type='PolyLR', power=1.0, eta_min=1e-6, by_epoch=True, begin=5, end=32),
 ]
 
 train_cfg = dict(
     type='EpochBasedTrainLoop',
-    max_epochs=32,
-    val_interval=1
+    max_epochs=24,
+    val_interval=1,
 )
 
 val_cfg = dict(type='ValLoop')
@@ -189,22 +208,22 @@ test_cfg = dict(type='TestLoop')
 
 default_hooks = dict(
     timer=dict(type='IterTimerHook'),
-    logger=dict(type='LoggerHook', interval=50),
+    logger=dict(type='LoggerHook', interval=100),
     param_scheduler=dict(type='ParamSchedulerHook'),
     checkpoint=dict(
         type='CheckpointHook',
         interval=1,
-        max_keep_ckpts=2,
+        max_keep_ckpts=1,
         save_last=True,
         save_optimizer=True,
-        save_best='uvdd/mIoU', 
+        save_best='uvdd/mIoU',
         save_param_scheduler=True,
     ),
     sampler_seed=dict(type='DistSamplerSeedHook'),
-    visualization=dict(type='SegVisualizationHook')
+    visualization=dict(type='SegVisualizationHook'),
 )
 
-half_momentum = round(0.5 ** (1 / ((4474 + batch_size - 1) // batch_size)), 6)
+half_momentum = round(0.5 ** (1 / ((3500 + batch_size - 1) // batch_size)), 6)
 
 custom_hooks = [
     dict(
@@ -215,9 +234,9 @@ custom_hooks = [
     ),
     dict(
         type='MetricsRecorderHook',
-        json_path='../../sf5_uvdd_metrics.json',
+        json_path=metrics,
         keep_line=60.0,
-        stop_miou=90.0
+        stop_miou=96.0
     )
 ]
 
@@ -229,7 +248,7 @@ env_cfg = dict(
         mp_start_method='fork',
         opencv_num_threads=0,
     ),
-    dist_cfg=dict(backend='nccl')
+    dist_cfg=dict(backend='nccl'),
 )
 
 vis_backends = [dict(type='LocalVisBackend')]
@@ -237,24 +256,10 @@ vis_backends = [dict(type='LocalVisBackend')]
 visualizer = dict(
     type='SegLocalVisualizer',
     vis_backends=vis_backends,
-    name='visualizer'
+    name='visualizer',
 )
 
-load_from = None
 log_processor = dict(by_epoch=True)
 log_level = 'INFO'
+load_from = None
 resume = False
-
-tta_model = dict(
-    type='SegTTAModel',
-    tta_cfg=dict(
-        flip_direction=['horizontal', 'vertical', 'diagonal']
-    )
-)
-
-tta_pipeline = [
-    dict(type='LoadImageFromFile'),
-    dict(type='LoadAnnotations'),
-    dict(type='Resize', scale=crop_size, keep_ratio=False),
-    dict(type='PackSegInputs', meta_keys=_meta_keys)
-]

@@ -1,4 +1,4 @@
-unl_pretrained = 'submit/pretrain/swin_large_backbone.pth'
+pretrained = 'submit/pretrain/swin_large_backbone.pth'
 metrics = '../../metrics/upernet_metrics.json'
 json_path = 'submit/domain_labels_test.json'
 
@@ -110,7 +110,7 @@ model = dict(
         with_cp=True,
         init_cfg=dict(
             type='Pretrained',
-            checkpoint=unl_pretrained
+            checkpoint=pretrained
         ),
     ),
     decode_head=dict(

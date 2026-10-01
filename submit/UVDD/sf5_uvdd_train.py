@@ -23,6 +23,7 @@ from mmengine.registry import MODELS, HOOKS
 from mmseg.datasets import BaseSegDataset
 from mmseg.registry import DATASETS, METRICS
 from mmseg.utils import register_all_modules
+from mmseg.models.decode_heads import FCNHead
 
 
 PALETTE = {
@@ -60,22 +61,31 @@ class UAVDatasetWithDomain(BaseSegDataset):
     def load_data_list(self):
         with open(self.json_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
+
         data_list = []
 
+        splits = self.split.split('^')
+
+        domain_map = {
+            0: 'uvdd',
+            1: 'loveda',
+        }
+
+        domain_filter = domain_map.get(self.domain_filter, self.domain_filter)
+
         for s in data.get('samples', []):
-            if s.get('split') != self.split:
+            if s.get('split') not in splits:
                 continue
-            if self.domain_filter is not None and s.get('domain') != self.domain_filter:
+            if domain_filter is not None and s.get('domain') != domain_filter:
                 continue
 
             data_list.append(dict(
-                img_path=s['img_path'],
-                seg_map_path=s['mask_path'],
+                img_path=s['image'],
+                seg_map_path=s['mask'],
                 domain=s['domain'],
-                domain_name=s['domain_name'],
             ))
 
-        print(f"[UAVDatasetWithDomain] split='{self.split}' domain='{self.domain_filter}' | {len(data_list)} samples")
+        print(f"[UAVDatasetWithDomain] split='{self.split}' domain='{domain_filter}' | {len(data_list)} samples")
         return data_list
 
     def prepare_data(self, idx):
@@ -125,65 +135,8 @@ class SafeFocalLoss(nn.Module):
 
 
 @MODELS.register_module()
-class OhemCELoss(nn.Module):
-    def __init__(self, thresh=0.707, min_kept=210000, class_weight=None, loss_weight=1.0, ignore_index=0, **kwargs):
-        super().__init__()
-        self.thresh = thresh
-        self.min_kept = min_kept
-        self.loss_weight = loss_weight
-        self.loss_name = 'loss_ohem_ce'
-        self.ignore_index = ignore_index
-
-        if class_weight is not None:
-            self.register_buffer('class_weight', torch.tensor(class_weight, dtype=torch.float32))
-        else:
-            self.class_weight = None
-
-    def forward(self, pred, target, **kwargs):
-        N, C = pred.shape[:2]
-
-        logp = F.log_softmax(pred, dim=1)
-        logp = logp.permute(0, 2, 3, 1).reshape(-1, C)
-
-        target = target.reshape(-1).long()
-
-        if self.ignore_index is not None:
-            valid_mask = target != self.ignore_index
-
-            if not valid_mask.any():
-                return pred.sum() * 0.0
-
-            logp = logp[valid_mask]
-            target = target[valid_mask]
-
-        ce = -logp[torch.arange(target.numel(), device=target.device), target]
-        num_pixels = ce.numel()
-
-        if num_pixels <= self.min_kept:
-            hard_mask = torch.ones_like(ce, dtype=torch.bool)
-        else:
-            topk_ce, _ = torch.topk(ce, k=self.min_kept, largest=True, sorted=False)
-            min_threshold = topk_ce.min()
-            threshold = max(self.thresh, min_threshold.item())
-            hard_mask = ce >= threshold
-
-        hard_ce = ce[hard_mask]
-        if hard_ce.numel() == 0:
-            hard_ce = ce
-
-        if self.class_weight is not None:
-            hard_target = target[hard_mask]
-            hard_weight = self.class_weight[hard_target]
-            loss = hard_ce * hard_weight
-        else:
-            loss = hard_ce
-
-        return self.loss_weight * loss.mean()
-
-
-@MODELS.register_module()
 class SegBoundaryLoss(nn.Module):
-    def __init__(self, boundary_width=1, loss_weight=1.0, ignore_index=0, hard_threshold=0.5, gamma=2.0, **kwargs):
+    def __init__(self, boundary_width=1, loss_weight=0.1, ignore_index=0, hard_threshold=0.5, gamma=2.0, **kwargs):
         super().__init__()
         self.boundary_width = boundary_width
         self.loss_weight = loss_weight
@@ -194,49 +147,48 @@ class SegBoundaryLoss(nn.Module):
 
     def _get_boundary(self, target):
         N, H, W = target.shape
+        valid = target != self.ignore_index
         boundary = torch.zeros_like(target, dtype=torch.bool)
 
-        diff_h = target[:, 1:, :] != target[:, :-1, :]
-
+        valid_h = valid[:, 1:, :] & valid[:, :-1, :]
+        diff_h = (target[:, 1:, :] != target[:, :-1, :]) & valid_h
         boundary[:, 1:, :] |= diff_h
         boundary[:, :-1, :] |= diff_h
 
-        diff_w = target[:, :, 1:] != target[:, :, :-1]
-
+        valid_w = valid[:, :, 1:] & valid[:, :, :-1]
+        diff_w = (target[:, :, 1:] != target[:, :, :-1]) & valid_w
         boundary[:, :, 1:] |= diff_w
         boundary[:, :, :-1] |= diff_w
 
-        diff_d1 = target[:, 1:, 1:] != target[:, :-1, :-1]
-
+        valid_d1 = valid[:, 1:, 1:] & valid[:, :-1, :-1]
+        diff_d1 = (target[:, 1:, 1:] != target[:, :-1, :-1]) & valid_d1
         boundary[:, 1:, 1:] |= diff_d1
         boundary[:, :-1, :-1] |= diff_d1
 
-        diff_d2 = target[:, 1:, :-1] != target[:, :-1, 1:]
-
+        valid_d2 = valid[:, 1:, :-1] & valid[:, :-1, 1:]
+        diff_d2 = (target[:, 1:, :-1] != target[:, :-1, 1:]) & valid_d2
         boundary[:, 1:, :-1] |= diff_d2
         boundary[:, :-1, 1:] |= diff_d2
-
-        if self.ignore_index is not None:
-            boundary &= target != self.ignore_index
 
         if self.boundary_width > 1:
             x = boundary.float().unsqueeze(1)
             kernel_size = 2 * self.boundary_width + 1
             x = F.max_pool2d(x, kernel_size=kernel_size, stride=1, padding=self.boundary_width)
             boundary = x.squeeze(1) > 0
-
-            if self.ignore_index is not None:
-                boundary &= target != self.ignore_index
+            boundary &= valid
 
         return boundary
 
     def forward(self, pred, target, **kwargs):
         if target.dim() == 4:
             target = target.squeeze(1)
+
         target = target.long()
 
+        if pred.shape[-2:] != target.shape[-2:]:
+            pred = F.interpolate(pred, size=target.shape[-2:], mode='bilinear', align_corners=False)
+
         prob = F.softmax(pred, dim=1)
-        N, C, H, W = pred.shape
 
         boundary = self._get_boundary(target)
         valid = target != self.ignore_index
@@ -250,111 +202,14 @@ class SegBoundaryLoss(nn.Module):
 
         ce = F.cross_entropy(pred_boundary, target_boundary, reduction='none')
 
-        target_prob = prob.permute(0, 2, 3, 1)[boundary].gather(
-            1, target_boundary.unsqueeze(1)
-        ).squeeze(1)
+        target_prob = prob.permute(0, 2, 3, 1)[boundary].gather(1, target_boundary.unsqueeze(1)).squeeze(1)
 
-        hard_weight = torch.relu(
-            (self.hard_threshold - target_prob) / max(self.hard_threshold, 1e-6)
-        )
+        hard_weight = torch.relu((self.hard_threshold - target_prob) / max(self.hard_threshold, 1e-6))
         hard_weight = hard_weight.pow(self.gamma).detach()
 
         loss = ce * (1.0 + hard_weight)
-        loss = loss.mean()
 
-        return self.loss_weight * loss
-
-
-@MODELS.register_module()
-class ForeBackLoss(nn.Module):
-    def __init__(
-        self, loss_weight=1.0, background_class=1, ignore_index=0, boundary_width=3, bg2fg_weight=0.25,
-        boundary_weight=2.0, interior_weight=0.25, hard_threshold=0.25, eps=1e-6, gamma=2.0, **kwargs
-    ):
-        super().__init__()
-        self.loss_weight = loss_weight
-        self.bg2fg_weight = bg2fg_weight
-        self.ignore_index = ignore_index
-        self.boundary_width = boundary_width
-        self.hard_threshold = hard_threshold
-        self.boundary_weight = boundary_weight
-        self.interior_weight = interior_weight
-        self.background_class = background_class
-        self.loss_name = 'loss_fg_bg'
-        self.gamma = gamma
-        self.eps = eps
-
-    def _get_fg_bg_boundary(self, target):
-        valid = target != self.ignore_index
-        fg = (target != self.background_class) & valid
-
-        boundary = torch.zeros_like(target, dtype=torch.bool)
-
-        diff_h = fg[:, 1:, :] != fg[:, :-1, :]
-        boundary[:, 1:, :] |= diff_h
-        boundary[:, :-1, :] |= diff_h
-
-        diff_w = fg[:, :, 1:] != fg[:, :, :-1]
-        boundary[:, :, 1:] |= diff_w
-        boundary[:, :, :-1] |= diff_w
-
-        diff_d1 = fg[:, 1:, 1:] != fg[:, :-1, :-1]
-        boundary[:, 1:, 1:] |= diff_d1
-        boundary[:, :-1, :-1] |= diff_d1
-
-        diff_d2 = fg[:, 1:, :-1] != fg[:, :-1, 1:]
-        boundary[:, 1:, :-1] |= diff_d2
-        boundary[:, :-1, 1:] |= diff_d2
-
-        boundary &= fg
-
-        if self.boundary_width > 1:
-            x = boundary.float().unsqueeze(1)
-            kernel_size = 2 * self.boundary_width + 1
-            x = F.max_pool2d(x, kernel_size=kernel_size, stride=1, padding=self.boundary_width)
-
-            boundary = x.squeeze(1) > 0
-            boundary &= fg
-
-        return boundary
-
-    def forward(self, pred, target, **kwargs):
-        if target.dim() == 4:
-            target = target.squeeze(1)
-        target = target.long()
-
-        valid = target != self.ignore_index
-        fg_mask = valid & (target != self.background_class)
-        bg_mask = valid & (target == self.background_class)
-
-        if not valid.any():
-            return pred.sum() * 0.0
-
-        prob = F.softmax(pred, dim=1)
-        p_bg = prob[:, self.background_class, :, :]
-        p_fg = 1.0 - p_bg
-    
-        fg_loss_map = -torch.log((1.0 - p_bg).clamp(min=self.eps))
-        fg_hard_weight = torch.relu((p_bg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
-
-        boundary = self._get_fg_bg_boundary(target)
-
-        fg_spatial_weight = torch.full_like(p_bg, self.interior_weight)
-        fg_spatial_weight[boundary] = self.boundary_weight
-
-        fg_weight = (fg_spatial_weight * (1.0 + fg_hard_weight) * fg_mask.float())
-        fg_denom = fg_weight.sum().clamp(min=self.eps)
-        fg_loss = (fg_loss_map * fg_weight).sum() / fg_denom
-
-        bg_loss_map = -torch.log(p_bg.clamp(min=self.eps))
-        bg_hard_weight = torch.relu((p_fg - self.hard_threshold) / (1.0 - self.hard_threshold)).pow(self.gamma)
-
-        bg_weight = (1.0 + bg_hard_weight) * bg_mask.float()
-        bg_denom = bg_weight.sum().clamp(min=self.eps)
-        bg_loss = (bg_loss_map * bg_weight).sum() / bg_denom
-
-        loss = fg_loss + self.bg2fg_weight * bg_loss
-        return self.loss_weight * loss
+        return self.loss_weight * loss.mean()
 
 
 @METRICS.register_module()
@@ -366,6 +221,7 @@ class UVDDIoUMetric(BaseMetric):
         self.class_names = class_names or CLASS_NAMES
         self.ignore_index = ignore_index
         self.num_classes = num_classes
+        self.confusion_matrix = np.zeros((self.num_classes, self.num_classes), dtype=np.int64)
 
     def process(self, data_batch, data_samples):
         for ds in data_samples:
@@ -379,26 +235,31 @@ class UVDDIoUMetric(BaseMetric):
                 if not isinstance(gt, torch.Tensor):
                     gt = gt.data if hasattr(gt, 'data') else gt['data']
                 gt = gt.squeeze().cpu().numpy()
-
             else:
                 pred = ds.pred_sem_seg.data.squeeze().cpu().numpy()
                 gt = ds.gt_sem_seg.data.squeeze().cpu().numpy()
 
-            self.results.append(dict(pred=pred, gt=gt))
+            mask = gt != self.ignore_index
+            pred = pred[mask].astype(np.int64, copy=False)
+            gt = gt[mask].astype(np.int64, copy=False)
+
+            if pred.size == 0:
+                continue
+
+            valid = (pred >= 0) & (pred < self.num_classes) & (gt >= 0) & (gt < self.num_classes)
+            pred = pred[valid]
+            gt = gt[valid]
+
+            cm = np.bincount(self.num_classes * gt + pred, minlength=self.num_classes ** 2).reshape(self.num_classes, self.num_classes)
+            self.confusion_matrix += cm
+
+        self.results.append(None)
 
     def compute_metrics(self, results):
-        if not results:
+        cm = self.confusion_matrix
+
+        if cm.sum() == 0:
             return dict(mIoU=0.0, aAcc=0.0)
-
-        preds = np.concatenate([r['pred'].flatten() for r in results])
-        gts = np.concatenate([r['gt'].flatten() for r in results])
-
-        mask = gts != self.ignore_index
-        preds, gts = preds[mask], gts[mask]
-
-        cm = np.bincount(
-            self.num_classes * gts + preds, minlength=self.num_classes ** 2
-        ).reshape(self.num_classes, self.num_classes)
 
         intersect = np.diag(cm)
         union = cm.sum(axis=1) + cm.sum(axis=0) - intersect
@@ -416,6 +277,7 @@ class UVDDIoUMetric(BaseMetric):
         valid_iou = iou[np.arange(self.num_classes) != self.ignore_index]
 
         acc = intersect / (gt_counts + 1e-10)
+
         for c in range(self.num_classes):
             if c == self.ignore_index:
                 continue
@@ -423,6 +285,10 @@ class UVDDIoUMetric(BaseMetric):
                 acc[c] = 1.0 if pred_counts[c] == 0 else 0.0
 
         valid_acc = acc[np.arange(self.num_classes) != self.ignore_index]
+
+        total_pixels = cm.sum()
+        correct_pixels = intersect.sum()
+        aacc = float(correct_pixels / (total_pixels + 1e-10))
 
         classwise = {}
         metrics = {}
@@ -435,7 +301,6 @@ class UVDDIoUMetric(BaseMetric):
 
         miou = float(valid_iou.mean())
         macc = float(valid_acc.mean())
-        aacc = float((preds == gts).mean())
 
         metrics['mIoU'] = miou
         metrics['mAcc'] = macc
@@ -450,6 +315,7 @@ class UVDDIoUMetric(BaseMetric):
 
         print('-' * 70)
         print(f'  {"mIoU":<15} {miou * 100:>10.2f}')
+        print(f'  {"mAcc":<15} {macc * 100:>10.2f}')
         print(f'  {"aAcc":<15} {aacc * 100:>10.2f}')
         print('=' * 70 + '\n')
 
@@ -497,6 +363,7 @@ class MetricsRecorderHook(Hook):
             epochs_loss = round(sum(self._epoch_losses) / len(self._epoch_losses), 2)
             self.history['Epochs'][key]['loss'] = epochs_loss
             self._epoch_losses = []
+
         self._save()
 
     def after_val_epoch(self, runner, metrics=None):
@@ -508,10 +375,6 @@ class MetricsRecorderHook(Hook):
             if isinstance(val, torch.Tensor):
                 val = val.item()
             return val
-
-        raw_miou = metrics.get('mIoU', 0.0)
-        if isinstance(raw_miou, torch.Tensor):
-            raw_miou = raw_miou.item()
 
         raw_miou = get_metric('mIoU', 0.0)
         miou_pct = float(raw_miou) * 100.0
@@ -546,14 +409,13 @@ class MetricsRecorderHook(Hook):
 
 def main():
     parser = argparse.ArgumentParser(description='SegFormer-B5 UVDD Training')
-    parser.add_argument('--config', type=str, default='QuadHead/sf5_uvdd_config.py')
-    parser.add_argument('--work-dir', type=str, default='QuadHead/work_dirs/sf5_uvdd')
+    parser.add_argument('--config', type=str, default='submit/UVDD/sf5_uvdd_config.py')
+    parser.add_argument('--work-dir', type=str, default='submit/work_dirs/segformer_uvdd')
     parser.add_argument('--load-from', type=str, default=None)
     parser.add_argument('--max-epochs', type=int, default=None)
     parser.add_argument('--eval-only', action='store_true')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--amp', action='store_true')
-    parser.add_argument('--tta', action='store_true')
     args = parser.parse_args()
 
     register_all_modules()
@@ -569,14 +431,14 @@ def main():
 
     if args.resume:
         cfg.resume = True
-        
+
     if args.amp:
         cfg.optim_wrapper.type = 'AmpOptimWrapper'
         cfg.optim_wrapper.loss_scale = 'dynamic'
 
     print('=' * 60)
-    print('  SegFormer-B5 - UVDD Only')
-    print('  Train: domain=UVDD, split=test')
+    print('  SegFormer-B5 UVDD - UVDD Only')
+    print('  Train: domain=UVDD, split=train')
     print('  Val:   domain=UVDD, split=val')
     print('=' * 60)
     print(f'  Config: {args.config}')
@@ -588,16 +450,9 @@ def main():
     print('=' * 60)
 
     runner = Runner.from_cfg(cfg)
-    
-    if args.eval_only:
-        if args.tta:
-            cfg.test_dataloader.dataset.pipeline = cfg.tta_pipeline
-            cfg.tta_model.module = cfg.model
-            cfg.model = cfg.tta_model
-        runner.test()
-    else:
-        runner.train()
+    runner.test() if args.eval_only else runner.train()
 
 
 if __name__ == '__main__':
     main()
+    
