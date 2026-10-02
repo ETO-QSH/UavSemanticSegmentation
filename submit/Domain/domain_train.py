@@ -768,7 +768,7 @@ def main():
         print('=' * 60)
         print('  Domain Classification - ResNet18 Pretrained')
         print('  Resolution: 1024x1024')
-        print('  Epochs: 50 | Label Smoothing: 0.1 | Dropout: 0.5')
+        print('  Epochs: 8 | Label Smoothing: 0.1 | Dropout: 0.5')
         print('  Target: 99.5%+ accuracy')
         print('=' * 60)
 

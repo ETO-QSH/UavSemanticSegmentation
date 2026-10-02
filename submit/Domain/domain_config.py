@@ -1,4 +1,4 @@
-json_path = 'submit/domain_labels.json'
+json_path = 'submit/domain_labels_test.json'
 
 crop_size = (1024, 1024)
 num_domains = 2
