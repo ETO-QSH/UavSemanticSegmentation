@@ -124,7 +124,6 @@ def infer_prediction(model, data, device):
 
 
 def load_name_mapping(csv_path):
-    # 组织后文件名 -> 原始提交文件名（dataset/test-tabel.csv 的 path -> org）
     mapping = {}
 
     with open(str(csv_path), 'r', encoding='utf-8-sig') as f:
