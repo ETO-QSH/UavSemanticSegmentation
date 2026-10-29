@@ -1,17 +1,20 @@
 __pycache__/
 
+resource/dataset/
+dataset/*/
+
 TestOrganized/
 checkpoints/
 work_dirs/
-pretrain/
 deepseek/
-dataset/
+pretrain/
 results/
 output/
 
 .idea/
 .venv/
 
+*.bak
 *.pkl
 *.pth
 *.zip

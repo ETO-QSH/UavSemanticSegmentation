@@ -1,5 +1,6 @@
 import os
 import sys
+import csv
 import json
 import shutil
 import zipfile
@@ -122,6 +123,22 @@ def infer_prediction(model, data, device):
     return torch.argmax(outputs, dim=1)[0].cpu().numpy().astype(np.uint8)
 
 
+def load_name_mapping(csv_path):
+    # 组织后文件名 -> 原始提交文件名（dataset/test-tabel.csv 的 path -> org）
+    mapping = {}
+
+    with open(str(csv_path), 'r', encoding='utf-8-sig') as f:
+        reader = csv.DictReader(f)
+
+        for row in reader:
+            src = os.path.basename(row['path'])
+            dst = os.path.basename(row['org'])
+
+            mapping[src] = dst
+
+    return mapping
+
+
 def load_test_samples(json_path, splits):
     with open(str(json_path), 'r', encoding='utf-8') as f:
         data = json.load(f)
@@ -137,17 +154,23 @@ def load_test_samples(json_path, splits):
     return samples
 
 
-def run_inference(model, pipeline, samples, output_dir, device):
+def run_inference(model, pipeline, samples, output_dir, device, name_map=None):
     os.makedirs(output_dir, exist_ok=True)
+
+    out_names = []
 
     for sample in tqdm(samples, desc='DPSF-Net inference'):
         data = pipeline({'img_path': sample['image']})
 
         pred = infer_prediction(model, data, device)
 
-        Image.fromarray(pred, mode='L').save(os.path.join(output_dir, sample['name']))
+        name = name_map.get(sample['name'], sample['name']) if name_map else sample['name']
 
-    return [sample['name'] for sample in samples]
+        Image.fromarray(pred, mode='L').save(os.path.join(output_dir, name))
+
+        out_names.append(name)
+
+    return out_names
 
 
 def validate_submission(result_dir, test_images):
@@ -195,6 +218,7 @@ def main():
     checkpoint_path = 'submit/output/DPSFNet.pth'
     config_path = 'submit/dpsf_net_config.py'
     json_path = 'submit/domain_labels_test.json'
+    mapping_csv = 'dataset/test-tabel.csv'
     output_dir = 'submit/output/submission'
     zip_path = 'submit/output/DPSF-Net-test.zip'
 
@@ -228,8 +252,25 @@ def main():
 
     samples = load_test_samples(json_path, TEST_SPLITS)
 
+    name_map = None
+
+    if os.path.exists(mapping_csv):
+        name_map = load_name_mapping(mapping_csv)
+
+        miss = [s['name'] for s in samples if s['name'] not in name_map]
+
+        print(f'[Mapping] {mapping_csv} | 条目 {len(name_map)} | '
+              f'命中 {len(samples) - len(miss)}/{len(samples)} | 缺失 {len(miss)}')
+
+        if miss:
+            print(f'[Mapping] 缺失样例: {miss[:5]}')
+
+            raise RuntimeError('test-tabel.csv 映射不完整，终止打包')
+    else:
+        print(f'[Mapping] 未找到 {mapping_csv}，沿用组织后文件名')
+
     print('[Inference] Generating prediction masks...')
-    test_images = run_inference(model, pipeline, samples, output_dir, device)
+    test_images = run_inference(model, pipeline, samples, output_dir, device, name_map)
 
     if not validate_submission(output_dir, test_images):
         return
