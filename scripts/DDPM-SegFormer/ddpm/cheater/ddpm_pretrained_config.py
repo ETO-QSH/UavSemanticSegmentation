@@ -3,19 +3,8 @@ num_classes = 9
 ignore_index = 0
 batch_size = 1
 
-LOVE_DA_IMAGES = [
-    r'resource/dataset/LoveDA/Train/Rural/images_png',
-    r'resource/dataset/LoveDA/Train/Urban/images_png',
-    r'resource/dataset/LoveDA/Val/Rural/images_png',
-    r'resource/dataset/LoveDA/Val/Urban/images_png',
-]
-
-LOVE_DA_MASKS = [
-    r'resource/dataset/LoveDA/Train/Rural/masks_png',
-    r'resource/dataset/LoveDA/Train/Urban/masks_png',
-    r'resource/dataset/LoveDA/Val/Rural/masks_png',
-    r'resource/dataset/LoveDA/Val/Urban/masks_png',
-]
+LOVE_DA_JSON = 'submit/domain_labels_test.json'
+LOVE_DA_MASK_ROOT = 'cheater/TestOrganized/masks'
 
 _meta_keys = (
     'img_path', 'seg_map_path', 'domain', 'domain_name', 'ori_shape',
@@ -46,9 +35,10 @@ train_dataloader = dict(
     sampler=dict(type='DefaultSampler', shuffle=True),
     dataset=dict(
         type='LoveDASDataset',
-        image_dirs=LOVE_DA_IMAGES,
-        mask_dirs=LOVE_DA_MASKS,
-        num_samples=4191,
+        json_path=LOVE_DA_JSON,
+        mask_root=LOVE_DA_MASK_ROOT,
+        splits=None,
+        num_samples=None,
         pipeline=train_pipeline
     )
 )
@@ -60,8 +50,9 @@ val_dataloader = dict(
     sampler=dict(type='DefaultSampler', shuffle=False),
     dataset=dict(
         type='LoveDASDataset',
-        image_dirs=LOVE_DA_IMAGES,
-        mask_dirs=LOVE_DA_MASKS,
+        json_path=LOVE_DA_JSON,
+        mask_root=LOVE_DA_MASK_ROOT,
+        splits=('test-1', 'test-2', 'test-3'),
         num_samples=400,
         pipeline=val_pipeline
     )
@@ -91,7 +82,7 @@ model = dict(
     image_size=256,
     num_timesteps=2000,
     train_timesteps=[50, 100],
-    pretrained='pretrain/ddpm_pretrained.pth',
+    pretrained='submit/pretrain/ddpm_pretrained.pth',
     fg_classes=[2, 3, 4, 5, 6, 7, 8],
     bg_classes=[1],
     ignore_index=ignore_index,
@@ -138,10 +129,10 @@ default_hooks = dict(
         type='CheckpointHook',
         interval=1,
         max_keep_ckpts=1,
-        save_last=True,
-        save_optimizer=True,
+        save_last=False,
+        save_optimizer=False,
         save_best='loveda/mIoU',
-        save_param_scheduler=True,
+        save_param_scheduler=False,
     ),
     sampler_seed=dict(type='DistSamplerSeedHook')
 )

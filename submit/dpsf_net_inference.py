@@ -1,5 +1,6 @@
 import os
 import sys
+import json
 import shutil
 import zipfile
 import numpy as np
@@ -121,26 +122,35 @@ def infer_prediction(model, data, device):
     return torch.argmax(outputs, dim=1)[0].cpu().numpy().astype(np.uint8)
 
 
-def run_inference(model, pipeline, test_dir, output_dir, device):
+def load_test_samples(json_path, splits):
+    with open(str(json_path), 'r', encoding='utf-8') as f:
+        data = json.load(f)
+
+    split_rank = {sp: i for i, sp in enumerate(splits)}
+
+    samples = [s for s in data.get('samples', []) if s.get('split') in splits]
+
+    samples.sort(key=lambda s: (split_rank.get(s['split'], 99), int(Path(s['image']).stem.split('_')[-1])))
+
+    print(f"[JSON] splits={list(splits)} | {len(samples)} samples")
+
+    return samples
+
+
+def run_inference(model, pipeline, samples, output_dir, device):
     os.makedirs(output_dir, exist_ok=True)
 
-    test_images = sorted([f for f in os.listdir(test_dir) if f.endswith('.png')])
-
-    for img_name in tqdm(test_images, desc='DPSF-Net inference'):
-        img_path = os.path.join(test_dir, img_name)
-
-        data = pipeline({'img_path': img_path})
+    for sample in tqdm(samples, desc='DPSF-Net inference'):
+        data = pipeline({'img_path': sample['image']})
 
         pred = infer_prediction(model, data, device)
 
-        Image.fromarray(pred, mode='L').save(os.path.join(output_dir, img_name))
+        Image.fromarray(pred, mode='L').save(os.path.join(output_dir, sample['name']))
 
-    return test_images
+    return [sample['name'] for sample in samples]
 
 
-def validate_submission(result_dir, test_dir):
-    test_images = sorted([f for f in os.listdir(test_dir) if f.endswith('.png')])
-
+def validate_submission(result_dir, test_images):
     validate = True
 
     for name in test_images:
@@ -172,9 +182,7 @@ def validate_submission(result_dir, test_dir):
     return validate
 
 
-def pack_submission(output_dir, zip_path, test_dir):
-    test_images = sorted([f for f in os.listdir(test_dir) if f.endswith('.png')])
-
+def pack_submission(output_dir, zip_path, test_images):
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
         for name in test_images:
             zf.write(os.path.join(output_dir, name), arcname=name)
@@ -186,18 +194,19 @@ def pack_submission(output_dir, zip_path, test_dir):
 def main():
     checkpoint_path = 'submit/output/DPSFNet.pth'
     config_path = 'submit/dpsf_net_config.py'
-    test_dir = 'dataset/test-2/images'
+    json_path = 'submit/domain_labels_test.json'
     output_dir = 'submit/output/submission'
-    zip_path = 'submit/output/DPSF-Net-test-2.zip'
+    zip_path = 'submit/output/DPSF-Net-test.zip'
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    TEST_SPLITS = ('test-1', 'test-2', 'test-3')
 
     print('=' * 80)
-    print('DPSF-Net | test-2 submission inference')
+    print('DPSF-Net | test submission inference')
     print('=' * 80)
     print(f'Checkpoint : {checkpoint_path}')
     print(f'Config     : {config_path}')
-    print(f'Test dir   : {test_dir}')
+    print(f'JSON       : {json_path}')
     print(f'Output dir : {output_dir}')
     print(f'Zip path   : {zip_path}')
     print('=' * 80)
@@ -208,8 +217,8 @@ def main():
     if not os.path.exists(config_path):
         raise FileNotFoundError(f'Config not found: {config_path}')
 
-    if not os.path.exists(test_dir):
-        raise FileNotFoundError(f'Test directory not found: {test_dir}')
+    if not os.path.exists(json_path):
+        raise FileNotFoundError(f'JSON not found: {json_path}')
 
     print(f'[Model] Loading DPSF-Net on {device}...')
     model, cfg = build_model(config_path, checkpoint_path, device)
@@ -217,13 +226,15 @@ def main():
     print('[Model] Building inference pipeline...')
     pipeline = build_inference_pipeline(cfg)
 
-    print('[Inference] Generating prediction masks...')
-    test_images = run_inference(model, pipeline, test_dir, output_dir, device)
+    samples = load_test_samples(json_path, TEST_SPLITS)
 
-    if not validate_submission(output_dir, test_dir):
+    print('[Inference] Generating prediction masks...')
+    test_images = run_inference(model, pipeline, samples, output_dir, device)
+
+    if not validate_submission(output_dir, test_images):
         return
 
-    pack_submission(output_dir, zip_path, test_dir)
+    pack_submission(output_dir, zip_path, test_images)
 
     
 if __name__ == '__main__':

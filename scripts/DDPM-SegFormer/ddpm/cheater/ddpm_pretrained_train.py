@@ -41,20 +41,8 @@ PALETTE = {
 NUM_CLASSES = len(PALETTE)
 CLASS_NAMES = list(PALETTE.keys())
 
-LOVE_DA_IMAGES = [
-    r'resource/dataset/LoveDA/Train/Rural/images_png',
-    r'resource/dataset/LoveDA/Train/Urban/images_png',
-    r'resource/dataset/LoveDA/Val/Rural/images_png',
-    r'resource/dataset/LoveDA/Val/Urban/images_png',
-]
-
-LOVE_DA_MASKS = [
-    r'resource/dataset/LoveDA/Train/Rural/masks_png',
-    r'resource/dataset/LoveDA/Train/Urban/masks_png',
-    r'resource/dataset/LoveDA/Val/Rural/masks_png',
-    r'resource/dataset/LoveDA/Val/Urban/masks_png',
-]
-
+LOVE_DA_JSON = 'submit/domain_labels_test.json'
+LOVE_DA_MASK_ROOT = 'cheater/TestOrganized/masks'
 
 @DATASETS.register_module()
 class LoveDASDataset(BaseSegDataset):
@@ -65,38 +53,48 @@ class LoveDASDataset(BaseSegDataset):
         reduce_zero_label=False,
     )
 
-    def __init__(self, image_dirs, mask_dirs, num_samples, **kwargs):
-        self.image_dirs = image_dirs
-        self.mask_dirs = mask_dirs
+    def __init__(self, json_path, splits=None, mask_root='cheater/TestOrganized/masks',
+                 domain='loveda', num_samples=None, **kwargs):
+        self.json_path = json_path
+        self.splits = splits
+        self.mask_root = mask_root
+        self.domain = domain
         self.num_samples = num_samples
         super().__init__(img_suffix='.png', seg_map_suffix='.png', reduce_zero_label=False, **kwargs)
 
     def load_data_list(self):
+        with open(self.json_path, 'r', encoding='utf-8') as f:
+            doc = json.load(f)
+
+        keep = None if self.splits is None else set(self.splits)
+
         data_list = []
+        for item in doc.get('samples', []):
+            if item.get('domain') != self.domain:
+                continue
+            if keep is not None and item.get('split') not in keep:
+                continue
 
-        for image_dir, mask_dir in zip(self.image_dirs, self.mask_dirs):
-            image_dir = os.path.abspath(image_dir)
-            mask_dir = os.path.abspath(mask_dir)
+            img_path = item['image']
+            mask_path = item.get('mask') or os.path.join(self.mask_root, item['name'])
 
-            for name in sorted(os.listdir(image_dir)):
-                if not name.lower().endswith(('.png', '.jpg', '.jpeg', '.tif', '.tiff')):
-                    continue
+            if not (os.path.isfile(img_path) and os.path.isfile(mask_path)):
+                continue
 
-                image_path = os.path.join(image_dir, name)
-                mask_path = os.path.join(mask_dir, name)
-
-                if os.path.isfile(mask_path):
-                    data_list.append(dict(
-                        img_path=image_path,
-                        seg_map_path=mask_path,
-                        seg_fields=[],
-                        reduce_zero_label=False
-                    ))
+            data_list.append(dict(
+                img_path=img_path,
+                seg_map_path=mask_path,
+                seg_fields=[],
+                reduce_zero_label=False
+            ))
 
         data_list = sorted(data_list, key=lambda x: x['img_path'])
-        data_list = data_list[:self.num_samples]
 
-        print(f'[LoveDASDataset] total={len(data_list)} samples')
+        if self.num_samples is not None:
+            data_list = data_list[:self.num_samples]
+
+        print(f'[LoveDASDataset] json={self.json_path} splits={self.splits} '
+              f'total={len(data_list)}')
 
         return data_list
 

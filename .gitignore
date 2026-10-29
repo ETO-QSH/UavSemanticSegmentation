@@ -4,6 +4,7 @@ TestOrganized/
 checkpoints/
 work_dirs/
 pretrain/
+deepseek/
 dataset/
 results/
 output/

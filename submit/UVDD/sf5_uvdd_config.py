@@ -14,7 +14,7 @@ _meta_keys = (
     'img_shape', 'pad_shape', 'scale_factor', 'flip', 'flip_direction'
 )
 
-class_weight = [0.000000, 0.679916, 0.628317, 1.766923, 3.154715, 0.000000, 0.501355, 0.000000, 16.628026]
+class_weight = [0.000000, 1.370886, 0.513080, 0.700284, 0.926432, 0.000000, 0.391221, 0.000000, 2.098096]
 
 train_pipeline = [
     dict(type='LoadImageFromFile'),
@@ -163,12 +163,22 @@ model = dict(
         align_corners=False,
         num_classes=num_classes,
         ignore_index=ignore_index,
-        loss_decode=dict(
-            type='CrossEntropyLoss',
-            use_sigmoid=False,
-            class_weight=class_weight,
-            loss_weight=0.4,
-        ),
+        loss_decode=[
+            dict(
+                type='CrossEntropyLoss',
+                use_sigmoid=False,
+                class_weight=class_weight,
+                loss_weight=0.4,
+            ),
+            dict(
+                type='SmallRegionDiceLoss',
+                rare_classes=(8,),
+                patch_size=128,
+                max_patches=4,
+                loss_weight=0.1,
+                ignore_index=ignore_index,
+            )
+        ]
     ),
     train_cfg=dict(),
     test_cfg=dict(mode='whole')

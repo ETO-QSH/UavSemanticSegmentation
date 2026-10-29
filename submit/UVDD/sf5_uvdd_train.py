@@ -212,6 +212,61 @@ class SegBoundaryLoss(nn.Module):
         return self.loss_weight * loss.mean()
 
 
+@MODELS.register_module()
+class SmallRegionDiceLoss(nn.Module):
+    def __init__(self, rare_classes=(8,), patch_size=128, max_patches=4, loss_weight=0.1, ignore_index=0, eps=1.0, **kwargs):
+        super().__init__()
+        self.rare_classes = tuple(rare_classes)
+        self.loss_name = 'loss_small_dice'
+        self.patch_size = patch_size
+        self.max_patches = max_patches
+        self.loss_weight = loss_weight
+        self.ignore_index = ignore_index
+        self.eps = eps
+
+    def forward(self, pred, target, **kwargs):
+        if target.dim() == 4:
+            target = target.squeeze(1)
+
+        target = target.long()
+
+        if pred.shape[-2:] != target.shape[-2:]:
+            pred = F.interpolate(pred, size=target.shape[-2:], mode='bilinear', align_corners=False)
+
+        prob = F.softmax(pred, dim=1)
+        B, C, H, W = prob.shape
+        p = self.patch_size
+
+        losses = []
+        for b in range(B):
+            for c in self.rare_classes:
+                if c >= C:
+                    continue
+
+                mask = target[b] == c
+                if not mask.any():
+                    continue
+
+                ys, xs = torch.nonzero(mask, as_tuple=True)
+                pick = torch.randperm(ys.numel(), device=ys.device)[:self.max_patches]
+
+                for j in pick.tolist():
+                    y0 = min(max(int(ys[j]) - p // 2, 0), max(H - p, 0))
+                    x0 = min(max(int(xs[j]) - p // 2, 0), max(W - p, 0))
+
+                    patch_pred = prob[b, c, y0:y0 + p, x0:x0 + p]
+                    patch_gt = (target[b, y0:y0 + p, x0:x0 + p] == c).float()
+
+                    inter = (patch_pred * patch_gt).sum()
+                    union = patch_pred.sum() + patch_gt.sum()
+                    losses.append(1 - (2 * inter + self.eps) / (union + self.eps))
+
+        if not losses:
+            return pred.sum() * 0.0
+
+        return self.loss_weight * torch.stack(losses).mean()
+
+
 @METRICS.register_module()
 class UVDDIoUMetric(BaseMetric):
     default_prefix = 'uvdd'

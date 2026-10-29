@@ -174,6 +174,8 @@ class LoveDAIoUMetric(BaseMetric):
         self.prior_fg_union = 0
         self.prior_bg_inter = 0
         self.prior_bg_union = 0
+        self.prior_valid_px = 0
+        self.prior_total_px = 0
 
     def process(self, data_batch, data_samples):
         for ds in data_samples:
@@ -245,6 +247,9 @@ class LoveDAIoUMetric(BaseMetric):
             gt = gt.reshape(-1)
 
             valid = (gt != self.ignore_index) & (pred >= 0) & (pred < self.num_classes) & (gt >= 0) & (gt < self.num_classes)
+            
+            self.prior_total_px += int(gt.size)
+            self.prior_valid_px += int(valid.sum())
 
             if valid.any():
                 self.confusion_matrix += np.bincount(
@@ -302,7 +307,9 @@ class LoveDAIoUMetric(BaseMetric):
 
         prior_fg_iou = float(self.prior_fg_inter / max(self.prior_fg_union, 1))
         prior_bg_iou = float(self.prior_bg_inter / max(self.prior_bg_union, 1))
-        piou = (prior_fg_iou + prior_bg_iou) / 2
+
+        valid_ratio = self.prior_valid_px / max(self.prior_total_px, 1)
+        piou = valid_ratio * (prior_fg_iou + prior_bg_iou) / 2
 
         metrics = {}
 

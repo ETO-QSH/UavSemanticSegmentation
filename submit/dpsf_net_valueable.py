@@ -54,7 +54,7 @@ CLASS_COLORS = {
 }
 
 EVAL_CLASSES = list(CLASS_NAMES.keys())
-TEST_SPLIT = 'test-2'
+TEST_SPLITS = ('test-1', 'test-2', 'test-3')
 FULL_NUM_CLASSES = 9
 IGNORE_INDEX = 0
 
@@ -98,22 +98,24 @@ class DPSFNet(nn.Module):
         return outputs
 
 
-def load_samples_from_json(json_path, split='test-2'):
+def load_samples_from_json(json_path, splits=TEST_SPLITS):
     with open(json_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
 
     samples = []
 
     for s in data.get('samples', []):
-        if s.get('split') != split:
+        if s.get('split') not in splits:
             continue
 
         samples.append({
             'image': s['image'],
-            'domain': s['domain']
+            'domain': s['domain'],
+            'split': s['split']
         })
 
-    samples.sort(key=lambda x: int(Path(x['image']).stem.split('_')[-1]))
+    split_rank = {sp: i for i, sp in enumerate(splits)}
+    samples.sort(key=lambda x: (split_rank.get(x['split'], 99), int(Path(x['image']).stem.split('_')[-1])))
 
     domain_count = {
         'uvdd': 0,
@@ -126,7 +128,7 @@ def load_samples_from_json(json_path, split='test-2'):
         if domain in domain_count:
             domain_count[domain] += 1
 
-    print(f"[JSON] split='{split}' | {len(samples)} samples")
+    print(f"[JSON] splits={list(splits)} | {len(samples)} samples")
     print(f"[JSON] uvdd={domain_count['uvdd']} | loveda={domain_count['loveda']}")
 
     return samples
@@ -257,7 +259,7 @@ def calculate_global_iou(confusion, class_ids):
     return ious
 
 
-def print_iou_result(ious, class_ids, title='DPSF-Net test-2 Result'):
+def print_iou_result(ious, class_ids, title='DPSF-Net test Result'):
     print('\n' + '=' * 80)
     print(title)
     print('=' * 80)
@@ -309,17 +311,17 @@ def main():
     checkpoint_path = Path('submit/output/DPSFNet.pth')
 
     mask_dir = Path('cheater/TestOrganized/masks')
-    vis_pdf = Path('submit/output/DPSF-Net-test-2.pdf')
+    vis_pdf = Path('submit/output/DPSF-Net-test.pdf')
 
     print('=' * 80)
-    print('  DPSF-Net | Full test-2 | Domain Routing Inference')
+    print('  DPSF-Net | Full test | Domain Routing Inference')
     print('=' * 80)
     print(f'  JSON            : {json_path}')
     print(f'  Config          : {config_path}')
     print(f'  Checkpoint      : {checkpoint_path}')
     print(f'  GT mask dir     : {mask_dir}')
     print(f'  Visualization   : {vis_pdf}')
-    print(f'  Split           : {TEST_SPLIT}')
+    print(f'  Splits          : {TEST_SPLITS}')
     print(f'  Domain          : AUTO')
     print(f'  Rerank          : DISABLED')
     print('=' * 80)
@@ -336,10 +338,10 @@ def main():
     if not mask_dir.exists():
         raise FileNotFoundError(f'GT mask directory not found: {mask_dir}')
 
-    samples = load_samples_from_json(json_path, TEST_SPLIT)
+    samples = load_samples_from_json(json_path, TEST_SPLITS)
 
     if not samples:
-        raise RuntimeError('No test-2 samples found.')
+        raise RuntimeError('No test samples found.')
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
@@ -376,7 +378,7 @@ def main():
 
     print()
     print('=' * 80)
-    print('  Full test-2 DPSF-Net Inference')
+    print('  Full test DPSF-Net Inference')
     print('=' * 80)
 
     with PdfPages(vis_pdf) as pdf:
@@ -510,7 +512,7 @@ def main():
     print(f'[Result] Skipped      : {skipped}')
     print(f'[Result] Visualization: {vis_pdf}')
 
-    print_iou_result(ious, EVAL_CLASSES, 'DPSF-Net test-2 Overall Result')
+    print_iou_result(ious, EVAL_CLASSES, 'DPSF-Net test Overall Result')
     print_iou_result(uvdd_ious, EVAL_CLASSES, 'DPSF-Net UVDD Result')
     print_iou_result(loveda_ious, EVAL_CLASSES, 'DPSF-Net LoveDA Result')
 
